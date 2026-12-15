@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 4;
+const VER = 5;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -295,6 +295,16 @@ setInterval(() => { if (mapReady && !document.hidden && current === 'radar') ren
 let sel = null, selApt = null, sheetBig = false, photoKey = '';
 const infoCache = {};
 const traceCache = {};
+// Planespotters bloquea servidores en la nube; la foto se pide desde el teléfono
+async function photoDirect(hex, reg) {
+  const get = async (u) => { const r = await fetch(u, { cache: 'force-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); return (await r.json())?.photos || []; };
+  try {
+    let ph = await get(`https://api.planespotters.net/pub/photos/hex/${hex}${reg ? '?reg=' + encodeURIComponent(reg) : ''}`);
+    if (!ph.length && reg) ph = await get(`https://api.planespotters.net/pub/photos/reg/${encodeURIComponent(reg)}`);
+    const x = ph[0]; if (!x) return null;
+    return { src: x.thumbnail_large?.src || x.thumbnail?.src, link: x.link, by: x.photographer };
+  } catch { return null; }
+}
 function select(hex, fly) {
   const p = planes.get(hex); if (!p) return;
   if (sel !== hex) { photoKey = ''; sheetBig = false; }
@@ -303,7 +313,10 @@ function select(hex, fly) {
   if (fly && mapReady) map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 9), duration: 700 });
   if (!infoCache[hex] || infoCache[hex].err) {
     infoCache[hex] = { loading: true };
-    api({ a: 'info', hex, cs: p.cs || '', reg: p.r || '' }).then((d) => { infoCache[hex] = d; if (sel === hex) { renderSheet(); render(); } }).catch(() => { infoCache[hex] = { err: 1 }; if (sel === hex) renderSheet(); });
+    api({ a: 'info', hex, cs: p.cs || '', reg: p.r || '' }).then(async (d) => {
+      if (!d.photo) { d.loading = true; infoCache[hex] = d; if (sel === hex) renderSheet(); const ph = await photoDirect(hex, p.r || d.aircraft?.registration || ''); delete d.loading; if (ph) d.photo = ph; }
+      infoCache[hex] = d; if (sel === hex) { renderSheet(); render(); }
+    }).catch(() => { infoCache[hex] = { err: 1 }; if (sel === hex) renderSheet(); });
   }
   const tc = traceCache[hex];
   if (!tc || (!tc.loading && Date.now() - tc.t > 120000)) {
@@ -821,6 +834,9 @@ $('#aj').addEventListener('click', async (e) => {
     try {
       const d = await api({ a: 'status' });
       const el = $('#srcl'); if (!el) return;
+      const t0 = Date.now(); let psOk = false, psErr = '';
+      try { const r = await fetch('https://api.planespotters.net/pub/photos/hex/0d0abc', { cache: 'no-store' }); psOk = r.ok || r.status === 404; if (!psOk) psErr = 'HTTP ' + r.status; } catch (er) { psErr = String(er.message || er); }
+      d.list = [...(d.list || []), { name: 'Planespotters (desde tu teléfono)', ok: psOk, ms: Date.now() - t0, err: psErr }];
       el.innerHTML = (d.list || []).map((x) => `<div class="item"><span class="dot ${x.ok ? 'ok' : 'bad'}"></span><span class="t"><b>${esc(x.name)}</b><small>${x.ok ? 'Responde' : 'No responde' + (x.err ? ' (' + esc(String(x.err).slice(0, 60)) + ')' : '')}</small></span><span class="r mono">${x.ms != null ? fmt(x.ms) + ' ms' : ''}</span></div>`).join('');
     } catch (err) { const el = $('#srcl'); if (el) el.innerHTML = `<div class="item"><span class="t"><b>No pude revisar</b><small>${esc(err.message)}</small></span></div>`; }
     return;

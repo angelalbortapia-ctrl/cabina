@@ -114,7 +114,7 @@ async function info(hex: string, cs: string, reg: string) {
     if (hex) jobs.push(getJSON(`https://hexdb.io/api/v1/aircraft/${hex}`, 7000).then((d) => {
       if (d && (d.Registration || d.Type)) res.hexdb = { reg: d.Registration, maker: d.Manufacturer, type: d.Type, icao: d.ICAOTypeCode, owner: d.RegisteredOwners, flag: d.OperatorFlagCode };
     }).catch((e) => { res.e4 = String(e); }));
-    if (hex) jobs.push(getJSON(`https://opensky-network.org/api/metadata/aircraft/icao/${hex}`, 7000).then((d) => {
+    if (hex) jobs.push(getJSON(`https://opensky-network.org/api/metadata/aircraft/icao/${hex}`, 3500).then((d) => {
       if (d && (d.built || d.firstFlightDate || d.serialNumber || d.model)) res.os = { built: d.built || null, first: d.firstFlightDate || null, sn: d.serialNumber || null, line: d.lineNumber || null, model: d.model || null, op: d.operator || null, owner: d.owner || null, engines: d.engines || null, reg: d.registration || null };
     }).catch((e) => { res.e5 = String(e); }));
     await Promise.all(jobs);
@@ -155,7 +155,6 @@ async function status() {
     t("adsb.fi", "https://opendata.adsb.fi/api/v3/lat/19.43/lon/-99.07/dist/5"),
     t("adsb.lol", "https://api.adsb.lol/v2/point/19.43/-99.07/5"),
     t("adsbdb", "https://api.adsbdb.com/v0/callsign/AMX400"),
-    t("Planespotters", "https://api.planespotters.net/pub/photos/hex/0d0abc"),
     t("hexdb.io", "https://hexdb.io/api/v1/aircraft/0d0abc"),
     t("OpenSky", "https://opensky-network.org/api/metadata/aircraft/icao/0d0abc"),
     t("aviationweather", "https://aviationweather.gov/api/data/metar?ids=MMMX&format=json"),
@@ -205,7 +204,7 @@ Deno.serve(async (req) => {
       const ids = (u.searchParams.get("ids") || "MMMX").toUpperCase().split(",").map((s) => s.replace(/[^A-Z0-9]/g, "")).filter((s) => s.length === 4).slice(0, 12).join(",");
       return json(await wx(ids || "MMMX"), 200, 120);
     }
-    if (a === "ping") return json({ ok: true, v: 3 });
+    if (a === "ping") return json({ ok: true, v: 4 });
     return json({ error: "accion" }, 400);
   } catch (e) {
     return json({ error: String(e) }, 502);
