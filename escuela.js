@@ -57,29 +57,27 @@ function home() {
   const wrong = Object.keys(S.wrong).length;
   const C = 2 * Math.PI * 40;
   const sk = streak();
+  const mini = (v) => `<svg class="mini" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="none" stroke="#e5e5ea" stroke-width="3"/><circle cx="14" cy="14" r="11" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 11).toFixed(2)}" stroke-dashoffset="${(2 * Math.PI * 11 * (1 - v / 100)).toFixed(2)}" transform="rotate(-90 14 14)"/></svg>`;
+  const row = (go, ic, t, sub, r) => `<button class="item" data-go="${go}"><span class="li"><svg><use href="#${ic}"/></svg></span><span class="t"><b>${t}</b><small>${sub}</small></span>${r ? `<span class="r">${r}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`;
   box().innerHTML = `
   <div class="pagehead"><h1>Escuela</h1></div>
-  <div class="hero">
-    <div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#eef0f2" stroke-width="9"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
+  <div class="card hero">
+    <div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#e5e5ea" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
     <div><h2>Piloto privado, avión</h2>
-    <p>${read} de ${lessons} lecciones leídas${last ? ` · último simulacro ${last.score}%` : ''}${sk > 1 ? ` · ${sk} días seguidos` : ''}</p></div>
+    <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}${sk > 1 ? `<br>${sk} días seguidos` : ''}</p></div>
   </div>
-  <div class="quick">
-    <button class="qk" data-go="#esc-ex"><span class="ico" style="background:#0a7cff"><svg><use href="#i-target"/></svg></span><b>Simulacro</b><small>50 preguntas, pasa con 80%</small></button>
-    <button class="qk" data-go="#esc-fc"><span class="ico" style="background:#ff9f0a"><svg><use href="#i-layers"/></svg></span><b>Tarjetas</b><small>${today ? `${today} para hoy` : 'Al día'}</small></button>
-    <button class="qk" data-go="#esc-wx"><span class="ico" style="background:#30b0c7"><svg><use href="#i-cloud"/></svg></span><b>METAR en vivo</b><small>${esc(S.icao)} y 17 aeropuertos más</small></button>
-    <button class="qk" data-go="#esc-tools"><span class="ico" style="background:#5e5ce6"><svg><use href="#i-tool"/></svg></span><b>Calculadoras</b><small>Viento cruzado, densidad, E6B</small></button>
-    <button class="qk" data-go="#esc-panel"><span class="ico" style="background:#1c1c1e"><svg><use href="#i-gauge"/></svg></span><b>Tablero</b><small>Los 6 instrumentos: vuela y léelos</small></button>
+  <div class="gt">Practicar</div>
+  <div class="group">
+    ${row('#esc-fc', 'i-layers', 'Tarjetas', 'Repaso espaciado', today ? String(today) : 'Al día')}
+    ${row('#esc-ex', 'i-target', 'Simulacro de examen', '50 preguntas, se pasa con 80%', '')}
+    ${row('#esc-wx', 'i-cloud', 'METAR en vivo', `${esc(S.icao)} y 17 aeropuertos más`, '')}
+    ${row('#esc-tools', 'i-tool', 'Calculadoras', 'Viento cruzado, densidad, E6B', '')}
+    ${row('#esc-panel', 'i-gauge', 'Tablero de instrumentos', 'Los 6 instrumentos: vuela y léelos', '')}
+    ${wrong ? row('#esc-q-err', 'i-x', 'Repasar tus errores', 'Lo que fallaste en quizzes y simulacros', String(wrong)) : ''}
   </div>
-  ${wrong ? `<div class="group"><button class="item" data-go="#esc-q-err"><span class="lnum" style="background:#ffe5e3;color:#d70015">${wrong}</span><span class="t"><b>Repasar tus errores</b><small>Preguntas que fallaste en quizzes y simulacros</small></span><svg class="ch"><use href="#i-chev"/></svg></button></div>` : ''}
   <div class="gt">Materias</div>
-  <div class="subjects">${M.map((m, i) => `
-    <button class="subj" data-go="#esc-m-${m.id}">
-      <span class="dot" style="background:${m.color}">${esc(ABR[m.id] || m.nombre.slice(0, 2))}</span>
-      <b>${esc(m.nombre)}</b>
-      <small>${st[i].read}/${m.lecciones.length} lecciones · quiz ${st[i].best ? st[i].best + '%' : '—'}</small>
-      <span class="pg"><i style="width:${st[i].p}%;background:${m.color}"></i></span>
-    </button>`).join('')}</div>
+  <div class="group">${M.map((m, i) => `
+    <button class="item" data-go="#esc-m-${m.id}">${mini(st[i].p)}<span class="t"><b>${esc(m.nombre)}</b><small>${st[i].read} de ${m.lecciones.length} lecciones${st[i].best ? ' · quiz ' + st[i].best + '%' : ''}</small></span><span class="r">${st[i].p}%</span><svg class="ch"><use href="#i-chev"/></svg></button>`).join('')}</div>
   ${S.exams.length ? `<div class="gt">Simulacros</div><div class="group">${S.exams.slice(0, 5).map((x) => `
     <div class="item"><span class="lnum" style="background:${x.score >= 80 ? '#e7f8ec' : '#ffe5e3'};color:${x.score >= 80 ? '#1a7f37' : '#d70015'}">${x.score}</span><span class="t"><b>${x.score >= 80 ? 'Aprobado' : 'No aprobado'}</b><small>${new Date(x.t).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} · ${x.ok} de ${x.n} · ${Math.round(x.secs / 60)} min</small></span></div>`).join('')}</div>` : ''}
   <div class="gt">${esc(E.ruta.titulo)}</div>
@@ -103,14 +101,14 @@ function subject(mid) {
   <div class="gt">Lecciones</div>
   <div class="group">${m.lecciones.map((l, i) => `
     <button class="item" data-go="#esc-l-${m.id}-${i}">
-      <span class="lnum" style="${S.read[m.id + '-' + i] ? `background:${m.color};color:#fff` : ''}">${S.read[m.id + '-' + i] ? '✓' : i + 1}</span>
+      <span class="lnum${S.read[m.id + '-' + i] ? ' done' : ''}">${S.read[m.id + '-' + i] ? '✓' : i + 1}</span>
       <span class="t"><b>${esc(l.t)}</b><small>${l.p.length} párrafos · ${Math.max(2, Math.round(l.p.join(' ').split(/\s+/).length / 200))} min</small></span>
       <svg class="ch"><use href="#i-chev"/></svg></button>`).join('')}</div>
   <div class="gt">Practicar</div>
   <div class="group">
-    <button class="item" data-go="#esc-fc-${m.id}"><span class="lnum">${m.tarjetas.length}</span><span class="t"><b>Tarjetas</b><small>${due.length + fresh.length ? `${due.length} por repasar · ${fresh.length} nuevas` : 'Todas al día'}</small></span><svg class="ch"><use href="#i-chev"/></svg></button>
-    <button class="item" data-go="#esc-q-${m.id}"><span class="lnum">10</span><span class="t"><b>Quiz</b><small>10 preguntas al azar de ${m.quiz.length}, con explicación</small></span><svg class="ch"><use href="#i-chev"/></svg></button>
-    ${m.id === 'met' ? `<button class="item" data-go="#esc-wx"><span class="lnum" style="background:#e6f6f9;color:#1f8aa0">W</span><span class="t"><b>METAR y TAF en vivo</b><small>Decodifica el clima real de hoy</small></span><svg class="ch"><use href="#i-chev"/></svg></button>` : ''}
+    <button class="item" data-go="#esc-fc-${m.id}"><span class="li"><svg><use href="#i-layers"/></svg></span><span class="t"><b>Tarjetas</b><small>${due.length + fresh.length ? `${due.length} por repasar · ${fresh.length} nuevas` : 'Todas al día'}</small></span><svg class="ch"><use href="#i-chev"/></svg></button>
+    <button class="item" data-go="#esc-q-${m.id}"><span class="li"><svg><use href="#i-target"/></svg></span><span class="t"><b>Quiz</b><small>10 preguntas al azar de ${m.quiz.length}, con explicación</small></span><svg class="ch"><use href="#i-chev"/></svg></button>
+    ${m.id === 'met' ? `<button class="item" data-go="#esc-wx"><span class="li"><svg><use href="#i-cloud"/></svg></span><span class="t"><b>METAR y TAF en vivo</b><small>Decodifica el clima real de hoy</small></span><svg class="ch"><use href="#i-chev"/></svg></button>` : ''}
   </div>`;
 }
 
@@ -120,7 +118,7 @@ function lesson(mid, i) {
   box().innerHTML = `
   <a class="back" href="#esc-m-${mid}"><svg><use href="#i-back"/></svg>${esc(m.nombre)}</a>
   <div class="lesson">
-    <small style="color:${m.color};font-weight:600">Lección ${i + 1} de ${m.lecciones.length}</small>
+    <small style="color:var(--blue);font-weight:600">Lección ${i + 1} de ${m.lecciones.length}</small>
     <h2>${esc(l.t)}</h2>
     ${l.p.map((p) => `<p>${esc(p)}</p>`).join('')}
     ${l.k?.length ? `<div class="keys"><b>Para el examen</b><ul>${l.k.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : ''}
@@ -161,7 +159,7 @@ function flash(mid) {
   box().innerHTML = `
   <a class="back" href="${back}"><svg><use href="#i-back"/></svg>${esc(backT)}</a>
   <div class="qhead"><span>${esc(m.nombre)}${s ? '' : ' · nueva'}</span><span>${FC.i + 1} de ${FC.q.length}</span></div>
-  <div class="qbar"><i style="width:${pct(FC.i, FC.q.length)}%;background:${m.color}"></i></div>
+  <div class="qbar"><i style="width:${pct(FC.i, FC.q.length)}%"></i></div>
   <div class="fc${FC.flip ? ' flip' : ''}" data-act="flip">
     <div class="fcin">
       <div class="fcf"><small>Pregunta</small><p>${esc(c[0])}</p></div>
@@ -282,7 +280,7 @@ function results() {
   <h2 style="margin-top:10px">${isX ? (pass ? 'Aprobado' : 'No aprobado') : pass ? 'Bien hecho' : 'Sigue practicando'}</h2>
   <p>${nOk} de ${ids.length} correctas · ${clock(secs)} min${isX ? ' · se necesita 80%' : ''}</p></div>
   ${bySubj}
-  ${errs.length ? `<div class="gt">Tus errores</div>${errs.map(({ id, k }) => { const { m, q } = ques(id), a = QZ.ans[k]; return `<div class="expl" style="color:var(--ink)"><small style="color:${m.color};font-weight:600">${esc(m.nombre)}</small><p style="margin:4px 0 8px;font-weight:600">${esc(q.q)}</p>${a != null ? `<p style="margin:0;color:#d70015">Tu respuesta: ${esc(QZ.opts[k][a].t)}</p>` : '<p style="margin:0;color:#d70015">Sin responder</p>'}<p style="margin:2px 0 6px;color:#1a7f37">Correcta: ${esc(q.o[q.a])}</p><p style="margin:0;color:var(--ink2)">${esc(q.e || '')}</p></div>`; }).join('')}` : ''}
+  ${errs.length ? `<div class="gt">Tus errores</div>${errs.map(({ id, k }) => { const { m, q } = ques(id), a = QZ.ans[k]; return `<div class="expl" style="color:var(--ink)"><small style="color:var(--ink2);font-weight:600">${esc(m.nombre)}</small><p style="margin:4px 0 8px;font-weight:600">${esc(q.q)}</p>${a != null ? `<p style="margin:0;color:#d70015">Tu respuesta: ${esc(QZ.opts[k][a].t)}</p>` : '<p style="margin:0;color:#d70015">Sin responder</p>'}<p style="margin:2px 0 6px;color:#1a7f37">Correcta: ${esc(q.o[q.a])}</p><p style="margin:0;color:var(--ink2)">${esc(q.e || '')}</p></div>`; }).join('')}` : ''}
   <div class="row2" style="margin-top:8px"><button class="btn gray" data-act="qback" data-go="${back}">Listo</button><button class="btn" data-act="qagain">${isX ? 'Otro simulacro' : 'Otra ronda'}</button></div>`;
   top0();
 }

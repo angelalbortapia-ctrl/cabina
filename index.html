@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Cabina</title>
 <meta name="claude:search" content="Cabina es una app de aviación con radar de vuelos en vivo sobre un mapa claro, avisos de aviones que pasan cerca, bitácora de avistamientos y una escuela para la licencia de piloto privado con lecciones, tarjetas, quizzes, examen simulado y METAR en vivo. Parecida a un radar de vuelos y a un curso de tierra.">
-<meta name="theme-color" content="#f5f5f7">
+<meta name="theme-color" content="#f2f2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -53,14 +53,14 @@
    </label>
    <div class="results glass" id="results" hidden></div>
   </header>
-  <div class="fabs">
-   <button class="fab glass" id="b-layers" aria-label="Capas"><svg><use href="#i-layers"/></svg></button>
-   <button class="fab glass" id="b-over" aria-label="¿Qué avión va sobre mí?"><svg><use href="#i-up"/></svg></button>
-   <button class="fab glass" id="b-loc" aria-label="Mi ubicación"><svg><use href="#i-loc"/></svg></button>
+  <div class="fabs glass">
+   <button class="fab" id="b-layers" aria-label="Capas del mapa"><svg><use href="#i-layers"/></svg></button>
+   <button class="fab" id="b-over" aria-label="¿Qué avión va sobre mí?"><svg><use href="#i-up"/></svg></button>
+   <button class="fab" id="b-loc" aria-label="Mi ubicación"><svg><use href="#i-loc"/></svg></button>
   </div>
   <div class="status glass" id="status" hidden></div>
   <div class="toast" id="toast" hidden></div>
-  <div class="legend glass" id="legend">
+  <div class="legend glass" id="legend" hidden>
    <span>0</span><i></i><span>10k</span><i></i><span>20k</span><i></i><span>30k</span><i></i><span>40k ft</span>
   </div>
   <!-- hoja del avión -->
@@ -71,9 +71,9 @@
   <!-- capas -->
   <aside class="pop glass" id="pop-layers" hidden>
    <h4>Mapa</h4>
-   <label class="row"><span>Etiquetas de vuelo</span><input type="checkbox" class="sw" id="o-labels" checked></label>
+   <label class="row"><span>Nombres de vuelo</span><input type="checkbox" class="sw" id="o-labels" checked></label>
    <label class="row"><span>Aviones en tierra</span><input type="checkbox" class="sw" id="o-ground"></label>
-   <label class="row"><span>Leyenda de altitud</span><input type="checkbox" class="sw" id="o-legend" checked></label>
+   <label class="row"><span>Color por altitud</span><input type="checkbox" class="sw" id="o-legend"></label>
    <label class="row"><span>Mi punto y radio de aviso</span><input type="checkbox" class="sw" id="o-home" checked></label>
    <p class="hint">Mantén presionado el mapa para poner tu punto.</p>
   </aside>
@@ -107,12 +107,12 @@
 <div class="modal" id="modal" hidden><div class="modalcard" id="modalcard"></div></div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="data.js?v=7"></script>
-<script src="school.js?v=7"></script>
-<script src="aeropuertos.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="escuela.js?v=7"></script>
-<script src="panel.js?v=7"></script>
-<script src="tablero.js?v=7"></script>
+<script src="data.js?v=8"></script>
+<script src="school.js?v=8"></script>
+<script src="aeropuertos.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="escuela.js?v=8"></script>
+<script src="panel.js?v=8"></script>
+<script src="tablero.js?v=8"></script>
 </body>
 </html>
