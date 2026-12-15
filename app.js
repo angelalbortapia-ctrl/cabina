@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 6;
+const VER = 7;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -392,14 +392,14 @@ function openApt(code, fly) {
   if (sel) { map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); }
   sel = null; selApt = a.i; photoKey = ''; sheetBig = false;
   $('#sheet').hidden = false; $('#sheet').classList.remove('big'); $('#results').hidden = true; $('#sheet').scrollTop = 0;
-  renderSheet(); render();
-  if (fly && mapReady) map.easeTo({ center: [a.lo, a.la], zoom: Math.max(map.getZoom(), a.t === 3 ? 12 : 12.5), duration: 700 });
   const w = aptWx[a.i];
   if (!w || (!w.loading && Date.now() - w.t > 300000)) {
     aptWx[a.i] = { loading: true, t: Date.now() };
     api({ a: 'wx', ids: a.i }).then((j) => { aptWx[a.i] = { m: Array.isArray(j.metar) ? j.metar : [], t: Date.now() }; if (selApt === a.i) renderSheet(); })
       .catch(() => { aptWx[a.i] = { m: [], err: 1, t: Date.now() }; if (selApt === a.i) renderSheet(); });
   }
+  renderSheet(); render();
+  if (fly && mapReady) map.easeTo({ center: [a.lo, a.la], zoom: Math.max(map.getZoom(), a.t === 3 ? 12 : 12.5), duration: 700 });
 }
 function windComp(m, h) { const d = rad(m.wdir - h); return { head: Math.round(m.wspd * Math.cos(d)), cross: Math.round(m.wspd * Math.sin(d)) }; }
 function rwyDiagram(a, m) {
