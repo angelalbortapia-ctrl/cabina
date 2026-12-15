@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Cabina</title>
+<meta name="claude:search" content="Cabina es una app de aviación con radar de vuelos en vivo sobre un mapa claro, avisos de aviones que pasan cerca, bitácora de avistamientos y una escuela para la licencia de piloto privado con lecciones, tarjetas, quizzes, examen simulado y METAR en vivo. Parecida a un radar de vuelos y a un curso de tierra.">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cabina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-radar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol>
+ <symbol id="i-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8"/></symbol>
+ <symbol id="i-cap" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v6"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+ <symbol id="i-loc" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3L3 10.5l7.6 2.9L13.5 21z"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 19V5M6 11l6-6 6 6"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
+ <symbol id="i-layers" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 15.5L20 20"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 7l10 10M17 7L7 17"/></symbol>
+ <symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+ <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></symbol>
+ <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+ <symbol id="i-cloud" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M7 18h10.5a4 4 0 0 0 .4-8 6 6 0 0 0-11.6 1.5A3.3 3.3 0 0 0 7 18z"/></symbol>
+ <symbol id="i-tool" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 12l4-5M12 3.5v2M20.5 12h-2"/></symbol>
+</svg>
+
+<main id="app">
+ <!-- RADAR -->
+ <section class="view" id="v-radar" data-v="radar">
+  <div id="map"></div>
+  <div class="mapveil" id="mapveil"><div class="spin"></div><span>Cargando mapa</span></div>
+  <header class="topbar">
+   <label class="search glass">
+    <svg><use href="#i-search"/></svg>
+    <input id="q" type="search" placeholder="Vuelo, matrícula o tipo" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
+    <span class="count" id="count">…</span>
+   </label>
+   <div class="results glass" id="results" hidden></div>
+  </header>
+  <div class="fabs">
+   <button class="fab glass" id="b-layers" aria-label="Capas"><svg><use href="#i-layers"/></svg></button>
+   <button class="fab glass" id="b-over" aria-label="¿Qué avión va sobre mí?"><svg><use href="#i-up"/></svg></button>
+   <button class="fab glass" id="b-loc" aria-label="Mi ubicación"><svg><use href="#i-loc"/></svg></button>
+  </div>
+  <div class="status glass" id="status" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+  <div class="legend glass" id="legend">
+   <span>0</span><i></i><span>10k</span><i></i><span>20k</span><i></i><span>30k</span><i></i><span>40k ft</span>
+  </div>
+  <!-- hoja del avión -->
+  <aside class="sheet" id="sheet" hidden>
+   <button class="grab" id="grab" aria-label="Ampliar"></button>
+   <div id="sheetbody"></div>
+  </aside>
+  <!-- capas -->
+  <aside class="pop glass" id="pop-layers" hidden>
+   <h4>Mapa</h4>
+   <label class="row"><span>Etiquetas de vuelo</span><input type="checkbox" class="sw" id="o-labels" checked></label>
+   <label class="row"><span>Aviones en tierra</span><input type="checkbox" class="sw" id="o-ground"></label>
+   <label class="row"><span>Leyenda de altitud</span><input type="checkbox" class="sw" id="o-legend" checked></label>
+   <label class="row"><span>Mi punto y radio de aviso</span><input type="checkbox" class="sw" id="o-home" checked></label>
+   <p class="hint">Mantén presionado el mapa para poner tu punto.</p>
+  </aside>
+ </section>
+
+ <!-- BITÁCORA -->
+ <section class="view page" id="v-bitacora" data-v="bitacora" hidden>
+  <div class="pagehead"><h1>Bitácora</h1><button class="link" id="b-csv">Exportar</button></div>
+  <div id="bit"></div>
+ </section>
+
+ <!-- ESCUELA -->
+ <section class="view page" id="v-escuela" data-v="escuela" hidden>
+  <div id="esc"></div>
+ </section>
+
+ <!-- AJUSTES -->
+ <section class="view page" id="v-ajustes" data-v="ajustes" hidden>
+  <div class="pagehead"><h1>Ajustes</h1></div>
+  <div id="aj"></div>
+ </section>
+</main>
+
+<nav class="tabs glass" id="tabs">
+ <a href="#radar" data-t="radar"><svg><use href="#i-radar"/></svg><span>Radar</span></a>
+ <a href="#bitacora" data-t="bitacora"><svg><use href="#i-book"/></svg><span>Bitácora</span></a>
+ <a href="#escuela" data-t="escuela"><svg><use href="#i-cap"/></svg><span>Escuela</span></a>
+ <a href="#ajustes" data-t="ajustes"><svg><use href="#i-gear"/></svg><span>Ajustes</span></a>
+</nav>
+
+<div class="modal" id="modal" hidden><div class="modalcard" id="modalcard"></div></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="data.js?v=1"></script>
+<script src="school.js?v=1"></script>
+<script src="app.js?v=1"></script>
+<script src="escuela.js?v=1"></script>
+</body>
+</html>

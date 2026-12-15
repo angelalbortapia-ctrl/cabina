@@ -1,0 +1,20 @@
+# Cabina
+
+Radar de vuelos en vivo y escuela de piloto privado (AFAC), como app web para iPhone.
+
+- **Radar:** aviones cercanos con ruta, altitud, velocidad, foto y trayectoria. Avisos por tipo de avión, vuelos que sigues, emergencias, militares, helicópteros o cercanía. Bitácora de avistamientos con exportación a CSV.
+- **Escuela:** 9 materias del temario de piloto privado, tarjetas con repaso espaciado, quizzes, simulacro de 50 preguntas, METAR y TAF en vivo con decodificación, y calculadoras (viento cruzado, altitud densidad, triángulo de viento, conversiones).
+
+La ubicación solo se usa si la activas y mientras la app está abierta. Nunca se guarda ni se envía a ningún servidor propio: solo se usa para pedir los aviones cercanos.
+
+## Fuentes y créditos
+- Datos ADS-B: [airplanes.live](https://airplanes.live), [adsb.fi](https://adsb.fi) y [adsb.lol](https://adsb.lol) (uso personal, no comercial).
+- Aeronaves y rutas: [adsbdb](https://www.adsbdb.com) y la API de rutas de adsb.lol.
+- Fotos: [Planespotters.net](https://www.planespotters.net), con el crédito de cada fotógrafo.
+- Clima: [aviationweather.gov](https://aviationweather.gov) (NOAA).
+- Mapa: [MapLibre GL JS](https://maplibre.org) (BSD-3, ver `vendor/MAPLIBRE-LICENSE.txt`), mosaicos de [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org) y © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright).
+- Temario: Reglamento para la expedición de permisos, licencias y certificados de capacidad del personal técnico aeronáutico (DOF, 30-08-2023), contrastado con OACI Anexo 1 y FAA PHAK.
+
+No sirve para navegación real ni para planear vuelos.
+
+`supabase/cabina/index.ts` es el código de la función que lee las fuentes de datos (solo lectura, no guarda nada).
