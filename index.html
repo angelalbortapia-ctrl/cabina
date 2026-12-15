@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -41,6 +41,9 @@
  <symbol id="i-logo" viewBox="0 0 40 40"><defs><linearGradient id="lg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b95ff"/><stop offset="1" stop-color="#1a5fe0"/></linearGradient><clipPath id="lg-c"><rect width="40" height="40" rx="11"/></clipPath></defs><g clip-path="url(#lg-c)"><rect width="40" height="40" fill="url(#lg-sky)"/><path d="M-2 26L42 18.5V42H-2z" fill="#14305f"/><path d="M-2 26L42 18.5" stroke="#fff" stroke-width="1.4" opacity=".9"/><path d="M14 12.5h12M16.5 9h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".55"/></g><path d="M8.5 22h7.2l2.6 3.2h3.4l2.6-3.2h7.2" fill="none" stroke="#ffb020" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="22.2" r="1.7" fill="#ffb020"/></symbol>
  <symbol id="i-atis" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 13v8M9 21h6"/><circle cx="12" cy="11" r="1.9"/><path d="M8.3 7.3a5.2 5.2 0 0 0 0 7.4M15.7 7.3a5.2 5.2 0 0 1 0 7.4M5.4 4.4a9.3 9.3 0 0 0 0 13.2M18.6 4.4a9.3 9.3 0 0 1 0 13.2"/></g></symbol>
  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+ <symbol id="i-rewind" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.2 3.8v3.6h3.6"/><path d="M12 8v4.3l2.8 1.8"/></g></symbol>
+ <symbol id="i-board" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M3 14.5h18M9 4.5v15"/></g></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></symbol>
  <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 15.5v-1.8l-7.6-4.6V4.3c0-.8-.6-1.6-1.4-1.6s-1.4.8-1.4 1.6v4.8L3 13.7v1.8l7.6-2.3v4.6l-2 1.5V21l3.4-1 3.4 1v-1.7l-2-1.5v-4.6z"/></symbol>
 </svg>
 
@@ -63,6 +66,8 @@
   <div class="fabs glass">
    <button class="fab" id="b-layers" aria-label="Capas del mapa"><svg><use href="#i-layers"/></svg></button>
    <button class="fab" id="b-over" aria-label="¿Qué avión va sobre mí?"><svg><use href="#i-up"/></svg></button>
+   <button class="fab" id="b-replay" aria-label="Repetición del cielo" title="Repetición del cielo"><svg><use href="#i-rewind"/></svg></button>
+   <button class="fab" id="b-board" aria-label="Llegadas y salidas de MEX" title="Llegadas y salidas de MEX"><svg><use href="#i-board"/></svg></button>
    <button class="fab" id="b-loc" aria-label="Mi ubicación"><svg><use href="#i-loc"/></svg></button>
   </div>
   <div class="status glass" id="status" hidden></div>
@@ -86,7 +91,15 @@
    <label class="row"><span>Color por altitud</span><input type="checkbox" class="sw" id="o-legend" checked></label>
    <label class="row"><span>Mi punto y radio de aviso</span><input type="checkbox" class="sw" id="o-home" checked></label>
    <p class="hint">Mantén presionado el mapa para poner tu punto.</p>
+   <h4>Clima y espacio aéreo</h4>
+   <label class="row"><span>Radar de lluvia</span><input type="checkbox" class="sw" id="o-rain"></label>
+   <label class="row"><span>SIGMET (tormentas, turbulencia, ceniza)</span><input type="checkbox" class="sw" id="o-sigmet"></label>
+   <label class="row"><span>Espacios aéreos (FIR y TMA)</span><input type="checkbox" class="sw" id="o-air"></label>
+   <p class="hint" id="o-cielo-hint">El radar de lluvia solo cubre en México la zona de CDMX, Guadalajara, Los Cabos, la península de Yucatán y la frontera norte.</p>
   </aside>
+  <!-- barra de lluvia y repetición -->
+  <div class="rainbar glass" id="rainbar" hidden></div>
+  <div class="replay glass" id="replay" hidden></div>
  </section>
 
  <!-- BITÁCORA -->
@@ -124,15 +137,16 @@
 <div class="modal" id="modal" hidden><div class="modalcard" id="modalcard"></div></div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="data.js?v=12"></script>
-<script src="school.js?v=12"></script>
-<script src="aeropuertos.js?v=12"></script>
-<script src="mundo.js?v=12"></script>
-<script src="siluetas.js?v=12"></script>
- <script src="app.js?v=12"></script>
-<script src="atis.js?v=12"></script>
-<script src="escuela.js?v=12"></script>
-<script src="panel.js?v=12"></script>
-<script src="tablero.js?v=12"></script>
+<script src="data.js?v=13"></script>
+<script src="school.js?v=13"></script>
+<script src="aeropuertos.js?v=13"></script>
+<script src="mundo.js?v=13"></script>
+<script src="siluetas.js?v=13"></script>
+ <script src="app.js?v=13"></script>
+<script src="atis.js?v=13"></script>
+<script src="escuela.js?v=13"></script>
+<script src="panel.js?v=13"></script>
+<script src="tablero.js?v=13"></script>
+<script src="cielo.js?v=13"></script>
 </body>
 </html>

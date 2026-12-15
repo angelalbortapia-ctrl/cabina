@@ -215,6 +215,7 @@ function detail(a) {
   <h1 class="bigt">${esc(C.apt.nombre(a))}</h1><p class="lead"><span class="b6">${esc(a.i)}${a.a ? ' · ' + esc(a.a) : ''}</span> · ${esc(C.apt.ciudad(a))}</p>
   ${C.radioCard ? C.radioCard(a.i) : ''}
   ${body}
+  ${window.Cielo ? window.Cielo.notamHtml(a.i) : ''}
   ${C.radioCard ? '' : (twr.length || fr.length ? `<h3 class="sec">Frecuencias</h3><div class="group">${[...fr, ...twr].map((f) => `<div class="item"><span class="t"><b>${/ATIS/.test(f[0]) ? 'ATIS' : 'Torre'}</b><small>${esc(f[1])}</small></span><span class="r b6">${esc(f[2])}</span></div>`).join('')}</div>` : '')}
   <button class="btn gray" data-map="${a.i}" style="margin-top:18px">Ver en el radar</button>
   <p class="foot">Hecho con el METAR de aviationweather.gov (NOAA) y las pistas de OurAirports. Solo para estudiar y practicar fraseología.</p>`;

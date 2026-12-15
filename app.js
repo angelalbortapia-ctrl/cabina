@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 12;
+const VER = 13;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -240,6 +240,7 @@ function setupLayers() {
   setTimeout(() => { renderSheet(); renderPeek(); }, 2500);
   setTimeout(() => tour(false), 1800);
   applyLayerPrefs(); drawHome(); render(); poll();
+  window.Cielo?.layers?.();
 }
 function applyLayerPrefs() {
   if (!mapReady) return;
@@ -371,6 +372,7 @@ function shown(p) {
 }
 function render(anim) {
   if (!mapReady && !noMap) return;
+  if (window.Cabina.frozen) return; // repetición del cielo en pantalla
   const feats = [];
   let n = 0;
   for (const p of planes.values()) {
@@ -418,6 +420,7 @@ async function photoDirect(hex, reg) {
   } catch { return null; }
 }
 function select(hex, fly) {
+  if (window.Cabina.frozen) return window.Cielo?.pick?.(hex);
   const p = planes.get(hex); if (!p) return;
   if (sel !== hex) { photoKey = ''; sheetBig = false; }
   setOverlay('flight'); selSeen = Date.now();
@@ -449,6 +452,11 @@ function setOverlay(name) {
   activeOverlay = name;
 }
 window.Cabina.setOverlay = setOverlay;
+Object.assign(window.Cabina, {
+  map: () => map, ready: () => mapReady, noMap: () => noMap, view: () => current, routeOf: (p) => routeOf(p), select: (h, f) => select(h, f), render: () => render(),
+  altHex: (a) => altHex(a), isMil: (p) => isMil(p), airline: (cs) => airline(cs), toast: (a, b, c) => toast(a, b, c), closeSheet: () => closeSheet(), wide: () => wide(),
+  ingest: (d) => ingest(d), fmt: (v, d) => fmt(v, d), altTxt: (a) => altTxt(a), bearing: (a, b, c, d) => bearing(a, b, c, d), elev: (a) => a.e,
+});
 function closeSheet(keep) {
   if (!keep && activeOverlay === 'flight') activeOverlay = null;
   sel = null; selApt = null; photoKey = ''; sheetBig = false; skyOpen = false; $('#sheet').classList.remove('big');
@@ -875,6 +883,7 @@ function renderSheet() {
   const q = wikiQuery(p, inf); if (q && !wikiCache[q]) air(p);
   $('#shBody').innerHTML = `
    ${instruments(p)}
+   ${window.Cielo?.ilsCard?.(p) || ''}
    <div class="acts a4">
     <button data-follow class="${fol ? 'on' : ''}"><svg><use href="#i-star"/></svg>${fol ? 'Siguiendo' : 'Seguir'}</button>
     <button data-log><svg><use href="#i-book"/></svg>Lo vi</button>

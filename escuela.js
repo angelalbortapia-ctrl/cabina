@@ -73,6 +73,7 @@ function home() {
     ${row('#esc-fc', 'i-layers', 'Tarjetas', 'Repaso espaciado', today ? String(today) : 'Al día')}
     ${row('#esc-ex', 'i-target', 'Simulacro de examen', '50 preguntas, se pasa con 80%', '')}
     ${row('#esc-wx', 'i-cloud', 'METAR en vivo', `${esc(S.icao)} y 17 aeropuertos más`, '')}
+    ${row('#esc-plan', 'i-plane', 'Planeador VFR', 'Rumbo, tiempo y combustible con el viento de hoy', '')}
     ${row('#esc-tools', 'i-tool', 'Calculadoras', 'Viento cruzado, densidad, E6B', '')}
     ${row('#esc-panel', 'i-gauge', 'Tablero de instrumentos', 'Los 6 instrumentos: vuela y léelos', '')}
     ${wrong ? row('#esc-q-err', 'i-x', 'Repasar tus errores', 'Lo que fallaste en quizzes y simulacros', String(wrong)) : ''}
@@ -611,6 +612,7 @@ function show(h) {
   else if (h === 'esc-ex') exam();
   else if (h === 'esc-wx') weather();
   else if (h === 'esc-tools') tools();
+  else if (h === 'esc-plan' && window.Cielo) { window.Cielo.plan(); top0(); return; }
   else if (h.startsWith('esc-panel') && window.Tablero) { window.Tablero.show(h); top0(); return; }
   else home();
   if (!/^esc-(q|ex)/.test(h)) top0();

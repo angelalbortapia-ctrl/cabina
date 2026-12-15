@@ -1,5 +1,6 @@
+import postgres from "npm:postgres@3.4.5";
 // Cabina: lector de datos abiertos de vuelos y clima aeronáutico.
-// Solo lee; no guarda nada. Fuentes: airplanes.live, adsb.fi, adsb.lol, adsbdb, planespotters, hexdb.io, OpenSky, aviationweather.gov
+// Lee datos abiertos; solo guarda fotos del radar de las últimas 6 h para la repetición (esquema cabina). Fuentes: airplanes.live, adsb.fi, adsb.lol, adsbdb, planespotters, hexdb.io, OpenSky, aviationweather.gov
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info",
@@ -171,6 +172,85 @@ async function wx(ids: string) {
     return { metar: m, taf: t, at: Date.now() };
   });
 }
+// SIGMET (aviationweather.gov) solo de México y alrededores
+const MXBOX = { w: -122, e: -84, s: 10, n: 34 };
+function inBox(c: { lon: number; lat: number }[]) {
+  return c.some((p) => p.lon >= MXBOX.w && p.lon <= MXBOX.e && p.lat >= MXBOX.s && p.lat <= MXBOX.n);
+}
+async function sigmet() {
+  return cached("sig", 5 * 60e3, async () => {
+    const [i, a] = await Promise.all([
+      getJSON("https://aviationweather.gov/api/data/isigmet?format=json", 12000).catch((e) => ({ err: String(e) })),
+      getJSON("https://aviationweather.gov/api/data/airsigmet?format=json", 12000).catch((e) => ({ err: String(e) })),
+    ]);
+    const out: any[] = [];
+    const now = Date.now() / 1000;
+    const add = (x: any, src: string) => {
+      const c = Array.isArray(x.coords) ? x.coords.map((p: any) => ({ lon: +p.lon, lat: +p.lat })).filter((p: any) => isFinite(p.lon) && isFinite(p.lat)) : [];
+      if (c.length < 3 || !inBox(c)) return;
+      const to = x.validTimeTo || 0;
+      if (to && to < now) return;
+      out.push({
+        src, fir: x.firName || x.firId || "", h: x.hazard || "", q: x.qualifier || x.severity || "",
+        b: x.base ?? x.altitudeLow1 ?? null, t: x.top ?? x.altitudeHi1 ?? null,
+        from: x.validTimeFrom || null, to: to || null, dir: x.dir || x.movementDir || null, spd: x.spd || x.movementSpd || null,
+        raw: String(x.rawSigmet || x.rawAirSigmet || "").slice(0, 900),
+        c: c.map((p: any) => [+p.lon.toFixed(3), +p.lat.toFixed(3)]),
+      });
+    };
+    if (Array.isArray(i)) i.forEach((x: any) => add(x, "i"));
+    if (Array.isArray(a)) a.filter((x: any) => /SIGMET/i.test(x.airSigmetType || "")).forEach((x: any) => add(x, "us"));
+    return { list: out, at: Date.now(), err: (i as any).err || null };
+  });
+}
+// NOTAM: búsqueda pública de la FAA (incluye NOTAM internacionales que recibe)
+async function notam(icao: string) {
+  return cached("no:" + icao, 20 * 60e3, async () => {
+    const ctl = new AbortController(); const id = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch("https://notams.aim.faa.gov/notamSearch/search", {
+        method: "POST", signal: ctl.signal,
+        headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json, */*" },
+        body: `searchType=0&designatorsForLocation=${icao}&notamsOnly=false&offset=0`,
+      });
+      const txt = await r.text();
+      if (!r.ok) return { icao, ok: false, err: `faa ${r.status}`, list: [], at: Date.now() };
+      let d: any; try { d = JSON.parse(txt); } catch { return { icao, ok: false, err: "faa_formato", head: txt.slice(0, 200), list: [], at: Date.now() }; }
+      const list = (d.notamList || []).slice(0, 80).map((n: any) => ({
+        id: n.notamNumber || "", loc: n.icaoId || n.facilityDesignator || "", from: n.startDate || "", to: n.endDate || "",
+        txt: String(n.icaoMessage || n.traditionalMessage || n.traditionalMessageFrom4thWord || "").slice(0, 1200),
+        k: n.keyword || "",
+      }));
+      return { icao, ok: true, total: d.totalNotamCount ?? list.length, list, at: Date.now() };
+    } catch (e) { return { icao, ok: false, err: String(e).slice(0, 120), list: [], at: Date.now() }; }
+    finally { clearTimeout(id); }
+  });
+}
+// Repetición del cielo: guarda una foto compacta del radar cada minuto (esquema cabina, aparte de todo lo demás)
+let _sql: any = null;
+function db() { if (!_sql) _sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 2, prepare: false, idle_timeout: 20 }); return _sql; }
+let lastRec = 0;
+async function rec() {
+  if (Date.now() - lastRec < 40000) return { skip: true };
+  lastRec = Date.now();
+  const d: any = await near(19.4363, -99.0721, 250);
+  const ac = (d.ac || []).filter((x: any[]) => x[2] != null && x[3] != null).map((x: any[]) => [
+    x[0], x[1] || "", +(+x[2]).toFixed(4), +(+x[3]).toFixed(4), x[4], x[5] == null ? null : Math.round(x[5]), x[6] == null ? null : Math.round(x[6]), x[8] || "",
+  ]);
+  const sql = db();
+  await sql`insert into cabina.snap (t, n, d) values (now(), ${ac.length}, ${sql.json(ac)}) on conflict (t) do nothing`;
+  await sql`delete from cabina.snap where t < now() - interval '6 hours 5 minutes'`;
+  return { ok: true, n: ac.length, src: d.src };
+}
+async function replay(h: number, step: number) {
+  return cached(`rp:${h}:${step}`, 55000, async () => {
+    const sql = db();
+    const rows = await sql`select extract(epoch from t)::bigint as t, d from cabina.snap
+      where t > now() - make_interval(hours => ${h}) and (extract(epoch from date_trunc('minute', t))::bigint / 60) % ${step} = 0
+      order by t`;
+    return { frames: rows.map((r: any) => ({ t: Number(r.t) * 1000, ac: r.d })), at: Date.now() };
+  });
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const u = new URL(req.url);
@@ -204,7 +284,19 @@ Deno.serve(async (req) => {
       const ids = (u.searchParams.get("ids") || "MMMX").toUpperCase().split(",").map((s) => s.replace(/[^A-Z0-9]/g, "")).filter((s) => s.length === 4).slice(0, 12).join(",");
       return json(await wx(ids || "MMMX"), 200, 120);
     }
-    if (a === "ping") return json({ ok: true, v: 4 });
+    if (a === "sigmet") return json(await sigmet(), 200, 240);
+    if (a === "notam") {
+      const icao = (u.searchParams.get("icao") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+      if (icao.length !== 4) return json({ error: "icao" }, 400);
+      return json(await notam(icao), 200, 900);
+    }
+    if (a === "rec") return json(await rec());
+    if (a === "replay") {
+      const h = Math.max(1, Math.min(6, Math.round(+(u.searchParams.get("h") || 3))));
+      const step = Math.max(1, Math.min(10, Math.round(+(u.searchParams.get("step") || 2))));
+      return json(await replay(h, step), 200, 50);
+    }
+    if (a === "ping") return json({ ok: true, v: 5 });
     return json({ error: "accion" }, 400);
   } catch (e) {
     return json({ error: String(e) }, 502);
