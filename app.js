@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 1;
+const VER = 2;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -93,14 +93,20 @@ const FALLBACK_STYLE = {
 function initMap() {
   if (!window.maplibregl) { $('#mapveil span').textContent = 'No se pudo cargar el mapa'; return; }
   let fellBack = false;
+  const veil = (t) => { const v = $('#mapveil span'); if (v && !mapReady) v.textContent = t; };
+  try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { veil('Este navegador no puede dibujar el mapa (sin WebGL)'); $('#mapveil .spin')?.remove(); return; } } catch {}
+  try {
   map = new maplibregl.Map({
     container: 'map', style: STYLE_URL, center: [prefs.view.lng, prefs.view.lat], zoom: prefs.view.z,
     attributionControl: { compact: true, customAttribution: 'Vuelos: airplanes.live · <a href="https://adsb.fi" target="_blank">adsb.fi</a> · adsb.lol' },
     pitchWithRotate: false, dragRotate: false, maxZoom: 15.5, minZoom: 3,
   });
+  } catch (e) { veil('No se pudo abrir el mapa: ' + (e && e.message || e)); $('#mapveil .spin')?.remove(); return; }
   map.touchZoomRotate.disableRotation();
+  let lastErr = '';
+  setTimeout(() => { if (!mapReady) veil('El mapa tarda en cargar. Revisa tu conexión.' + (lastErr ? ' (' + lastErr + ')' : '')); }, 18000);
   const fb = setTimeout(() => { if (!mapReady && !fellBack) { fellBack = true; map.setStyle(FALLBACK_STYLE); } }, 8000);
-  map.on('error', (e) => { if (!mapReady && !fellBack && /style|fetch|Failed/i.test(String(e?.error?.message || ''))) { fellBack = true; map.setStyle(FALLBACK_STYLE); } });
+  map.on('error', (e) => { lastErr = String(e?.error?.message || '').slice(0, 120); if (!mapReady && !fellBack && /style|fetch|Failed/i.test(String(e?.error?.message || ''))) { fellBack = true; map.setStyle(FALLBACK_STYLE); } });
   map.on('style.load', () => { clearTimeout(fb); setupLayers(); });
   map.on('moveend', () => { const c = map.getCenter(); prefs.view = { lng: +c.lng.toFixed(4), lat: +c.lat.toFixed(4), z: +map.getZoom().toFixed(2) }; savePrefs(); schedulePoll(700); });
   map.on('click', (e) => {
