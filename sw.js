@@ -1,7 +1,7 @@
 // Cabina: guarda la app para abrir rápido. Los datos de vuelos y clima nunca se guardan aquí.
-const V = 5;
+const V = 6;
 const CACHE = 'cabina-v' + V;
-const SHELL = ['./', 'index.html', 'style.css?v=5', 'data.js?v=5', 'school.js?v=5', 'aeropuertos.js?v=5', 'app.js?v=5', 'escuela.js?v=5', 'panel.js?v=5', 'tablero.js?v=5',
+const SHELL = ['./', 'index.html', 'style.css?v=6', 'data.js?v=6', 'school.js?v=6', 'aeropuertos.js?v=6', 'app.js?v=6', 'escuela.js?v=6', 'panel.js?v=6', 'tablero.js?v=6',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
