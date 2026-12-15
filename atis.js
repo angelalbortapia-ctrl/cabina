@@ -16,6 +16,11 @@ const fmtEn = (n) => Number(n).toLocaleString('en-US');
 
 const state = { data: {}, t: 0, loading: false, q: '', fav: C.store.get('atisfav', ['MMMX', 'MMSM', 'MMTO']), lang: C.store.get('atislang', 'es') };
 const saveFav = () => C.store.set('atisfav', state.fav);
+// último METAR bueno de cada aeropuerto: se pinta al instante y se actualiza detrás
+state.done = new Set();
+(() => { const c = C.store.get('atiscache', {}); const lim = Date.now() / 1000 - 36 * 3600; for (const [id, m] of Object.entries(c || {})) if (m && m.rawOb && (m.obsTime || 0) > lim) state.data[id] = m; })();
+function saveCache() { const o = {}; for (const [id, m] of Object.entries(state.data)) o[id] = { icaoId: id, obsTime: m.obsTime, rawOb: m.rawOb, taf: m.taf }; C.store.set('atiscache', o); }
+const ago = (t) => { const min = Math.round((Date.now() / 1000 - t) / 60); return min < 60 ? `hace ${min} min` : `hace ${Math.round(min / 60)} h`; };
 
 async function load(force) {
   if (state.loading) return;
@@ -34,13 +39,14 @@ async function load(force) {
         if (!prev || (m.obsTime || 0) > (prev.obsTime || 0)) state.data[id] = m;
       }
       for (const t of Array.isArray(j.taf) ? j.taf : []) if (t.icaoId && state.data[t.icaoId]) state.data[t.icaoId].taf = t.rawTAF;
-    } catch {}
+      for (const id of ch) state.done.add(id);
+    } catch { for (const id of ch) if (state.data[id]) state.done.add(id); }
     pending--; if (cur && cur.startsWith('atis')) paint();
   };
   // dos a la vez para no saturar
   const q = chunks.slice();
   await Promise.all([0, 1].map(async () => { while (q.length) await run(q.shift()); }));
-  state.loading = false; state.t = Date.now(); if (cur && cur.startsWith('atis')) paint();
+  state.loading = false; state.t = Date.now(); saveCache(); if (cur && cur.startsWith('atis')) paint();
 }
 
 function bestRunway(a, m) {
@@ -139,9 +145,13 @@ function windShort(m) { if (m.wspd === 0) return 'Calma'; if (m.wdir === 'VRB') 
 function row(a) {
   const met = state.data[a.i];
   const fav = state.fav.includes(a.i);
-  if (!met) return `<button class="item atr" data-open="${a.i}"><span class="ltr off">–</span><span class="t"><b>${esc(shortN(a))}</b><small>${esc(a.i)}${a.a ? ' · ' + esc(a.a) : ''} · ${state.loading ? 'cargando…' : 'sin METAR reciente'}</small></span><svg class="ch"><use href="#i-chev"/></svg></button>`;
+  const dk = distTo(a);
+  const dTxt = dk != null ? ` · ${fmt(Math.round(dk))} km` : '';
+  if (!met) { const wait = !state.done.has(a.i); return `<button class="item atr${wait ? ' wait' : ''}" data-open="${a.i}"><span class="ltr off">${wait ? '<i class="sk"></i>' : '–'}</span><span class="t"><b>${esc(shortN(a))}</b><small>${esc(a.i)}${a.a ? ' · ' + esc(a.a) : ''}${dTxt} · ${wait ? 'cargando…' : 'sin METAR reciente'}</small></span>${wait ? '<span class="r"><i class="skb"></i></span>' : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`; }
+  const old = met.obsTime && Date.now() / 1000 - met.obsTime > 90 * 60;
+  const upd = !state.done.has(a.i) && state.loading;
   const b = build(a, met, 'es');
-  return `<button class="item atr" data-open="${a.i}"><span class="ltr ${b.m.cat}">${b.letter}</span><span class="t"><b>${esc(shortN(a))}${fav ? '<i class="fv"></i>' : ''}</b><small><span class="b6">${esc(a.i)}</span> · ${esc(windShort(b.m))}${b.br && b.br.rw ? ' · pista ' + esc(b.br.rw) : ''}${b.m.temp != null ? ' · ' + b.m.temp + '°' : ''}</small></span><span class="r"><span class="cat ${b.m.cat}">${b.m.cat}</span></span><svg class="ch"><use href="#i-chev"/></svg></button>`;
+  return `<button class="item atr" data-open="${a.i}"><span class="ltr ${b.m.cat}">${b.letter}</span><span class="t"><b>${esc(shortN(a))}${fav ? '<i class="fv"></i>' : ''}</b><small><span class="b6">${esc(a.i)}</span> · ${esc(windShort(b.m))}${b.br && b.br.rw ? ' · pista ' + esc(b.br.rw) : ''}${b.m.temp != null ? ' · ' + b.m.temp + '°' : ''}${dTxt}${old ? ' · ' + ago(met.obsTime) : ''}${upd ? ' · actualizando' : ''}</small></span><span class="r"><span class="cat ${b.m.cat}">${b.m.cat}</span></span><svg class="ch"><use href="#i-chev"/></svg></button>`;
 }
 function shortN(a) {
   const c = C.apt.ciudad(a), n = C.apt.nombre(a);
@@ -159,19 +169,22 @@ function dupCity(c) {
   return (DUP[norm1(String(c).split(',')[0])] || 0) > 1;
 }
 function norm1(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function distTo(a) { const r = C.refPoint && C.refPoint(); if (!r || a.la == null) return null; return C.distNm(r.lat, r.lng, a.la, a.lo) * 1.852; }
 function list() {
   const q = state.q.trim().toUpperCase();
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
   const match = (a) => !q || a.i.includes(q) || (a.a || '').includes(q) || norm(C.apt.nombre(a) + ' ' + C.apt.ciudad(a)).includes(norm(q));
+  const ref = C.refPoint && C.refPoint();
+  const byDist = !!ref;
   const favs = state.fav.map((i) => APT.find((a) => a.i === i) || C.apt.by(i)).filter(Boolean).filter(match);
   const rest = APT.filter((a) => !state.fav.includes(a.i)).filter(match)
-    .sort((x, y) => (state.data[y.i] ? 1 : 0) - (state.data[x.i] ? 1 : 0) || y.t - x.t || C.apt.nombre(x).localeCompare(C.apt.nombre(y), 'es'));
+    .sort(byDist ? (x, y) => (distTo(x) ?? 1e9) - (distTo(y) ?? 1e9) : (x, y) => shortN(x).localeCompare(shortN(y), 'es') || x.i.localeCompare(y.i));
   const n = Object.keys(state.data).length;
   return `<div class="pagehead"><h1>ATIS</h1><button class="link" data-reload>${state.loading ? 'Cargando…' : 'Actualizar'}</button></div>
   <p class="lead">El clima de cada aeropuerto leído como ATIS. ${n ? `${n} aeropuertos con reporte ahora.` : ''}</p>
   <label class="search inset"><svg><use href="#i-search"/></svg><input id="atq" type="search" placeholder="Aeropuerto, ciudad o código" value="${esc(state.q)}" autocomplete="off"></label>
   ${favs.length ? `<div class="gt">Favoritos</div><div class="group">${favs.map(row).join('')}</div>` : ''}
-  <div class="gt">${q ? 'Resultados' : 'Todos'}</div>
+  <div class="gt">${q ? 'Resultados' : 'Todos'}<span class="ord">${byDist ? `<svg><use href="#i-loc"/></svg>Más cerca de ${esc(ref.k)} primero` : 'De la A a la Z'}</span></div>
   <div class="group">${rest.map(row).join('') || '<div class="item"><span class="t"><small>Nada coincide.</small></span></div>'}</div>
   <p class="foot">México no publica su ATIS en texto. Cabina lo arma con el METAR de aviationweather.gov: la letra cambia cada hora y la pista se elige por el viento. No es el ATIS oficial; para volar, escucha la frecuencia del aeropuerto.</p>`;
 }
@@ -181,7 +194,7 @@ function detail(a) {
   const fr = (a.f || []).filter((f) => /ATIS/.test(f[0]));
   const twr = (a.f || []).filter((f) => /TWR/.test(f[0]));
   let body;
-  if (!met) body = `<div class="card"><p class="muted">${state.loading ? 'Cargando el reporte…' : 'Este aeropuerto no tiene METAR reciente, así que no hay ATIS que armar.'}</p></div>`;
+  if (!met) body = !state.done.has(a.i) ? `<div class="atis-card skc"><div class="atis-top"><div class="ltrbig sk"></div><div class="atis-meta"><i class="skl" style="width:60px"></i><i class="skl" style="width:150px"></i><i class="skl" style="width:110px"></i></div></div><i class="skl"></i><i class="skl"></i><i class="skl" style="width:70%"></i><p class="muted" style="margin-top:12px">Cargando el reporte…</p></div>` : `<div class="card"><p class="muted">Este aeropuerto no tiene METAR reciente, así que no hay ATIS que armar.</p></div>`;
   else {
     const es = build(a, met, 'es'), en = build(a, met, 'en');
     const l = state.lang;

@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 10;
+const VER = 11;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -52,7 +52,7 @@ function toast(title, sub, color) {
   t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 6000);
   t.onclick = () => { t.hidden = true; if (toast._hex) select(toast._hex, true); };
 }
-function vibrate() { try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch {} }
+function vibrate() { try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch {} }
 
 // ---------- router ----------
 const views = ['radar', 'atis', 'bitacora', 'escuela', 'ajustes'];
@@ -63,6 +63,7 @@ function route() {
   const tab = v === 'bitacora' ? 'ajustes' : v;
   for (const a of document.querySelectorAll('.tabs a')) a.classList.toggle('on', a.dataset.t === tab);
   if (v === 'atis' && window.Atis) window.Atis.show(h);
+  if (v === 'radar' && current !== 'radar' && window.clearSearch) window.clearSearch();
   if (v === 'radar' && map) setTimeout(() => map.resize(), 30);
   if (v === 'bitacora') renderBit();
   if (v === 'ajustes') renderAj();
@@ -103,7 +104,7 @@ function initMap() {
   if (!window.maplibregl) { $('#mapveil span').textContent = 'No se pudo cargar el mapa'; return; }
   let fellBack = false;
   const veil = (t) => { const v = $('#mapveil span'); if (v && !mapReady) v.textContent = t; };
-  try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { veil('Este navegador no puede dibujar el mapa (sin WebGL). La lista y la búsqueda siguen funcionando.'); $('#mapveil .spin')?.remove(); noMap = true; poll(); return; } } catch {}
+  try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { noMap = true; $('#mapveil').classList.add('nomap'); $('#mapveil').innerHTML = '<div class="nm-hd"><b>Este navegador no dibuja el mapa</b><small>Le falta WebGL. Aquí tienes los vuelos activos de la zona; toca uno para ver su ficha.</small></div><div class="group" id="nomaplist"><div class="item"><span class="t"><small>Buscando aviones…</small></span></div></div>'; poll(); return; } } catch {}
   try {
   map = new maplibregl.Map({
     container: 'map', style: STYLE_URL, center: [prefs.view.lng, prefs.view.lat], zoom: prefs.view.z,
@@ -125,7 +126,7 @@ function initMap() {
       const a = map.queryRenderedFeatures([[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]], { layers: ['apt-dot', 'apt-lbl'] });
       if (a.length) openApt(a[0].properties.i); else if (sel || selApt) closeSheet();
     }
-    $('#pop-layers').hidden = true; $('#results').hidden = true;
+    if (activeOverlay === 'layers' || activeOverlay === 'results') setOverlay(null);
   });
   let lp = null;
   map.on('touchstart', (e) => { if (e.originalEvent.touches.length !== 1) return; const ll = e.lngLat; lp = setTimeout(() => setHome(ll.lat, ll.lng), 650); });
@@ -350,6 +351,13 @@ function predicted(p) {
 }
 const SIZE = { jet: 1, pesado: 1.22, cuatri: 1.32, ejecutivo: 0.82, helice: 0.8, heli: 0.82 };
 let q = '';
+function renderNoMap() {
+  const box = $('#nomaplist'); if (!box) return;
+  const c = prefs.view;
+  const ls = [...planes.values()].filter(visible).map((p) => ({ p, d: distNm(c.lat, c.lng, p.lat, p.lon) })).sort((a, b) => a.d - b.d).slice(0, 40);
+  box.innerHTML = ls.length ? ls.map(({ p, d }) => { const rt = routeOf(p); return `<button class="item" data-h="${esc(p.hex)}"><span class="ico"><svg style="transform:rotate(${Math.round(p.trk || 0)}deg)"><use href="#i-plane"/></svg></span><span class="t"><b>${esc(p.cs || p.r || p.hex.toUpperCase())}${rt ? ` <em>${esc((rt.o.a || rt.o.i) + ' – ' + (rt.d.a || rt.d.i))}</em>` : ''}</b><small>${esc(tipoNombre(p.t, p.desc))} · ${esc(altTxt(p.alt))} · a ${fmt(d * 1.852)} km</small></span><svg class="ch"><use href="#i-chev"/></svg></button>`; }).join('') : `<div class="item"><span class="t"><small>${lastFetch ? 'No hay aviones en esta zona ahora.' : 'Buscando aviones…'}</small></span></div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('#nomaplist [data-h]'); if (b) select(b.dataset.h, true); });
 function visible(p) {
   if (!prefs.ground && p.alt === 'g' && p.hex !== sel) return false;
   return true;
@@ -374,6 +382,7 @@ function render(anim) {
   }
   map?.getSource('ac')?.setData({ type: 'FeatureCollection', features: feats });
   if (anim) return;
+  if (noMap) renderNoMap();
   $('#count').textContent = n ? `${fmt(n)} aviones` : (lastFetch ? '0 aviones' : '…');
   if (sel && mapReady) drawTrail();
 }
@@ -395,7 +404,7 @@ function frame(ts) {
 requestAnimationFrame(frame);
 
 // ---------- selección ----------
-let sel = null, selApt = null, sheetBig = false, photoKey = '';
+let sel = null, selApt = null, sheetBig = false, photoKey = '', selSeen = 0, listAll = false;
 const infoCache = {};
 const traceCache = {};
 // Planespotters bloquea servidores en la nube; la foto se pide desde el teléfono
@@ -411,6 +420,7 @@ async function photoDirect(hex, reg) {
 function select(hex, fly) {
   const p = planes.get(hex); if (!p) return;
   if (sel !== hex) { photoKey = ''; sheetBig = false; }
+  setOverlay('flight'); selSeen = Date.now();
   sel = hex; selApt = null; openSheet(); $('#sheet').classList.toggle('big', sheetBig); $('#results').hidden = true;
   renderSheet(); render();
   if (mapReady) focusOn(p.lon, p.lat, fly ? Math.max(map.getZoom(), 9) : null);
@@ -428,7 +438,19 @@ function select(hex, fly) {
     api({ a: 'trace', hex }).then((d) => { traceCache[hex] = { pts: d.pts || [], src: d.src, t: Date.now() }; if (sel === hex) { renderSheet(); if (mapReady) drawTrail(); } }).catch(() => { traceCache[hex] = { pts: [], t: Date.now(), err: 1 }; });
   }
 }
-function closeSheet() {
+// un solo panel abierto a la vez: vuelo, capas, qué va sobre mí, búsqueda u otra ventana
+let activeOverlay = null;
+function setOverlay(name) {
+  if (name !== 'layers') $('#pop-layers').hidden = true;
+  if (name !== 'results') { $('#results').hidden = true; listAll = false; }
+  if (name !== 'overhead' && name !== 'modal' && !$('#modal').hidden) $('#modal').hidden = true;
+  if (name && name !== 'flight' && !wide() && !$('#sheet').hidden && (sel || selApt || skyOpen)) closeSheet(true);
+  if (name === 'flight' && wide() && prefs.sideOff) { prefs.sideOff = false; savePrefs(); applySide(true); }
+  activeOverlay = name;
+}
+window.Cabina.setOverlay = setOverlay;
+function closeSheet(keep) {
+  if (!keep && activeOverlay === 'flight') activeOverlay = null;
   sel = null; selApt = null; photoKey = ''; sheetBig = false; skyOpen = false; $('#sheet').classList.remove('big');
   map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] });
   if (wide()) renderSheet(); else { $('#sheet').hidden = true; $('#peek').hidden = false; renderPeek(); if (mapReady) map.easeTo({ padding: viewPad(true), duration: 450 }); }
@@ -439,8 +461,28 @@ const wideQ = matchMedia('(min-width: 900px)');
 const wide = () => wideQ.matches;
 let skyOpen = false;
 function openSheet() { const sh = $('#sheet'); if (sh.hidden) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); } $('#peek').hidden = true; }
+// hoja inferior deslizable: arriba la agranda, abajo la achica o la cierra
+(() => {
+  const sh = $('#sheet'), gb = $('#grab'); let y0 = null, dy = 0;
+  gb.addEventListener('touchstart', (e) => { if (wide()) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
+  gb.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0) sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  gb.addEventListener('touchend', () => {
+    if (y0 == null) return; y0 = null; sh.style.transition = ''; sh.style.transform = '';
+    if (dy < -40 && !sheetBig) { sheetBig = true; sh.classList.add('big'); }
+    else if (dy > 70) { if (sheetBig) { sheetBig = false; sh.classList.remove('big'); } else closeSheet(); }
+    gb._drag = Math.abs(dy) > 8; setTimeout(() => { gb._drag = false; }, 60);
+  });
+})();
+function sideOff() { return wide() && !!prefs.sideOff; }
+function applySide(anim) {
+  document.body.classList.toggle('side-off', !!prefs.sideOff);
+  const b = $('#b-side'); const t = prefs.sideOff ? 'Mostrar la barra lateral' : 'Plegar la barra lateral';
+  b.setAttribute('aria-label', t); b.title = t; b.classList.toggle('on', !!prefs.sideOff);
+  if (typeof mapReady !== 'undefined' && mapReady && wide()) map.easeTo({ padding: viewPad(), duration: anim ? 350 : 0 });
+}
+$('#b-side').addEventListener('click', () => { prefs.sideOff = !prefs.sideOff; savePrefs(); applySide(true); });
 function viewPad(closed) {
-  if (wide()) return { left: 12 + 392 + 20, top: 20, right: 70, bottom: 20 };
+  if (wide()) return sideOff() ? { left: 76, top: 76, right: 70, bottom: 20 } : { left: 12 + 392 + 20, top: 20, right: 70, bottom: 20 };
   const sh = $('#sheet');
   const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat-px')) || 0;
   if (closed || sh.hidden) return { left: 0, right: 0, top: 60 + sat, bottom: 70 };
@@ -458,6 +500,7 @@ function focusOn(lng, lat, zoom) {
     map.easeTo({ center: [lng, lat], padding: pad, ...(zoom != null ? { zoom } : {}), duration: calm.matches ? 0 : 750, easing: (t) => 1 - Math.pow(1 - t, 3) });
   });
 }
+applySide(false);
 wideQ.addEventListener('change', () => { if (!mapReady) return; if (wide()) { openSheet(); renderSheet(); } else if (!sel && !selApt && !skyOpen) { $('#sheet').hidden = true; $('#peek').hidden = false; renderPeek(); } map.easeTo({ padding: viewPad(), duration: 0 }); });
 function altHex(a) { const stops = ALT_STOPS.map(([h, c]) => [h, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return ALT_STOPS[ALT_STOPS.length - 1][1]; }
 function drawTrail() {
@@ -477,6 +520,7 @@ function drawTrail() {
 }
 function gc(a, b, c, d, n = 48) { const out = []; const p1 = rad(a), l1 = rad(b), p2 = rad(c), l2 = rad(d); const dd = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2)); if (!dd) return [[b, a], [d, c]]; for (let i = 0; i <= n; i++) { const f = i / n, A = Math.sin((1 - f) * dd) / Math.sin(dd), B = Math.sin(f * dd) / Math.sin(dd); const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2); out.push([deg(Math.atan2(y, x)), deg(Math.atan2(z, Math.sqrt(x * x + y * y)))]); } return out; }
 function refPoint() { if (me) return { lat: me.lat, lng: me.lng, k: 'ti' }; if (prefs.home) return { ...prefs.home, k: 'tu punto' }; return null; }
+window.Cabina.refPoint = () => refPoint(); window.Cabina.distNm = (a, b, c, d) => distNm(a, b, c, d);
 // sin ubicación: el aeropuerto grande más cercano al centro del mapa
 function refApt() {
   const c = mapReady ? map.getCenter() : { lat: prefs.view.lat, lng: prefs.view.lng };
@@ -531,6 +575,7 @@ const aptWx = {}, aptWiki = {};
 function openApt(code, fly) {
   const a = aptBy(code); if (!a) return;
   if (sel) { map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); }
+  setOverlay('flight');
   sel = null; selApt = a.i; photoKey = ''; sheetBig = false;
   openSheet(); $('#sheet').classList.remove('big'); $('#results').hidden = true; $('#sheet').scrollTop = 0;
   const w = aptWx[a.i];
@@ -776,6 +821,9 @@ function renderSheet() {
   if (!sel) return renderSky();
   const body = $('#sheetbody');
   const p = planes.get(sel);
+  if (p) selSeen = Date.now();
+  if (!p && body.dataset.mode === 'f:' + sel && Date.now() - selSeen < 30000) return;
+  if (!p && body.dataset.mode === 'f:' + sel) { const k = sel; closeSheet(); toast('Ese avión salió del radar', 'Ya no llegan datos de ' + k.toUpperCase() + '. Puede estar fuera de cobertura.', 'var(--navy)'); return; }
   if (!p) { body.dataset.mode = ''; body.innerHTML = `<div class="sb"><div class="sh"><div class="sht"><h2 class="cs">Fuera de alcance</h2><p class="al">Ya no hay datos de este avión.</p></div><button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div></div>`; return; }
   if (body.dataset.mode !== 'f:' + p.hex) { body.dataset.mode = 'f:' + p.hex; body.innerHTML = '<div class="sb fade"><div id="shHead"></div><div id="shPhoto"></div><div id="shTop"></div><div id="shBody"></div></div>'; photoKey = ''; }
   const inf = infoCache[p.hex] || {};
@@ -958,6 +1006,7 @@ function skyTick() {
 $('#sheet').addEventListener('click', (e) => {
   const p = planes.get(sel);
   if (e.target.closest('[data-close]')) return closeSheet();
+  if (e.target.closest('#grab') && $('#grab')._drag) return;
   if (e.target.closest('#grab') || e.target.closest('[data-more]')) { sheetBig = !sheetBig; $('#sheet').classList.toggle('big', sheetBig); return; }
   const ab = e.target.closest('[data-apt]'); if (ab) { openApt(ab.dataset.apt, true); return; }
   if (e.target.closest('[data-aptwx]')) { const es = window.Escuela?._state; if (es) { es.icao = e.target.closest('[data-aptwx]').dataset.aptwx; store.set('esc', es); } location.hash = '#esc-wx'; return; }
@@ -975,10 +1024,17 @@ $('#sheet').addEventListener('click', (e) => {
 });
 
 // ---------- búsqueda ----------
-$('#q').addEventListener('input', (e) => {
-  q = e.target.value.trim().toUpperCase();
+function showResults() {
   const box = $('#results');
-  if (!q) { box.hidden = true; return; }
+  $('#qx').hidden = !$('#q').value;
+  $('#count').classList.toggle('on', listAll && !q);
+  if (!q && !listAll) { if (activeOverlay === 'results') setOverlay(null); else box.hidden = true; return; }
+  if (activeOverlay !== 'results') setOverlay('results');
+  if (!q) {
+    const all = [...planes.values()].filter(visible).sort((a, b) => (a.cs || a.r || a.hex).localeCompare(b.cs || b.r || b.hex));
+    box.innerHTML = `<div class="rhd">${fmt(all.length)} vuelos en la zona</div>` + (all.length ? all.slice(0, 80).map((p) => { const rt = routeOf(p); return `<button data-h="${esc(p.hex)}"><span class="ico"><svg style="transform:rotate(${Math.round(p.trk || 0)}deg)"><use href="#i-plane"/></svg></span><span class="t"><b>${esc(p.cs || p.r || p.hex.toUpperCase())}${rt ? `<em>${esc((rt.o.a || rt.o.i) + ' – ' + (rt.d.a || rt.d.i))}</em>` : ''}</b><small>${esc(tipoNombre(p.t, p.desc))} · ${esc(altTxt(p.alt))}</small></span></button>`; }).join('') : `<button disabled><span class="t"><b>Sin vuelos por ahora</b><small>Aleja el mapa para ver más.</small></span></button>`);
+    box.hidden = false; return;
+  }
   const hits = [];
   for (const p of planes.values()) {
     const al = airline(p.cs).toUpperCase();
@@ -988,7 +1044,12 @@ $('#q').addEventListener('input', (e) => {
   const aps = q.length >= 3 ? findApt(q).slice(0, 4) : [];
   box.innerHTML = aps.map((a) => `<button data-ap="${esc(a.i)}"><span class="ico"><svg><use href="#i-apt"/></svg></span><span class="t"><b>${esc(aptNombre(a))}</b><small>${[a.i, a.a, aptCiudad(a)].filter(Boolean).map(esc).join(' · ')}</small></span></button>`).join('') + (hits.length || aps.length ? hits.map((p) => { const rt = routeOf(p); return `<button data-h="${esc(p.hex)}"><span class="ico"><svg style="transform:rotate(${Math.round(p.trk || 0)}deg)"><use href="#i-plane"/></svg></span><span class="t"><b>${esc(p.cs || p.r || p.hex)}${rt ? `<em>${esc((rt.o.a || rt.o.i) + ' – ' + (rt.d.a || rt.d.i))}</em>` : ''}</b><small>${esc(tipoNombre(p.t, p.desc))} · ${esc(altTxt(p.alt))}</small></span></button>`; }).join('') : `<button disabled><span class="t"><b>Nada en esta zona</b><small>Busca dentro del área del mapa. Aleja el mapa para ver más.</small></span></button>`);
   box.hidden = false;
-});
+}
+$('#q').addEventListener('input', (e) => { q = e.target.value.trim().toUpperCase(); if (q) listAll = false; showResults(); });
+$('#qx').addEventListener('click', (e) => { e.preventDefault(); $('#q').value = ''; q = ''; listAll = false; showResults(); $('#q').focus(); });
+$('#count').addEventListener('click', (e) => { e.preventDefault(); if (q) { $('#q').value = ''; q = ''; listAll = true; } else listAll = !listAll; showResults(); });
+function clearSearch() { $('#q').value = ''; q = ''; listAll = false; $('#qx').hidden = true; $('#count').classList.remove('on'); $('#results').hidden = true; if (activeOverlay === 'results') activeOverlay = null; }
+addEventListener('pageshow', clearSearch); window.clearSearch = clearSearch; clearSearch();
 $('#results').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) { $('#q').blur(); select(b.dataset.h, true); return; } const a = e.target.closest('[data-ap]'); if (a) { $('#q').blur(); openApt(a.dataset.ap, true); } });
 
 // ---------- ubicación (solo con permiso y con la app abierta) ----------
@@ -1008,6 +1069,7 @@ function stopLoc() { if (watchId != null) navigator.geolocation.clearWatch(watch
 $('#b-loc').addEventListener('click', () => {
   if (watchId != null) { if (me && mapReady) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) }); return; }
   if (prefs.useLoc) return startLoc(true);
+  setOverlay('modal');
   modal(`<div class="mh"><h3>Usar tu ubicación</h3><button class="link" data-x>Cerrar</button></div>
    <div class="group"><div class="item"><div class="t" style="white-space:normal"><b style="white-space:normal">Solo mientras Cabina está abierta</b><small style="white-space:normal">La uso para centrar el mapa y decirte qué avión va sobre ti. No se guarda ni se manda a ningún servidor, y se apaga al cerrar la app.</small></div></div></div>
    <button class="btn" data-loc1>Usar ahora</button><div style="height:10px"></div>
@@ -1028,15 +1090,16 @@ $('#b-over').addEventListener('click', () => {
     const ang = deg(Math.atan2(hft * 0.3048 / 1000, dk));
     return { p, dk, ang, b: bearing(ref.lat, ref.lng, p.lat, p.lon) };
   }).sort((a, b) => b.ang - a.ang).slice(0, 12);
+  setOverlay('overhead');
   modal(`<div class="mh"><h3>Qué va sobre ${esc(ref.k)}</h3><button class="link" data-x>Cerrar</button></div>
-   <p class="foot" style="margin:-6px 4px 14px">Ordenados por qué tan alto se ven en el cielo. Mira hacia la dirección indicada y sube la vista los grados que dice.</p>
+   <p class="foot msub">Ordenados por qué tan alto se ven en el cielo. Mira hacia la dirección indicada y sube la vista los grados que dice.</p>
    <div class="group over">${list.length ? list.map(({ p, dk, ang, b }) => { const rt = routeOf(p); return `<button class="item" data-h="${esc(p.hex)}"><span class="compass"><svg style="transform:rotate(${b.toFixed(0)}deg)"><use href="#i-up"/></svg></span><span class="t"><b>${esc(p.cs || p.r || p.hex)} · ${esc(tipoNombre(p.t, p.desc))}</b><small>${rt ? esc((rt.o.c || rt.o.a) + ' → ' + (rt.d.c || rt.d.a)) + ' · ' : ''}${esc(altTxt(p.alt))}</small><span class="ang">Al ${card8(b)}, ${fmt(ang)}° sobre el horizonte · ${fmt(dk, dk < 10 ? 1 : 0)} km</span></span><svg class="ch"><use href="#i-chev"/></svg></button>`; }).join('') : '<div class="item"><div class="t"><b>No hay aviones en el aire cerca</b></div></div>'}</div>
    ${ref.k === 'el centro del mapa' ? '<p class="foot" style="margin:0 4px">Consejo: toca el botón de ubicación o mantén presionado el mapa para fijar tu punto.</p>' : ''}`);
 });
 
 // ---------- modal ----------
 function modal(html) { $('#modalcard').innerHTML = html; $('#modal').hidden = false; }
-function closeModal() { $('#modal').hidden = true; }
+function closeModal() { $('#modal').hidden = true; if (activeOverlay === 'overhead' || activeOverlay === 'modal') activeOverlay = null; }
 window.Cabina.modal = modal; window.Cabina.closeModal = closeModal;
 $('#modal').addEventListener('click', (e) => {
   if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
@@ -1046,7 +1109,7 @@ $('#modal').addEventListener('click', (e) => {
 });
 
 // ---------- capas ----------
-$('#b-layers').addEventListener('click', () => { const p = $('#pop-layers'); p.hidden = !p.hidden; });
+$('#b-layers').addEventListener('click', () => { const p = $('#pop-layers'); const open = p.hidden; setOverlay(open ? 'layers' : null); p.hidden = !open; });
 for (const [id, k] of [['o-labels', 'labels'], ['o-ground', 'ground'], ['o-legend', 'altColor'], ['o-home', 'showHome'], ['o-night', 'night']]) {
   const el = $('#' + id); el.checked = !!prefs[k];
   el.addEventListener('change', () => { prefs[k] = el.checked; savePrefs(); applyLayerPrefs(); render(); });
@@ -1258,7 +1321,7 @@ function tourStep() {
   ov.innerHTML = `${hole}<div class="t-card" style="${pos}"><small>${tourI + 1} de ${TOUR.length}</small><b>${st.t}</b><p>${st.d}</p><div><button data-ts>Saltar</button><button data-tn class="pri">${tourI === TOUR.length - 1 ? 'Listo' : 'Siguiente'}</button></div></div>`;
 }
 addEventListener('resize', () => { if (tourI >= 0) tourStep(); });
-$('#peek').addEventListener('click', () => { skyOpen = true; openSheet(); renderSheet(); });
+$('#peek').addEventListener('click', () => { setOverlay('flight'); skyOpen = true; openSheet(); renderSheet(); });
 
 // ---------- arranque ----------
 route();
