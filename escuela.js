@@ -61,11 +61,13 @@ function home() {
   const row = (go, ic, t, sub, r) => `<button class="item" data-go="${go}"><span class="li"><svg><use href="#${ic}"/></svg></span><span class="t"><b>${t}</b><small>${sub}</small></span>${r ? `<span class="r">${r}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`;
   box().innerHTML = `
   <div class="pagehead"><h1>Escuela</h1></div>
-  <div class="card hero">
-    <div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#e5e5ea" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
-    <div><h2>Piloto privado, avión</h2>
-    <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}${sk > 1 ? `<br>${sk} días seguidos` : ''}</p></div>
+  <div class="card hero lic">
+    <div class="lic-hd"><span class="logo"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span><div><small>Camino a la licencia</small><b>Piloto privado · avión</b></div><span class="lic-no b6">PP-A</span></div>
+    <div class="lic-bd"><div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#e5e5ea" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
+    <div><h2>${overall}% del curso de tierra</h2>
+    <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}${sk > 1 ? `<br>${sk} días seguidos` : ''}</p></div></div>
   </div>
+  ${(() => { const D = window.Cabina.datos || []; if (!D.length) return ''; const k = Math.floor(Date.now() / 864e5) % D.length; return `<div class="card fact"><small>Dato del día</small><p>${esc(D[k])}</p></div>`; })()}
   <div class="gt">Practicar</div>
   <div class="group">
     ${row('#esc-fc', 'i-layers', 'Tarjetas', 'Repaso espaciado', today ? String(today) : 'Al día')}

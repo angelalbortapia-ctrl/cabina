@@ -1,8 +1,8 @@
 // Cabina: guarda la app para abrir rápido. Los datos de vuelos y clima nunca se guardan aquí.
-const V = 8;
+const V = 9;
 const CACHE = 'cabina-v' + V;
-const SHELL = ['./', 'index.html', 'style.css?v=8', 'data.js?v=8', 'school.js?v=8', 'aeropuertos.js?v=8', 'app.js?v=8', 'escuela.js?v=8', 'panel.js?v=8', 'tablero.js?v=8',
-  'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
+const SHELL = ['./', 'index.html', 'style.css?v=9', 'data.js?v=9', 'school.js?v=9', 'aeropuertos.js?v=9', 'mundo.js?v=9', 'app.js?v=9', 'atis.js?v=9', 'escuela.js?v=9', 'panel.js?v=9', 'tablero.js?v=9',
+  'fonts/B612-Regular.woff2', 'fonts/B612-Bold.woff2', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('cabina-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

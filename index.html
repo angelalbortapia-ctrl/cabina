@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Cabina</title>
 <meta name="claude:search" content="Cabina es una app de aviación con radar de vuelos en vivo sobre un mapa claro, avisos de aviones que pasan cerca, bitácora de avistamientos y una escuela para la licencia de piloto privado con lecciones, tarjetas, quizzes, examen simulado y METAR en vivo. Parecida a un radar de vuelos y a un curso de tierra.">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#f4f5f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -37,6 +37,9 @@
  <symbol id="i-tool" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 12l4-5M12 3.5v2M20.5 12h-2"/></symbol>
  <symbol id="i-apt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 21h16M6 21V10h12v11M9 10V6l3-3 3 3v4M9.5 14h5M9.5 17.5h5"/></symbol>
  <symbol id="i-gauge" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0M12 14.5l4.2-5"/><circle cx="12" cy="14.5" r="1.7" fill="currentColor"/></symbol>
+ <symbol id="i-logo" viewBox="0 0 40 40"><defs><linearGradient id="lg-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b95ff"/><stop offset="1" stop-color="#1a5fe0"/></linearGradient><clipPath id="lg-c"><rect width="40" height="40" rx="11"/></clipPath></defs><g clip-path="url(#lg-c)"><rect width="40" height="40" fill="url(#lg-sky)"/><path d="M-2 26L42 18.5V42H-2z" fill="#14305f"/><path d="M-2 26L42 18.5" stroke="#fff" stroke-width="1.4" opacity=".9"/><path d="M14 12.5h12M16.5 9h7" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".55"/></g><path d="M8.5 22h7.2l2.6 3.2h3.4l2.6-3.2h7.2" fill="none" stroke="#ffb020" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="22.2" r="1.7" fill="#ffb020"/></symbol>
+ <symbol id="i-atis" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 13v8M9 21h6"/><circle cx="12" cy="11" r="1.9"/><path d="M8.3 7.3a5.2 5.2 0 0 0 0 7.4M15.7 7.3a5.2 5.2 0 0 1 0 7.4M5.4 4.4a9.3 9.3 0 0 0 0 13.2M18.6 4.4a9.3 9.3 0 0 1 0 13.2"/></g></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
  <symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 15.5v-1.8l-7.6-4.6V4.3c0-.8-.6-1.6-1.4-1.6s-1.4.8-1.4 1.6v4.8L3 13.7v1.8l7.6-2.3v4.6l-2 1.5V21l3.4-1 3.4 1v-1.7l-2-1.5v-4.6z"/></symbol>
 </svg>
 
@@ -47,7 +50,8 @@
   <div class="mapveil" id="mapveil"><div class="spin"></div><span>Cargando mapa</span></div>
   <header class="topbar">
    <label class="search glass">
-    <svg><use href="#i-search"/></svg>
+    <span class="logo sm"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span>
+    <svg class="mag"><use href="#i-search"/></svg>
     <input id="q" type="search" placeholder="Vuelo, matrícula, tipo o aeropuerto" autocomplete="off" autocapitalize="characters" enterkeyhint="search">
     <span class="count" id="count">…</span>
    </label>
@@ -63,6 +67,7 @@
   <div class="legend glass" id="legend" hidden>
    <span>0</span><i></i><span>10k</span><i></i><span>20k</span><i></i><span>30k</span><i></i><span>40k ft</span>
   </div>
+  <button class="peek glass" id="peek" hidden aria-label="Ver el cielo ahora"></button>
   <!-- hoja del avión -->
   <aside class="sheet" id="sheet" hidden>
    <button class="grab" id="grab" aria-label="Ampliar"></button>
@@ -81,8 +86,14 @@
 
  <!-- BITÁCORA -->
  <section class="view page" id="v-bitacora" data-v="bitacora" hidden>
-  <div class="pagehead"><h1>Bitácora</h1><button class="link" id="b-csv">Exportar</button></div>
+  <div class="pagehead back"><a class="link" href="#ajustes"><svg><use href="#i-back"/></svg>Ajustes</a><button class="link" id="b-csv">Exportar</button></div>
+  <h1 class="bigt" style="max-width:720px;margin:0 auto 14px">Bitácora</h1>
   <div id="bit"></div>
+ </section>
+
+ <!-- ATIS -->
+ <section class="view page" id="v-atis" data-v="atis" hidden>
+  <div id="atis"></div>
  </section>
 
  <!-- ESCUELA -->
@@ -98,8 +109,9 @@
 </main>
 
 <nav class="tabs glass" id="tabs">
+ <div class="brand"><span class="logo"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span><b>Cabina</b></div>
  <a href="#radar" data-t="radar"><svg><use href="#i-radar"/></svg><span>Radar</span></a>
- <a href="#bitacora" data-t="bitacora"><svg><use href="#i-book"/></svg><span>Bitácora</span></a>
+ <a href="#atis" data-t="atis"><svg><use href="#i-atis"/></svg><span>ATIS</span></a>
  <a href="#escuela" data-t="escuela"><svg><use href="#i-cap"/></svg><span>Escuela</span></a>
  <a href="#ajustes" data-t="ajustes"><svg><use href="#i-gear"/></svg><span>Ajustes</span></a>
 </nav>
@@ -107,12 +119,14 @@
 <div class="modal" id="modal" hidden><div class="modalcard" id="modalcard"></div></div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="data.js?v=8"></script>
-<script src="school.js?v=8"></script>
-<script src="aeropuertos.js?v=8"></script>
-<script src="app.js?v=8"></script>
-<script src="escuela.js?v=8"></script>
-<script src="panel.js?v=8"></script>
-<script src="tablero.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="school.js?v=9"></script>
+<script src="aeropuertos.js?v=9"></script>
+<script src="mundo.js?v=9"></script>
+<script src="app.js?v=9"></script>
+<script src="atis.js?v=9"></script>
+<script src="escuela.js?v=9"></script>
+<script src="panel.js?v=9"></script>
+<script src="tablero.js?v=9"></script>
 </body>
 </html>
