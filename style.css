@@ -729,3 +729,23 @@ code.raw{font:13px/1.5 var(--b6)}
 .mapveil.nomap{padding-right:74px}
 #nomaplist b{font-weight:650;color:var(--ink)}
 @media (min-width:900px){ .mapveil.nomap{padding:24px 80px 24px 424px} body.side-off .mapveil.nomap{padding-left:24px;padding-top:80px} }
+/* v12: radio y torre */
+.radio-card{background:#fff;border-radius:16px;padding:6px 16px 14px;box-shadow:0 0 0 .5px rgba(0,0,0,.05);margin-bottom:6px;max-width:100%;overflow:hidden}
+.radio-card .group.flat{background:none;box-shadow:none;margin:0 -16px;border-radius:0}
+.radio-card .item .r{white-space:nowrap;font-variant-numeric:tabular-nums}
+.radio-card .item .r small{font-size:12px;color:var(--ink3);font-weight:500;margin-left:2px}
+.radio-card .rc-none{margin:12px 0 4px}
+.atc-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:12px;border-radius:12px;background:#13294b;color:#fff;font-weight:600;font-size:16px;text-decoration:none;box-sizing:border-box;padding:10px 14px}
+.atc-btn svg{width:20px;height:20px;color:#f5b301;flex:none}
+.atc-btn:active{opacity:.85}
+.rc-help{margin:10px 2px 0;font-size:13px;line-height:1.4;color:var(--ink2)}
+.rc-src{margin:6px 2px 0;font-size:12px;color:var(--ink3)}
+@media (min-width:900px){ .atc-btn{width:auto;display:inline-flex;padding:10px 22px} }
+.pass .apw{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.pass .apw.r{align-items:flex-end}
+.atc-chip{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:4px 9px 4px 7px;border-radius:999px;background:rgba(19,41,75,.07);color:#13294b;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.atc-chip svg{width:14px;height:14px;color:#c98a00}
+.atc-chip:active{background:rgba(19,41,75,.14)}
+.pass-rt{align-items:start}
+.pass-rt .pass-mid{align-self:start;margin-top:34px}
+.btn+.foot{margin-top:12px}

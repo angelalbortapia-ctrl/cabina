@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 11;
+const VER = 12;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -669,12 +669,36 @@ function renderApt() {
    <p class="src">Datos de OurAirports (comunitarios). Pueden estar desactualizados; no son para navegación. Clima de aviationweather.gov.${aptWiki[a.i]?.text ? ' Texto: Wikipedia (CC BY-SA).' : ''}</p>`;
 }
 
+// frecuencias principales por aeropuerto, sacadas de los datos de OurAirports que ya vienen en aeropuertos.js (no se inventa ninguna)
+const RADIO = (() => {
+  const g = (t) => /^ATIS/i.test(t) ? 'atis' : /^(TWR|TOWER)/i.test(t) ? 'twr' : /^APP/i.test(t) ? 'app' : /^ARR/i.test(t) ? 'arr' : /^GND/i.test(t) ? 'gnd' : null;
+  const out = {};
+  for (const a of window.AEROP || []) {
+    const r = {};
+    for (const f of a.f || []) { const k = g(f[0]); if (k && f[2] && !(r[k] || []).includes(f[2])) (r[k] = r[k] || []).push(f[2]); }
+    if (!r.app && r.arr) r.app = r.arr; delete r.arr;
+    if (Object.keys(r).length) out[a.i] = r;
+  }
+  return out;
+})();
+function radioCard(a) {
+  if (!a) return '';
+  const r = RADIO[a.i] || {};
+  const rows = [['atis', 'ATIS'], ['twr', 'Torre'], ['app', 'Aproximación'], ['gnd', 'Terrestre']].filter(([k]) => r[k]).map(([k, n]) => `<div class="item"><span class="t"><b>${n}</b></span><span class="r b6 num">${r[k].map((v) => esc(String(v).includes('.') ? v : v + '.0')).join(' · ')} <small>MHz</small></span></div>`).join('');
+  return `<h3 class="sec">Radio y Torre (ATC)</h3>
+  <div class="radio-card">
+   ${rows ? `<div class="group flat">${rows}</div>` : '<p class="muted rc-none">No tenemos las frecuencias de este aeropuerto.</p>'}
+   <a class="btn atc-btn" href="https://www.liveatc.net/search/?icao=${encodeURIComponent(a.i)}" target="_blank" rel="noopener noreferrer"><svg><use href="#i-atis"/></svg>Escuchar torre en LiveATC ↗</a>
+   <p class="rc-help">Se abre en LiveATC; en celular puedes volver a Cabina y seguir escuchando en segundo plano. La disponibilidad depende de receptores voluntarios.</p>
+   ${rows ? '<p class="rc-src">Frecuencias de OurAirports (datos comunitarios); pueden no estar al día. No son para navegación.</p>' : ''}
+  </div>`;
+}
 // la torre en vivo: solo un enlace a LiveATC.net, que no permite retransmitir su audio
 function liveAtc(a) {
   if (!a || a.t < 2) return '';
-  return `<a class="live-atc" href="https://www.liveatc.net/search/?icao=${encodeURIComponent(a.i)}" target="_blank" rel="noopener"><span class="la-ic"><svg><use href="#i-atis"/></svg><i></i></span><span class="t"><b>Escuchar la torre en vivo</b><small>Abre LiveATC.net con las frecuencias de ${esc(a.i)}. No todos los aeropuertos tienen señal.</small></span><svg class="ch"><use href="#i-chev"/></svg></a>`;
+  return `<a class="live-atc" href="https://www.liveatc.net/search/?icao=${encodeURIComponent(a.i)}" target="_blank" rel="noopener noreferrer"><span class="la-ic"><svg><use href="#i-atis"/></svg><i></i></span><span class="t"><b>Escuchar la torre en vivo</b><small>Abre LiveATC.net con las frecuencias de ${esc(a.i)}. No todos los aeropuertos tienen señal.</small></span><svg class="ch"><use href="#i-chev"/></svg></a>`;
 }
-window.Cabina = Object.assign(window.Cabina || {}, { liveAtc: (i) => liveAtc(aptBy(i)) });
+window.Cabina = Object.assign(window.Cabina || {}, { liveAtc: (i) => liveAtc(aptBy(i)), radioCard: (i) => radioCard(aptBy(i)) });
 
 // ---------- ficha del vuelo ----------
 const PAIS = { Mexico: 'México', 'United States': 'Estados Unidos', Canada: 'Canadá', Spain: 'España', France: 'Francia', Germany: 'Alemania', 'United Kingdom': 'Reino Unido', Netherlands: 'Países Bajos', Brazil: 'Brasil', Panama: 'Panamá', Peru: 'Perú', Japan: 'Japón', Turkey: 'Turquía', Ireland: 'Irlanda', Italy: 'Italia', Switzerland: 'Suiza', 'South Korea': 'Corea del Sur', Chile: 'Chile', Colombia: 'Colombia', Guatemala: 'Guatemala', 'El Salvador': 'El Salvador', Cuba: 'Cuba', China: 'China', Qatar: 'Catar', 'United Arab Emirates': 'Emiratos Árabes Unidos', Belgium: 'Bélgica', Luxembourg: 'Luxemburgo', Portugal: 'Portugal', Argentina: 'Argentina', Austria: 'Austria' };
@@ -763,7 +787,7 @@ function boardingPass(p, rt, tko, inf) {
   const remain = rt.d.la != null ? distNm(la, lo, rt.d.la, rt.d.lo) : null;
   const total = rt.o.la != null && rt.d.la != null ? distNm(rt.o.la, rt.o.lo, rt.d.la, rt.d.lo) : null;
   const eta = remain != null && p.gs > 60 ? remain / p.gs * 60 : null;
-  const apc = (x, end) => { const m = aptBy(x.i); const city = m ? cdmx(m.c) : cdmx(x.c || x.n || ''); const tag = m ? 'button' : 'div'; return `<${tag} class="apc${end ? ' r' : ''}${m ? ' tap' : ''}"${m ? ` data-apt="${esc(m.i)}"` : ''}><small>${end ? 'Destino' : 'Origen'}</small><b class="b6">${esc(x.a || x.i || '—')}</b><span>${esc(city)}</span></${tag}>`; };
+  const apc = (x, end) => { const m = aptBy(x.i); const city = m ? cdmx(m.c) : cdmx(x.c || x.n || ''); const tag = m ? 'button' : 'div'; const chip = m && m.t >= 2 ? `<a class="atc-chip" href="#atis-${esc(m.i)}"><svg><use href="#i-atis"/></svg>Ver ATIS / ATC</a>` : ''; return `<div class="apw${end ? ' r' : ''}"><${tag} class="apc${end ? ' r' : ''}${m ? ' tap' : ''}"${m ? ` data-apt="${esc(m.i)}"` : ''}><small>${end ? 'Destino' : 'Origen'}</small><b class="b6">${esc(x.a || x.i || '—')}</b><span>${esc(city)}</span></${tag}>${chip}</div>`; };
   const stops = routeCache[p.cs]?.v?.ap?.length > 2 ? routeCache[p.cs].v.ap.slice(1, -1).map((x) => x.a || x.i).join(', ') : '';
   const cell = (k, v) => `<div><small>${k}</small><b class="b6">${v}</b></div>`;
   return `<div class="pass" style="--al:${color}">
