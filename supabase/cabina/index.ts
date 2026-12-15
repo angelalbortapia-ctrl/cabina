@@ -91,8 +91,22 @@ async function routes(planes: { callsign: string; lat: number; lng: number }[]) 
         cache.set("r:" + cs, { t: Date.now(), v });
         out[cs] = v;
       }
-      for (const p of need) if (!out[p.callsign]) { cache.set("r:" + p.callsign, { t: Date.now(), v: null }); out[p.callsign] = null; }
-    } catch (e) { return { routes: out, err: String(e) }; }
+    } catch (_e) { /* sigue con adsbdb */ }
+    // Respaldo: adsbdb por indicativo (adsb.lol no conoce muchas rutas de México)
+    const miss = need.filter((p) => !(out[p.callsign] as any)?.ap?.length).slice(0, 40);
+    const apOf = (a: any) => a && ({ i: a.icao_code, a: a.iata_code, n: a.name, c: a.municipality, k: a.country_iso_name, la: a.latitude, lo: a.longitude });
+    for (let i = 0; i < miss.length; i += 8) {
+      await Promise.all(miss.slice(i, i + 8).map(async (p) => {
+        try {
+          const d = await getJSON(`https://api.adsbdb.com/v0/callsign/${p.callsign}`, 5000);
+          const f = d?.response?.flightroute; if (!f?.origin || !f?.destination) return;
+          const ap = [apOf(f.origin), ...(f.midpoint ? [apOf(f.midpoint)] : []), apOf(f.destination)];
+          const v = { codes: ap.map((a: any) => a.a || a.i).join("-"), ok: true, ap, al: f.airline?.icao || "", src: "adsbdb" };
+          cache.set("r:" + p.callsign, { t: Date.now(), v }); out[p.callsign] = v;
+        } catch (_e) { /* sin ruta */ }
+      }));
+    }
+    for (const p of need) if (!out[p.callsign]) { cache.set("r:" + p.callsign, { t: Date.now(), v: null }); out[p.callsign] = null; }
   }
   return { routes: out };
 }
@@ -296,7 +310,7 @@ Deno.serve(async (req) => {
       const step = Math.max(1, Math.min(10, Math.round(+(u.searchParams.get("step") || 2))));
       return json(await replay(h, step), 200, 50);
     }
-    if (a === "ping") return json({ ok: true, v: 5 });
+    if (a === "ping") return json({ ok: true, v: 6 });
     return json({ error: "accion" }, 400);
   } catch (e) {
     return json({ error: String(e) }, 502);

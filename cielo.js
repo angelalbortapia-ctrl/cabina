@@ -187,7 +187,7 @@ function notamHtml(icao) {
     const open = s.open;
     const ls = s.list.slice(0, open ? 40 : 6);
     inner = `<div class="group notams">${ls.map((x) => `<details class="item notam"><summary><span class="nk">${esc(nkey(x))}</span><span class="t"><b>${esc(nsum(x.txt))}</b><small>${esc(x.id)}${x.from ? ' · desde ' + esc(nDate(x.from)) : ''}${x.to && !/PERM/i.test(x.to) ? ' · hasta ' + esc(nDate(x.to)) : /PERM/i.test(x.to) ? ' · permanente' : ''}</small></span></summary><code class="raw">${esc(x.txt)}</code></details>`).join('')}</div>
-      ${s.list.length > 6 && !open ? `<button class="btn gray" data-notam-more="${esc(icao)}" style="margin-top:8px">Ver los ${s.list.length} NOTAM</button>` : ''}`;
+      ${s.list.length > 6 && !open ? `<button class="btn gray" data-notam-more="${esc(icao)}" style="margin-top:8px">Ver ${s.total > s.list.length ? s.list.length + ' de ' + s.total : 'los ' + s.list.length} NOTAM</button>` : ''}`;
   }
   return `<h3 class="sec">NOTAM${s.ok && s.list?.length ? ` <span class="pill">${s.total || s.list.length}</span>` : ''}</h3>${inner}
     <p class="foot" style="margin-top:6px">Avisos a pilotos (obras, radioayudas fuera de servicio, pistas cerradas) tomados de la base pública de la FAA, que recibe los de México. Para estudiar; antes de un vuelo real consulta SENEAM.</p>`;
