@@ -69,6 +69,7 @@ function home() {
     <button class="qk" data-go="#esc-fc"><span class="ico" style="background:#ff9f0a"><svg><use href="#i-layers"/></svg></span><b>Tarjetas</b><small>${today ? `${today} para hoy` : 'Al día'}</small></button>
     <button class="qk" data-go="#esc-wx"><span class="ico" style="background:#30b0c7"><svg><use href="#i-cloud"/></svg></span><b>METAR en vivo</b><small>${esc(S.icao)} y 17 aeropuertos más</small></button>
     <button class="qk" data-go="#esc-tools"><span class="ico" style="background:#5e5ce6"><svg><use href="#i-tool"/></svg></span><b>Calculadoras</b><small>Viento cruzado, densidad, E6B</small></button>
+    <button class="qk" data-go="#esc-panel"><span class="ico" style="background:#1c1c1e"><svg><use href="#i-gauge"/></svg></span><b>Tablero</b><small>Los 6 instrumentos: vuela y léelos</small></button>
   </div>
   ${wrong ? `<div class="group"><button class="item" data-go="#esc-q-err"><span class="lnum" style="background:#ffe5e3;color:#d70015">${wrong}</span><span class="t"><b>Repasar tus errores</b><small>Preguntas que fallaste en quizzes y simulacros</small></span><svg class="ch"><use href="#i-chev"/></svg></button></div>` : ''}
   <div class="gt">Materias</div>
@@ -600,6 +601,7 @@ function startExam() {
 // ---------- router interno ----------
 function show(h) {
   h = h || 'escuela';
+  window.Tablero?.stop();
   let w;
   if (h === 'escuela') { FC = null; if (QZ && (QZ.kind === 'q' || QZ.done)) QZ = null; home(); }
   else if ((w = h.match(/^esc-m-(\w+)$/))) subject(w[1]);
@@ -609,6 +611,7 @@ function show(h) {
   else if (h === 'esc-ex') exam();
   else if (h === 'esc-wx') weather();
   else if (h === 'esc-tools') tools();
+  else if (h.startsWith('esc-panel') && window.Tablero) { window.Tablero.show(h); top0(); return; }
   else home();
   if (!/^esc-(q|ex)/.test(h)) top0();
 }

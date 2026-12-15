@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 3;
+const VER = 4;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -43,6 +43,7 @@ async function api(params, body) {
   return j;
 }
 window.Cabina.api = api;
+window.Cabina.tipoNombre = (t, d) => tipoNombre(t, d);
 function toast(title, sub, color) {
   const t = $('#toast');
   t.innerHTML = `<div class="tic" style="background:${color || 'var(--orange)'}"><svg><use href="#i-bell"/></svg></div><div><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>`;
@@ -61,7 +62,7 @@ function route() {
   if (v === 'radar' && map) setTimeout(() => map.resize(), 30);
   if (v === 'bitacora') renderBit();
   if (v === 'ajustes') renderAj();
-  if (v === 'escuela' && window.Escuela) window.Escuela.show(h);
+  if (v === 'escuela' && window.Escuela) window.Escuela.show(h); else window.Tablero?.stop();
   current = v;
 }
 let current = 'radar';
@@ -111,7 +112,11 @@ function initMap() {
   map.on('moveend', () => { const c = map.getCenter(); prefs.view = { lng: +c.lng.toFixed(4), lat: +c.lat.toFixed(4), z: +map.getZoom().toFixed(2) }; savePrefs(); schedulePoll(700); });
   map.on('click', (e) => {
     const f = map.queryRenderedFeatures([[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]], { layers: ['ac'] });
-    if (f.length) select(f[0].properties.id); else if (sel) closeSheet();
+    if (f.length) { select(f[0].properties.id); }
+    else {
+      const a = map.queryRenderedFeatures([[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]], { layers: ['apt-dot', 'apt-lbl'] });
+      if (a.length) openApt(a[0].properties.i); else if (sel || selApt) closeSheet();
+    }
     $('#pop-layers').hidden = true; $('#results').hidden = true;
   });
   let lp = null;
@@ -124,6 +129,12 @@ function setupLayers() {
   const empty = { type: 'FeatureCollection', features: [] };
   const add = (id, src) => { if (!map.getSource(id)) map.addSource(id, src); };
   add('ac', { type: 'geojson', data: empty }); add('trail', { type: 'geojson', data: empty }); add('rt', { type: 'geojson', data: empty }); add('home', { type: 'geojson', data: empty }); add('me', { type: 'geojson', data: empty });
+  add('apt', { type: 'geojson', data: aptGeo() }); add('rwy', { type: 'geojson', data: rwyGeo() });
+  if (!map.getLayer('rwy')) {
+    map.addLayer({ id: 'rwy', type: 'line', source: 'rwy', minzoom: 9, layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#8a93a1', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.9], 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'w'], 0.004], 15, ['*', ['get', 'w'], 0.26]] } });
+    map.addLayer({ id: 'apt-dot', type: 'circle', source: 'apt', filter: ['any', ['>=', ['get', 't'], 2], ['>=', ['zoom'], 7.5]], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['match', ['get', 't'], 3, 3.5, 2, 2.6, 2], 10, ['match', ['get', 't'], 3, 6, 2, 5, 4]], 'circle-color': '#ffffff', 'circle-stroke-color': '#4b5563', 'circle-stroke-width': ['match', ['get', 't'], 3, 2, 1.5], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0] } });
+    map.addLayer({ id: 'apt-lbl', type: 'symbol', source: 'apt', filter: ['any', ['==', ['get', 't'], 3], ['>=', ['zoom'], 7.2]], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 11, 12], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-letter-spacing': 0.06, 'text-optional': true }, paint: { 'text-color': '#4b5563', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.5 } });
+  }
   if (!map.getLayer('home-fill')) {
     map.addLayer({ id: 'home-fill', type: 'fill', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#0a7cff', 'fill-opacity': 0.06 } });
     map.addLayer({ id: 'home-line', type: 'line', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': '#0a7cff', 'line-opacity': 0.45, 'line-width': 1.2, 'line-dasharray': [3, 2] } });
@@ -174,6 +185,7 @@ function setHome(lat, lng) {
 
 // ---------- datos de vuelos ----------
 const planes = new Map(); // hex -> objeto
+window.Cabina.planes = planes;
 let lastFetch = 0, pollT = null, inflight = false, lastSrc = '', failCount = 0;
 const routeCache = store.get('routes', {}); // cs -> {v, t}
 let routeAsk = 0;
@@ -211,13 +223,13 @@ function ingest(d) {
     const ts = now - (age || 0) * 1000;
     Object.assign(p, { cs: cs || '', lat, lon, alt, gs, trk: trk ?? p.trk ?? 0, vs, t, r, sq, cat, desc, op, em, altg, mach, ias, navAlt, navHdg, ts, upd: now });
     const last = p.trail[p.trail.length - 1];
-    if (!last || Math.abs(last[0] - lon) + Math.abs(last[1] - lat) > 0.002) { p.trail.push([lon, lat, alt === 'g' ? 0 : alt]); if (p.trail.length > 400) p.trail.shift(); }
+    if (!last || Math.abs(last[0] - lon) + Math.abs(last[1] - lat) > 0.002) { p.trail.push([lon, lat, alt === 'g' ? 0 : alt, ts, gs]); if (p.trail.length > 400) p.trail.shift(); }
   }
   for (const [hex, p] of planes) if (!seen.has(hex) && now - p.upd > 60000) planes.delete(hex);
   checkAlerts();
   askRoutes();
   render();
-  if (sel) renderSheet();
+  if (sel || selApt) renderSheet();
 }
 function isMil(p) { return /^(FAM|ANX|RCH|CNV|PAT|SPAR|SAM|NAVY|ARMY)/.test(p.cs) || /^(C130|C30J|K35R|C17|H60|UH60|MI17|C295|CN35)$/.test(p.t || ''); }
 function emerg(p) { return ['7500', '7600', '7700'].includes(p.sq) || !!p.em; }
@@ -238,7 +250,7 @@ function askRoutes() {
   api({ a: 'routes' }, { planes: need }).then((d) => {
     for (const [cs, v] of Object.entries(d.routes || {})) routeCache[cs] = { v, t: Date.now() };
     const keys = Object.keys(routeCache); if (keys.length > 1500) for (const k of keys.slice(0, keys.length - 1500)) delete routeCache[k];
-    store.set('routes', routeCache); render(); if (sel) renderSheet();
+    store.set('routes', routeCache); render(); if (sel || selApt) renderSheet();
   }).catch(() => {});
 }
 function routeOf(p) {
@@ -280,23 +292,32 @@ function render() {
 setInterval(() => { if (mapReady && !document.hidden && current === 'radar') render(); }, 1000);
 
 // ---------- selección ----------
-let sel = null, sheetBig = false;
+let sel = null, selApt = null, sheetBig = false, photoKey = '';
 const infoCache = {};
+const traceCache = {};
 function select(hex, fly) {
   const p = planes.get(hex); if (!p) return;
-  sel = hex; $('#sheet').hidden = false; $('#results').hidden = true;
+  if (sel !== hex) { photoKey = ''; sheetBig = false; }
+  sel = hex; selApt = null; $('#sheet').hidden = false; $('#sheet').classList.toggle('big', sheetBig); $('#results').hidden = true;
   renderSheet(); render();
   if (fly && mapReady) map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 9), duration: 700 });
-  if (!infoCache[hex]) {
+  if (!infoCache[hex] || infoCache[hex].err) {
     infoCache[hex] = { loading: true };
-    api({ a: 'info', hex, cs: p.cs || '' }).then((d) => { infoCache[hex] = d; if (sel === hex) { renderSheet(); render(); } }).catch(() => { infoCache[hex] = { err: 1 }; });
+    api({ a: 'info', hex, cs: p.cs || '', reg: p.r || '' }).then((d) => { infoCache[hex] = d; if (sel === hex) { renderSheet(); render(); } }).catch(() => { infoCache[hex] = { err: 1 }; if (sel === hex) renderSheet(); });
+  }
+  const tc = traceCache[hex];
+  if (!tc || (!tc.loading && Date.now() - tc.t > 120000)) {
+    traceCache[hex] = { loading: true, pts: tc?.pts || [], t: Date.now() };
+    api({ a: 'trace', hex }).then((d) => { traceCache[hex] = { pts: d.pts || [], src: d.src, t: Date.now() }; if (sel === hex) { renderSheet(); if (mapReady) drawTrail(); } }).catch(() => { traceCache[hex] = { pts: [], t: Date.now(), err: 1 }; });
   }
 }
-function closeSheet() { sel = null; sheetBig = false; $('#sheet').hidden = true; map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); render(); }
+function closeSheet() { sel = null; selApt = null; photoKey = ''; sheetBig = false; $('#sheet').classList.remove('big'); $('#sheet').hidden = true; map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); render(); }
 function altHex(a) { const stops = [[0, [232, 89, 12]], [3000, [230, 119, 0]], [10000, [47, 158, 68]], [20000, [16, 152, 173]], [30000, [28, 99, 214]], [40000, [123, 47, 247]]]; if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return 'rgb(123,47,247)'; }
 function drawTrail() {
   const p = planes.get(sel); if (!p) return;
-  const pts = [...p.trail, [...predicted(p), p.alt === 'g' ? 0 : p.alt]];
+  const tr = traceCache[p.hex]?.pts || [];
+  const lastT = tr.length ? tr[tr.length - 1][0] : 0;
+  const pts = [...tr.map((x) => [x[2], x[1], x[3] === 'g' ? 0 : x[3]]), ...p.trail.filter((x) => !x[3] || x[3] > lastT), [...predicted(p), p.alt === 'g' ? 0 : p.alt]];
   const feats = [];
   for (let i = 1; i < pts.length; i++) feats.push({ type: 'Feature', properties: { c: altHex(pts[i][2]) }, geometry: { type: 'LineString', coordinates: [pts[i - 1].slice(0, 2), pts[i].slice(0, 2)] } });
   map.getSource('trail').setData({ type: 'FeatureCollection', features: feats });
@@ -308,67 +329,271 @@ function drawTrail() {
 }
 function gc(a, b, c, d, n = 48) { const out = []; const p1 = rad(a), l1 = rad(b), p2 = rad(c), l2 = rad(d); const dd = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2)); if (!dd) return [[b, a], [d, c]]; for (let i = 0; i <= n; i++) { const f = i / n, A = Math.sin((1 - f) * dd) / Math.sin(dd), B = Math.sin(f * dd) / Math.sin(dd); const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2); out.push([deg(Math.atan2(y, x)), deg(Math.atan2(z, Math.sqrt(x * x + y * y)))]); } return out; }
 function refPoint() { if (me) return { lat: me.lat, lng: me.lng, k: 'ti' }; if (prefs.home) return { ...prefs.home, k: 'tu punto' }; return null; }
+// ---------- aeropuertos de México (OurAirports) ----------
+const APT = window.AEROP || [];
+const aptIdx = {}; for (const a of APT) { aptIdx[a.i] = a; if (a.a && !aptIdx[a.a]) aptIdx[a.a] = a; }
+function aptBy(code) { return code ? aptIdx[String(code).toUpperCase()] || null : null; }
+const EDO = { AGU: 'Aguascalientes', BCN: 'Baja California', BCS: 'Baja California Sur', CAM: 'Campeche', CHP: 'Chiapas', CHH: 'Chihuahua', COA: 'Coahuila', COL: 'Colima', DIF: 'Ciudad de México', CMX: 'Ciudad de México', DUR: 'Durango', GUA: 'Guanajuato', GRO: 'Guerrero', HID: 'Hidalgo', JAL: 'Jalisco', MEX: 'Estado de México', MIC: 'Michoacán', MOR: 'Morelos', NAY: 'Nayarit', NLE: 'Nuevo León', OAX: 'Oaxaca', PUE: 'Puebla', QUE: 'Querétaro', ROO: 'Quintana Roo', SLP: 'San Luis Potosí', SIN: 'Sinaloa', SON: 'Sonora', TAB: 'Tabasco', TAM: 'Tamaulipas', TLA: 'Tlaxcala', VER: 'Veracruz', YUC: 'Yucatán', ZAC: 'Zacatecas' };
+const cdmx = (s) => String(s || '').replace(/Mexico City/g, 'Ciudad de México');
+function aptNombre(a) {
+  let n = cdmx(a.n).trim(), m;
+  if ((m = n.match(/^(.*?)\s*International Airport$/i))) return 'Aeropuerto Internacional ' + m[1];
+  if ((m = n.match(/^(.*?)\s*(Military )?Air Base$/i))) return 'Base Aérea ' + m[1];
+  if ((m = n.match(/^(.*?)\s*National Airport$/i))) return 'Aeropuerto Nacional ' + m[1];
+  if ((m = n.match(/^(.*?)\s*Airport$/i))) return 'Aeropuerto ' + m[1];
+  if ((m = n.match(/^(.*?)\s*(Airstrip|Aerodrome|Airfield)$/i))) return 'Aeródromo ' + m[1];
+  return n;
+}
+function aptCiudad(a) { const c = cdmx(a.c), e = EDO[a.r] || ''; return c && e && c !== e ? c + ', ' + e : (c || e); }
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+function findApt(q) {
+  const k = norm(q).trim(); if (!k) return [];
+  const out = [];
+  for (const a of APT) {
+    let s = 0;
+    if (a.i === k || a.a === k) s = 100;
+    else if (a.i.startsWith(k) || (a.a || '').startsWith(k)) s = 60;
+    else { const hay = norm(aptNombre(a) + ' ' + a.n + ' ' + aptCiudad(a)); if (k.length >= 3 && hay.includes(k)) s = 30 + a.t * 3; }
+    if (s) out.push([s + a.t, a]);
+  }
+  return out.sort((x, y) => y[0] - x[0]).map((x) => x[1]);
+}
+function aptGeo() { return { type: 'FeatureCollection', features: APT.map((a) => ({ type: 'Feature', properties: { i: a.i, t: a.t }, geometry: { type: 'Point', coordinates: [a.lo, a.la] } })) }; }
+function rwyGeo() {
+  const f = [];
+  for (const a of APT) for (const w of a.w || []) if (w[6] != null && w[8] != null) f.push({ type: 'Feature', properties: { w: w[3] || 100 }, geometry: { type: 'LineString', coordinates: [[w[7], w[6]], [w[9], w[8]]] } });
+  return { type: 'FeatureCollection', features: f };
+}
+const SUP = { ASP: 'asfalto', ASPH: 'asfalto', 'ASP-G': 'asfalto', CON: 'concreto', CONC: 'concreto', PEM: 'pavimento', BIT: 'asfalto', GRE: 'grava', GRV: 'grava', GRVL: 'grava', GVL: 'grava', TURF: 'pasto', GRS: 'pasto', GRASS: 'pasto', DIRT: 'tierra', SAND: 'arena', WATER: 'agua' };
+const FRQ = { TWR: 'Torre', GND: 'Superficie', APP: 'Aproximación', DEP: 'Salidas', ARR: 'Llegadas', ATIS: 'ATIS', CLD: 'Autorizaciones', CLNC: 'Autorizaciones', DEL: 'Autorizaciones', UNIC: 'Unicom', CTAF: 'Unicom', RDO: 'Información', INFO: 'Información', AFIS: 'Información', FSS: 'Información', OPS: 'Operaciones', RMP: 'Plataforma', RAMP: 'Plataforma', CNTR: 'Control', CTR: 'Control', MISC: 'Otra' };
+function rwyHdg(a, w, end) { // rumbo verdadero de la cabecera
+  let h = w[10];
+  if (h == null && w[6] != null && w[8] != null) h = bearing(w[6], w[7], w[8], w[9]);
+  if (h == null) { const n = parseInt(w[0], 10); if (!isNaN(n)) h = n * 10; }
+  if (h == null) return null;
+  return end === 0 ? h : (h + 180) % 360;
+}
+const aptWx = {};
+function openApt(code, fly) {
+  const a = aptBy(code); if (!a) return;
+  if (sel) { map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); }
+  sel = null; selApt = a.i; photoKey = ''; sheetBig = false;
+  $('#sheet').hidden = false; $('#sheet').classList.remove('big'); $('#results').hidden = true; $('#sheet').scrollTop = 0;
+  renderSheet(); render();
+  if (fly && mapReady) map.easeTo({ center: [a.lo, a.la], zoom: Math.max(map.getZoom(), a.t === 3 ? 12 : 12.5), duration: 700 });
+  const w = aptWx[a.i];
+  if (!w || (!w.loading && Date.now() - w.t > 300000)) {
+    aptWx[a.i] = { loading: true, t: Date.now() };
+    api({ a: 'wx', ids: a.i }).then((j) => { aptWx[a.i] = { m: Array.isArray(j.metar) ? j.metar : [], t: Date.now() }; if (selApt === a.i) renderSheet(); })
+      .catch(() => { aptWx[a.i] = { m: [], err: 1, t: Date.now() }; if (selApt === a.i) renderSheet(); });
+  }
+}
+function windComp(m, h) { const d = rad(m.wdir - h); return { head: Math.round(m.wspd * Math.cos(d)), cross: Math.round(m.wspd * Math.sin(d)) }; }
+function rwyDiagram(a, m) {
+  const ws = (a.w || []).filter((w) => w[6] != null && w[8] != null);
+  if (!ws.length) return '';
+  const k = Math.cos(rad(a.la));
+  const P = (la, lo) => [(lo - a.lo) * k * 111.32, (la - a.la) * 110.57];
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  const segs = ws.map((w) => { const p = P(w[6], w[7]), q = P(w[8], w[9]); for (const [x, y] of [p, q]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { w, p, q }; });
+  const W = 320, H = 190, pad = 34;
+  const s = Math.min((W - 2 * pad) / Math.max(0.3, x1 - x0), (H - 2 * pad) / Math.max(0.3, y1 - y0));
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const T = ([x, y]) => [W / 2 + (x - cx) * s, H / 2 - (y - cy) * s];
+  let g = '';
+  for (const { w, p, q } of segs) {
+    const [ax, ay] = T(p), [bx, by] = T(q);
+    const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
+    const wpx = Math.max(5, Math.min(12, (w[3] || 100) * 0.3048 / 1000 * s * 2.2));
+    g += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#3a3f47" stroke-width="${wpx.toFixed(1)}"/>`;
+    g += `<line x1="${(ax + ux * 6).toFixed(1)}" y1="${(ay + uy * 6).toFixed(1)}" x2="${(bx - ux * 6).toFixed(1)}" y2="${(by - uy * 6).toFixed(1)}" stroke="#fff" stroke-width="1" stroke-dasharray="5 5" opacity=".8"/>`;
+    g += `<text x="${(ax - ux * 15).toFixed(1)}" y="${(ay - uy * 15 + 4).toFixed(1)}" text-anchor="middle" class="rl">${esc(w[0])}</text><text x="${(bx + ux * 15).toFixed(1)}" y="${(by + uy * 15 + 4).toFixed(1)}" text-anchor="middle" class="rl">${esc(w[1])}</text>`;
+  }
+  let wind = '';
+  if (m && m.wspd > 0 && m.wdir !== 'VRB' && m.wdir != null) wind = `<text x="${W - 26}" y="${H - 52}" text-anchor="middle" class="rs">${m.wspd} kt</text><g transform="translate(${W - 26},${H - 26}) rotate(${m.wdir + 180})"><circle r="17" fill="#fff" stroke="#d1d5db"/><path d="M0-12V10M-5 5L0 11 5 5" stroke="#0a7cff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  return `<svg class="rwd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama de pistas"><g transform="translate(20,24)"><path d="M0-12L5 4 0 1-5 4z" fill="#3a3f47"/><text y="16" text-anchor="middle" class="rs">N</text></g>${g}${wind}</svg>`;
+}
+function renderApt() {
+  const a = aptBy(selApt); if (!a) return;
+  const body = $('#sheetbody');
+  if (body.dataset.mode !== 'a:' + a.i) { body.dataset.mode = 'a:' + a.i; body.innerHTML = '<div class="sb" id="shBody"></div>'; }
+  const wx = aptWx[a.i] || {};
+  const raw = wx.m?.[0]?.rawOb;
+  const m = raw && window.Escuela ? window.Escuela.parseMetar(raw) : null;
+  let wxh = '';
+  if (wx.loading) wxh = `<div class="wxl"><span class="sk" style="width:60%"></span><span class="sk" style="width:85%"></span></div>`;
+  else if (!m) wxh = `<p class="muted">${wx.err ? 'No pude leer el clima ahora.' : 'Este aeropuerto no publica METAR.'}</p>`;
+  else {
+    let best = null;
+    if (m.wspd > 0 && m.wdir !== 'VRB') for (const w of a.w || []) for (const e of [0, 1]) { const h = rwyHdg(a, w, e); if (h == null) continue; const c = windComp(m, h); if (!best || c.head > best.head) best = { ...c, rw: w[e] }; }
+    const vis = m.cavok ? '10+ km' : m.visM ? (m.visM >= 9999 ? '10+ km' : fmt(m.visM) + ' m') : m.vis != null ? (m.vis >= 10 ? '10+ SM' : fmt(m.vis, 1) + ' SM') : '—';
+    const cl = m.clouds.length ? m.clouds.map((c) => c.c + (c.b != null ? ' ' + fmt(c.b) : '') + (c.t ? ' ' + c.t : '')).join(', ') : (m.cavok || m.clear ? 'Despejado' : '—');
+    const age = wx.m[0].obsTime ? timeAgo(wx.m[0].obsTime * 1000) : '';
+    wxh = `<div class="wxh"><span class="cat ${m.cat}">${m.cat}</span><span class="muted">METAR ${age}</span></div>
+     <div class="strip s3">
+      <div><small>Viento</small><b>${m.wspd === 0 ? 'Calma' : m.wdir === 'VRB' ? 'VRB' : String(m.wdir).padStart(3, '0') + '°'}</b><em>${m.wspd ? m.wspd + ' kt' + (m.wgst ? ' · ráf. ' + m.wgst : '') : ''}</em></div>
+      <div><small>Visibilidad</small><b>${esc(vis)}</b><em>${esc(m.wx[0] || '')}</em></div>
+      <div><small>Temp.</small><b>${m.temp != null ? m.temp + '°C' : '—'}</b><em>${m.inhg ? 'A' + m.inhg.toFixed(2) : ''}</em></div>
+     </div>
+     <div class="kv"><div><span>Nubes</span><b>${esc(cl)}</b></div>${best ? `<div><span>Mejor pista</span><b>${esc(best.rw)} · ${best.head} kt de frente, ${Math.abs(best.cross)} cruzado</b></div>` : ''}</div>
+     <code class="raw">${esc(raw)}</code>`;
+  }
+  const rws = (a.w || []).map((w) => `<div class="item"><span class="rwn">${esc(w[0])}<i></i>${esc(w[1])}</span><span class="t"><b>${w[2] ? fmt(w[2] * 0.3048) + ' m' : '—'}${w[3] ? ' × ' + fmt(w[3] * 0.3048) + ' m' : ''}</b><small>${w[2] ? fmt(w[2]) + ' ft · ' : ''}${esc(SUP[String(w[4] || '').toUpperCase()] || (w[4] ? String(w[4]).toLowerCase() : 'superficie sin dato'))}${w[5] ? ' · con luces' : ''}</small></span></div>`).join('');
+  const frs = (a.f || []).map((f) => `<div class="item"><span class="t"><b>${esc(FRQ[f[0]] || f[0])}</b><small>${esc(cdmx(f[1]))}</small></span><span class="r mono">${esc(f[2])}</span></div>`).join('');
+  const arr = [], dep = [], gnd = [];
+  for (const p of planes.values()) {
+    const rt = routeOf(p);
+    const d = distNm(a.la, a.lo, p.lat, p.lon);
+    if (rt && rt.d.i === a.i && p.alt !== 'g') arr.push([d, p, rt.o]);
+    else if (rt && rt.o.i === a.i && p.alt !== 'g') dep.push([d, p, rt.d]);
+    else if (p.alt === 'g' && d < 2.5) gnd.push([d, p, rt ? (rt.o.i === a.i ? rt.d : rt.o) : null]);
+  }
+  const fl = (list, verb) => list.sort((x, y) => x[0] - y[0]).slice(0, 6).map(([d, p, other]) => `<button class="item" data-goh="${esc(p.hex)}"><span class="t"><b>${esc(p.cs || p.r || p.hex.toUpperCase())}</b><small>${other ? verb + ' ' + esc(other.a || other.i) + ' · ' : ''}${esc(tipoNombre(p.t, p.desc))}</small></span><span class="r">${p.alt === 'g' ? 'En tierra' : fmt(d * 1.852) + ' km'}</span><svg class="ch"><use href="#i-chev"/></svg></button>`).join('');
+  const t = { 3: 'Aeropuerto grande', 2: 'Aeropuerto mediano', 1: 'Aeródromo' }[a.t] || '';
+  $('#shBody').innerHTML = `
+   <div class="sh"><div><div class="cs mono">${esc(a.i)}${a.a ? `<span class="iata">${esc(a.a)}</span>` : ''}</div><div class="al">${esc(aptNombre(a))}</div>
+    <span class="badge">${esc(aptCiudad(a))}</span><span class="badge">${fmt(a.e)} ft · ${fmt(a.e * 0.3048)} m</span>${t ? `<span class="badge">${t}</span>` : ''}</div>
+    <button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
+   ${rwyDiagram(a, m)}
+   <h5 class="sec">Clima ahora</h5>${wxh}
+   ${m ? `<button class="btn gray sm" data-aptwx="${esc(a.i)}">Decodificar METAR y TAF</button>` : ''}
+   ${arr.length || dep.length || gnd.length ? `${arr.length ? `<h5 class="sec">Llegando</h5><div class="group in">${fl(arr, 'desde')}</div>` : ''}${dep.length ? `<h5 class="sec">Saliendo</h5><div class="group in">${fl(dep, 'a')}</div>` : ''}${gnd.length ? `<h5 class="sec">En plataforma</h5><div class="group in">${fl(gnd, '')}</div>` : ''}` : `<h5 class="sec">Vuelos</h5><p class="muted">No veo vuelos de o hacia ${esc(a.i)} en el área del mapa.</p>`}
+   ${rws ? `<h5 class="sec">Pistas</h5><div class="group in">${rws}</div>` : ''}
+   ${frs ? `<h5 class="sec">Frecuencias</h5><div class="group in">${frs}</div>` : ''}
+   <p class="src">Datos de OurAirports (comunitarios). Pueden estar desactualizados; no son para navegación. Clima de aviationweather.gov.</p>`;
+}
+
+// ---------- ficha del vuelo ----------
+const PAIS = { Mexico: 'México', 'United States': 'Estados Unidos', Canada: 'Canadá', Spain: 'España', France: 'Francia', Germany: 'Alemania', 'United Kingdom': 'Reino Unido', Netherlands: 'Países Bajos', Brazil: 'Brasil', Panama: 'Panamá', Peru: 'Perú', Japan: 'Japón', Turkey: 'Turquía', Ireland: 'Irlanda', Italy: 'Italia', Switzerland: 'Suiza', 'South Korea': 'Corea del Sur', Chile: 'Chile', Colombia: 'Colombia', Guatemala: 'Guatemala', 'El Salvador': 'El Salvador', Cuba: 'Cuba', China: 'China', Qatar: 'Catar', 'United Arab Emirates': 'Emiratos Árabes Unidos', Belgium: 'Bélgica', Luxembourg: 'Luxemburgo', Portugal: 'Portugal', Argentina: 'Argentina', Austria: 'Austria' };
+const hhmm = (ms) => new Date(ms).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+const durTxt = (min) => min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min` : `${Math.round(min)} min`;
+function flightSeries(p) {
+  const tr = traceCache[p.hex]?.pts || [];
+  const lastT = tr.length ? tr[tr.length - 1][0] : 0;
+  const s = tr.map((x) => ({ t: x[0], a: x[3] === 'g' ? 0 : x[3], g: x[4], gnd: x[3] === 'g' }));
+  for (const x of p.trail) if (x[3] && x[3] > lastT) s.push({ t: x[3], a: x[2] || 0, g: x[4], gnd: false });
+  return s.filter((x) => x.t && x.a != null);
+}
+function takeoffTime(s) {
+  const i = s.findIndex((x) => !x.gnd && x.a > 0);
+  if (i < 0) return null;
+  if (i > 0 || s[i].a < 3000) return s[i].t;
+  return null;
+}
+function profileSvg(s) {
+  if (s.length < 4) return '';
+  const W = 320, H = 96, t0 = s[0].t, t1 = s[s.length - 1].t; if (t1 - t0 < 60000) return '';
+  const amax = Math.max(5000, Math.ceil(Math.max(...s.map((x) => x.a)) / 5000) * 5000);
+  const gmax = Math.max(200, Math.ceil(Math.max(...s.map((x) => x.g || 0)) / 100) * 100);
+  const X = (t) => ((t - t0) / (t1 - t0) * W).toFixed(1), Ya = (a) => (H - a / amax * (H - 8)).toFixed(1), Yg = (g) => (H - g / gmax * (H - 8)).toFixed(1);
+  const step = Math.max(1, Math.floor(s.length / 260));
+  const pts = s.filter((_, i) => i % step === 0 || i === s.length - 1);
+  const area = `M0 ${H} ` + pts.map((x) => `L${X(x.t)} ${Ya(x.a)}`).join(' ') + ` L${W} ${H}Z`;
+  const line = pts.map((x, i) => `${i ? 'L' : 'M'}${X(x.t)} ${Ya(x.a)}`).join(' ');
+  const gl = pts.filter((x) => x.g != null).map((x, i) => `${i ? 'L' : 'M'}${X(x.t)} ${Yg(x.g)}`).join(' ');
+  return `<div class="prof"><div class="pl"><span><i class="la"></i>Altitud · máx. ${fmt(amax)} ft</span><span><i class="lg"></i>Velocidad · máx. ${fmt(gmax)} kt</span></div>
+   <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a7cff" stop-opacity=".22"/><stop offset="1" stop-color="#0a7cff" stop-opacity="0"/></linearGradient></defs>
+   <path d="M0 ${(H / 2).toFixed(0)}H${W}" stroke="#e5e7eb" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${area}" fill="url(#pfg)"/><path d="${line}" fill="none" stroke="#0a7cff" stroke-width="1.8" vector-effect="non-scaling-stroke"/>${gl ? `<path d="${gl}" fill="none" stroke="#f08c00" stroke-width="1.4" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+   <div class="pt"><span>${hhmm(t0)}</span><span>${hhmm(t1)}</span></div></div>`;
+}
+function photoHtml(p, inf) {
+  const ph = inf.photo;
+  if (inf.loading) return `<div class="ph sk"></div>`;
+  if (ph?.src) return `<figure class="ph"><img src="${esc(ph.src)}" alt="Foto de ${esc(p.r || 'este avión')}" referrerpolicy="no-referrer" onload="this.classList.add('in')"><figcaption><a href="${esc(ph.link)}" target="_blank" rel="noopener">Foto: ${esc(ph.by || 'sin nombre')} · Planespotters.net</a></figcaption></figure>`;
+  return `<div class="ph none"><svg viewBox="0 0 64 64"><use href="#i-plane"/></svg><span>Todavía no hay foto de ${esc(p.r || 'este avión')}</span></div>`;
+}
 function renderSheet() {
+  if (selApt) return renderApt();
+  const body = $('#sheetbody');
   const p = planes.get(sel);
-  if (!p) { $('#sheetbody').innerHTML = `<div class="sb"><div class="sh"><div><div class="cs">Fuera de alcance</div><div class="al">Ya no hay datos de este avión.</div></div><button class="x" data-close><svg><use href="#i-x"/></svg></button></div></div>`; return; }
+  if (!p) { body.dataset.mode = ''; body.innerHTML = `<div class="sb"><div class="sh"><div><div class="cs">Fuera de alcance</div><div class="al">Ya no hay datos de este avión.</div></div><button class="x" data-close><svg><use href="#i-x"/></svg></button></div></div>`; return; }
+  if (body.dataset.mode !== 'f:' + p.hex) { body.dataset.mode = 'f:' + p.hex; body.innerHTML = '<div class="sb"><div id="shTop"></div></div><div id="shPhoto"></div><div class="sb" id="shBody"></div>'; photoKey = ''; }
   const inf = infoCache[p.hex] || {};
-  const ac = inf.aircraft || {};
-  const al = airline(p.cs) || inf.route?.airline?.name || p.op || ac.registered_owner || '';
+  const ac = inf.aircraft || {}, hx = inf.hexdb || {}, os = inf.os || {};
+  const al = airline(p.cs) || inf.route?.airline?.name || p.op || ac.registered_owner || hx.owner || '';
+  const reg = p.r || ac.registration || hx.reg || '';
+  const tipo = tipoNombre(p.t, p.desc || ac.type);
+  $('#shTop').innerHTML = `<div class="sh"><div><div class="cs mono">${esc(p.cs || reg || p.hex.toUpperCase())}</div><div class="al">${esc(al || 'Operador desconocido')}</div>
+    <span class="badge">${esc(tipo)}</span>${reg ? `<span class="badge mono">${esc(reg)}</span>` : ''}${emerg(p) ? `<span class="badge red">${esc(emText(p))}</span>` : ''}${isMil(p) ? '<span class="badge">Militar</span>' : ''}</div>
+    <button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>`;
+  const pk = p.hex + '|' + (inf.loading ? 'l' : inf.photo?.src || 'n');
+  if (pk !== photoKey) { photoKey = pk; $('#shPhoto').innerHTML = photoHtml(p, inf); }
   const rt = routeOf(p);
+  const s = flightSeries(p);
+  const tko = takeoffTime(s);
   let routeHtml = '';
   if (rt) {
     const [lo, la] = predicted(p);
     let pct = null;
     if (rt.o.la != null && rt.d.la != null) { const a = distNm(rt.o.la, rt.o.lo, la, lo), b = distNm(la, lo, rt.d.la, rt.d.lo); pct = Math.max(0, Math.min(100, a / (a + b) * 100)); }
     const remain = rt.d.la != null ? distNm(la, lo, rt.d.la, rt.d.lo) : null;
-    const eta = remain && p.gs > 60 ? remain / p.gs * 60 : null;
-    routeHtml = `<div class="route"><div class="ap"><b>${esc(rt.o.a || rt.o.i || '—')}</b><small>${esc(rt.o.c || rt.o.n || '')}</small></div><div class="mid"><svg><use href="#i-chev"/></svg></div><div class="ap"><b>${esc(rt.d.a || rt.d.i || '—')}</b><small>${esc(rt.d.c || rt.d.n || '')}</small></div></div>
-    ${pct != null ? `<div class="prog"><i style="width:${pct.toFixed(1)}%"></i><svg style="left:${pct.toFixed(1)}%;transform:rotate(90deg)"><use href="#i-up"/></svg></div>` : ''}
-    ${remain != null ? `<div class="al" style="color:var(--ink2);font-size:13px;margin-top:6px">${fmt(remain * 1.852)} km por recorrer${eta ? ` · llega en unos ${eta > 90 ? fmt(eta / 60, 1) + ' h' : fmt(eta) + ' min'}` : ''}</div>` : ''}`;
-  } else routeHtml = `<div class="noroute">${/^[A-Z]{3}\d/.test(p.cs) ? 'Buscando la ruta de este vuelo…' : 'Este vuelo no publica ruta (aviación general, privado o militar).'}</div>`;
+    const eta = remain != null && p.gs > 60 ? remain / p.gs * 60 : null;
+    const apc = (x, end) => { const m = aptBy(x.i); const city = m ? cdmx(m.c) : cdmx(x.c || x.n || ''); const tag = m ? 'button' : 'div'; return `<${tag} class="apc${end ? ' r' : ''}"${m ? ` data-apt="${esc(m.i)}"` : ''}><b class="mono">${esc(x.a || x.i || '—')}</b><small>${esc(city)}</small>${m ? '<em>Ver aeropuerto</em>' : ''}</${tag}>`; };
+    const stops = routeCache[p.cs]?.v?.ap?.length > 2 ? routeCache[p.cs].v.ap.slice(1, -1).map((x) => x.a || x.i).join(', ') : '';
+    routeHtml = `<div class="rt2">${apc(rt.o)}<div class="mid"><svg viewBox="0 0 24 24"><use href="#i-plane"/></svg></div>${apc(rt.d, 1)}</div>
+    ${pct != null ? `<div class="prog"><i style="width:${pct.toFixed(1)}%"></i><b style="left:${pct.toFixed(1)}%"></b></div>` : ''}
+    <div class="rtm"><span>${tko ? `Despegó ${hhmm(tko)} (${durTxt((Date.now() - tko) / 60000)})` : stops ? 'Escala en ' + esc(stops) : '&nbsp;'}</span><span>${remain != null ? `${fmt(remain * 1.852)} km${eta ? ' · llega ' + hhmm(Date.now() + eta * 60000) : ''}` : ''}</span></div>`;
+  } else routeHtml = `<p class="noroute">${/^[A-Z]{3}\d/.test(p.cs) && !inf.loading ? 'Esta aerolínea no publicó la ruta de este vuelo.' : /^[A-Z]{3}\d/.test(p.cs) ? 'Buscando la ruta…' : 'Vuelo sin ruta publicada: aviación general, privado o militar.'}${tko ? ` Despegó ${hhmm(tko)}.` : ''}</p>`;
+  const vsTxt = p.vs == null ? '—' : Math.abs(p.vs) < 150 ? 'Nivel' : (p.vs > 0 ? '+' : '−') + fmt(Math.abs(p.vs));
   const ref = refPoint();
   const dist = ref ? distNm(ref.lat, ref.lng, p.lat, p.lon) * 1.852 : null;
-  const vsTxt = p.vs == null ? '—' : (Math.abs(p.vs) < 150 ? 'Nivelado' : (p.vs > 0 ? '↑ ' : '↓ ') + fmt(Math.abs(p.vs)));
   const fol = isFollowed(p);
-  const ph = inf.photo;
-  const big = sheetBig;
-  $('#sheetbody').innerHTML = `<div class="sb">
-   <div class="sh"><div><div class="cs">${esc(p.cs || p.r || p.hex.toUpperCase())}</div><div class="al">${esc(al || 'Operador desconocido')}</div>
-    <span class="badge">${esc(tipoNombre(p.t, p.desc || ac.type))}</span>${p.r ? `<span class="badge">${esc(p.r)}</span>` : ''}${emerg(p) ? `<span class="badge red">${esc(emText(p))}</span>` : ''}${isMil(p) ? '<span class="badge">Militar</span>' : ''}</div>
-    <button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
-   ${routeHtml}
-   <div class="metrics">
+  let age = '';
+  const built = os.built || os.first;
+  if (built && /^\d{4}/.test(built)) { const y = +built.slice(0, 4), yrs = new Date().getFullYear() - y; age = `${yrs < 1 ? 'Menos de un año' : yrs === 1 ? '1 año' : yrs + ' años'} (${y})`; }
+  const kv = (k, v, cls) => v ? `<div><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>` : '';
+  const tc = traceCache[p.hex] || {};
+  const prof = profileSvg(s);
+  $('#shBody').innerHTML = `${routeHtml}
+   <div class="strip">
     <div><small>Altitud</small><b>${p.alt === 'g' ? 'Tierra' : fmt(p.alt)}</b><em>${p.alt === 'g' ? '' : 'ft · ' + altM(p.alt)}</em></div>
     <div><small>Velocidad</small><b>${fmt(p.gs)}</b><em>kt · ${fmt((p.gs || 0) * 1.852)} km/h</em></div>
     <div><small>Rumbo</small><b>${p.trk == null ? '—' : String(Math.round(p.trk)).padStart(3, '0') + '°'}</b><em>${p.trk == null ? '' : card8(p.trk)}</em></div>
-    <div><small>Vertical</small><b style="font-size:15px">${vsTxt}</b><em>${p.vs == null || Math.abs(p.vs) < 150 ? '' : 'ft/min'}</em></div>
+    <div><small>Vertical</small><b>${vsTxt}</b><em>${p.vs == null || Math.abs(p.vs) < 150 ? 'ft/min' : 'ft/min'}</em></div>
    </div>
-   <div class="acts">
+   <div class="acts a4">
     <button data-follow class="${fol ? 'on' : ''}"><svg><use href="#i-star"/></svg>${fol ? 'Siguiendo' : 'Seguir'}</button>
     <button data-log><svg><use href="#i-book"/></svg>Lo vi</button>
     <button data-center><svg><use href="#i-target"/></svg>Centrar</button>
+    <button data-panel><svg><use href="#i-gauge"/></svg>Tablero</button>
    </div>
-   ${big ? `
-   ${ph?.src ? `<div class="photo"><img src="${esc(ph.src)}" alt="Foto del avión" loading="lazy" referrerpolicy="no-referrer"><a href="${esc(ph.link)}" target="_blank" rel="noopener">© ${esc(ph.by || 'Planespotters')}</a></div>` : ''}
+   <h5 class="sec">Perfil del vuelo</h5>
+   ${prof || `<p class="muted">${tc.loading ? 'Cargando el recorrido…' : 'Juntando datos del recorrido. Aparece en unos minutos.'}</p>`}
+   <h5 class="sec">Aeronave</h5>
    <div class="kv">
-    <div><span>Tipo</span><b>${esc(tipoNombre(p.t, p.desc || ac.type))}${p.t ? ' (' + esc(p.t) + ')' : ''}</b></div>
-    <div><span>Matrícula</span><b>${esc(p.r || ac.registration || '—')}</b></div>
-    ${ac.registered_owner ? `<div><span>Propietario</span><b>${esc(ac.registered_owner)}</b></div>` : ''}
-    ${ac.registered_owner_country_name ? `<div><span>País de registro</span><b>${esc(ac.registered_owner_country_name)}</b></div>` : ''}
-    <div><span>Código Mode S</span><b>${esc(p.hex.toUpperCase())}</b></div>
-    <div><span>Squawk</span><b>${esc(p.sq || '—')}</b></div>
-    ${p.ias ? `<div><span>Velocidad indicada</span><b>${fmt(p.ias)} kt${p.mach ? ' · Mach ' + fmt(p.mach, 2) : ''}</b></div>` : ''}
-    ${p.navAlt ? `<div><span>Altitud seleccionada</span><b>${fmt(p.navAlt)} ft</b></div>` : ''}
-    ${p.altg != null && p.alt !== 'g' ? `<div><span>Altitud GPS</span><b>${fmt(p.altg)} ft</b></div>` : ''}
-    ${dist != null ? `<div><span>Distancia a ${ref.k}</span><b>${fmt(dist, dist < 10 ? 1 : 0)} km al ${card8(bearing(ref.lat, ref.lng, p.lat, p.lon))}</b></div>` : ''}
+    ${kv('Modelo', os.model || ac.type || hx.type || tipo)}
+    ${kv('Código de tipo', p.t || hx.icao, 'mono')}
+    ${kv('Fabricante', ac.manufacturer || hx.maker)}
+    ${kv('Matrícula', reg, 'mono')}
+    ${kv('Edad', age)}
+    ${kv('Número de serie', os.sn ? os.sn + (os.line ? ' · línea ' + os.line : '') : '')}
+    ${kv('Motores', os.engines)}
+    ${kv('Operador', os.op && os.op !== al ? os.op : '')}
+    ${kv('Propietario', ac.registered_owner || hx.owner || os.owner)}
+    ${kv('País de registro', PAIS[ac.registered_owner_country_name] || ac.registered_owner_country_name)}
+    ${kv('Código Mode S', p.hex.toUpperCase(), 'mono')}
    </div>
-   <div class="src">Datos ADS-B de ${esc(lastSrc || 'la red abierta')} · ${rt ? 'ruta de ' + rt.db + ' (puede tener errores)' : ''} · última posición ${timeAgo(p.ts)}</div>` : `<button class="link" data-more style="margin-top:10px;font-size:15px">Ver foto y más datos</button>`}
-  </div>`;
+   ${inf.loading ? '<p class="muted">Buscando datos de la aeronave…</p>' : ''}
+   <h5 class="sec">Vuelo</h5>
+   <div class="kv">
+    ${kv('Squawk', p.sq, 'mono')}
+    ${p.ias ? kv('Velocidad indicada', fmt(p.ias) + ' kt' + (p.mach ? ' · Mach ' + fmt(p.mach, 2) : '')) : ''}
+    ${p.navAlt ? kv('Altitud seleccionada', fmt(p.navAlt) + ' ft') : ''}
+    ${p.altg != null && p.alt !== 'g' ? kv('Altitud GPS', fmt(p.altg) + ' ft') : ''}
+    ${dist != null ? kv('Distancia a ' + ref.k, `${fmt(dist, dist < 10 ? 1 : 0)} km al ${card8(bearing(ref.lat, ref.lng, p.lat, p.lon))}`) : ''}
+    ${kv('Última posición', timeAgo(p.ts))}
+   </div>
+   <p class="src">Posición: ${esc(lastSrc || 'red ADS-B abierta')}${tc.src ? ' · recorrido: ' + esc(tc.src) : ''}${rt ? ' · ruta: ' + esc(rt.db) + ' (puede tener errores)' : ''}${inf.os ? ' · ficha: OpenSky' : ''}${inf.hexdb ? ', hexdb.io' : ''}${inf.aircraft ? ', adsbdb' : ''}</p>`;
 }
 $('#sheet').addEventListener('click', (e) => {
   const p = planes.get(sel);
   if (e.target.closest('[data-close]')) return closeSheet();
-  if (e.target.closest('[data-more]') || e.target.closest('#grab')) { sheetBig = !sheetBig; renderSheet(); return; }
+  if (e.target.closest('#grab') || e.target.closest('[data-more]')) { sheetBig = !sheetBig; $('#sheet').classList.toggle('big', sheetBig); return; }
+  const ab = e.target.closest('[data-apt]'); if (ab) { openApt(ab.dataset.apt, true); return; }
+  if (e.target.closest('[data-aptwx]')) { const es = window.Escuela?._state; if (es) { es.icao = e.target.closest('[data-aptwx]').dataset.aptwx; store.set('esc', es); } location.hash = '#esc-wx'; return; }
+  const ah = e.target.closest('[data-goh]'); if (ah) { select(ah.dataset.goh, true); return; }
+  if (selApt) return;
+  if (e.target.closest('[data-panel]') && p) { location.hash = '#esc-panel-' + p.hex; return; }
   if (!p) return;
   if (e.target.closest('[data-center]') && mapReady) map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 10) });
   if (e.target.closest('[data-follow]')) { toggleFollow(p); renderSheet(); }
@@ -386,10 +611,11 @@ $('#q').addEventListener('input', (e) => {
     if ((p.cs || '').includes(q) || (p.r || '').toUpperCase().replace('-', '').includes(q.replace('-', '')) || (p.t || '') === q || p.hex.toUpperCase() === q || (q.length > 3 && al.includes(q)) || (q.length > 3 && tipoNombre(p.t, p.desc).toUpperCase().includes(q))) hits.push(p);
     if (hits.length > 40) break;
   }
-  box.innerHTML = hits.length ? hits.map((p) => { const rt = routeOf(p); return `<button data-h="${esc(p.hex)}"><span class="ico" style="background:${altHex(p.alt)}"><svg><use href="#i-up"/></svg></span><span><b>${esc(p.cs || p.r || p.hex)}</b><small>${esc(tipoNombre(p.t, p.desc))}${rt ? ' · ' + esc((rt.o.a || rt.o.i) + ' → ' + (rt.d.a || rt.d.i)) : ''} · ${esc(altTxt(p.alt))}</small></span></button>`; }).join('') : `<button disabled><span><b>Nada en esta zona</b><small>Busca dentro del área del mapa. Aleja el mapa para ver más.</small></span></button>`;
+  const aps = q.length >= 3 ? findApt(q).slice(0, 4) : [];
+  box.innerHTML = aps.map((a) => `<button data-ap="${esc(a.i)}"><span class="ico apico"><svg><use href="#i-apt"/></svg></span><span><b>${esc(a.i)}${a.a ? ' · ' + esc(a.a) : ''}</b><small>${esc(aptNombre(a))} · ${esc(aptCiudad(a))}</small></span></button>`).join('') + (hits.length || aps.length ? hits.map((p) => { const rt = routeOf(p); return `<button data-h="${esc(p.hex)}"><span class="ico" style="background:${altHex(p.alt)}"><svg><use href="#i-up"/></svg></span><span><b>${esc(p.cs || p.r || p.hex)}</b><small>${esc(tipoNombre(p.t, p.desc))}${rt ? ' · ' + esc((rt.o.a || rt.o.i) + ' → ' + (rt.d.a || rt.d.i)) : ''} · ${esc(altTxt(p.alt))}</small></span></button>`; }).join('') : `<button disabled><span><b>Nada en esta zona</b><small>Busca dentro del área del mapa. Aleja el mapa para ver más.</small></span></button>`);
   box.hidden = false;
 });
-$('#results').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) { $('#q').blur(); select(b.dataset.h, true); } });
+$('#results').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) { $('#q').blur(); select(b.dataset.h, true); return; } const a = e.target.closest('[data-ap]'); if (a) { $('#q').blur(); openApt(a.dataset.ap, true); } });
 
 // ---------- ubicación (solo con permiso y con la app abierta) ----------
 let me = null, watchId = null;
@@ -573,8 +799,10 @@ function renderAj() {
     <button class="item" id="aj-del"><span class="t"><b style="color:var(--red)">Borrar la bitácora</b></span></button>
    </div>
 
+   <div class="gt">Fuentes de datos</div>
+   <div class="group"><button class="item" id="aj-src"><span class="ico" style="background:#34c759"><svg><use href="#i-radar"/></svg></span><span class="t"><b>Revisar fuentes</b><small>Qué servicios responden ahora y qué tan rápido</small></span><svg class="ch"><use href="#i-chev"/></svg></button></div>
    <div class="gt">Créditos</div>
-   <div class="group"><div class="item"><div class="t" style="white-space:normal"><small style="white-space:normal;line-height:1.5">Posiciones ADS-B: airplanes.live, <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> y adsb.lol (uso personal, no comercial). Rutas: adsb.lol y adsbdb. Fotos: Planespotters.net y sus fotógrafos. Clima: aviationweather.gov (NOAA). Mapa: OpenFreeMap, OpenMapTiles y colaboradores de OpenStreetMap; MapLibre GL. Las rutas y datos de avión vienen de bases abiertas y pueden tener errores. No sirve para navegación real.</small></div></div></div>
+   <div class="group"><div class="item"><div class="t" style="white-space:normal"><small style="white-space:normal;line-height:1.5">Posiciones ADS-B: airplanes.live, <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> y adsb.lol (uso personal, no comercial). Rutas: adsb.lol y adsbdb. Recorridos: adsb.lol, adsb.fi y airplanes.live. Fotos: Planespotters.net y sus fotógrafos. Fichas de aeronave: adsbdb, hexdb.io y OpenSky Network. Aeropuertos: OurAirports (dominio público). Clima: aviationweather.gov (NOAA). Mapa: OpenFreeMap, OpenMapTiles y colaboradores de OpenStreetMap; MapLibre GL. Las rutas y datos de avión vienen de bases abiertas y pueden tener errores. No sirve para navegación real.</small></div></div></div>
    <p class="foot" style="text-align:center;margin-top:-8px">Cabina v${VER}</p>`;
 }
 $('#aj').addEventListener('change', (e) => {
@@ -588,6 +816,15 @@ $('#aj').addEventListener('change', (e) => {
 $('#aj').addEventListener('click', async (e) => {
   const t = e.target.closest('button'); if (!t) return;
   const r = prefs.rules;
+  if (t.id === 'aj-src') {
+    modal(`<div class="mh"><h3>Fuentes de datos</h3><button class="link" data-x>Cerrar</button></div><div class="group" id="srcl"><div class="item"><span class="t"><b>Revisando…</b></span></div></div>`);
+    try {
+      const d = await api({ a: 'status' });
+      const el = $('#srcl'); if (!el) return;
+      el.innerHTML = (d.list || []).map((x) => `<div class="item"><span class="dot ${x.ok ? 'ok' : 'bad'}"></span><span class="t"><b>${esc(x.name)}</b><small>${x.ok ? 'Responde' : 'No responde' + (x.err ? ' (' + esc(String(x.err).slice(0, 60)) + ')' : '')}</small></span><span class="r mono">${x.ms != null ? fmt(x.ms) + ' ms' : ''}</span></div>`).join('');
+    } catch (err) { const el = $('#srcl'); if (el) el.innerHTML = `<div class="item"><span class="t"><b>No pude revisar</b><small>${esc(err.message)}</small></span></div>`; }
+    return;
+  }
   if (t.dataset.ty) { const c = t.dataset.ty; r.types = r.types.includes(c) ? r.types.filter((x) => x !== c) : [...r.types, c]; savePrefs(); renderAj(); askNotif(); }
   if (t.id === 'aj-ty-add') { const v = $('#aj-ty').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v && !r.types.includes(v)) { r.types.push(v); savePrefs(); renderAj(); } }
   if (t.id === 'aj-f-add') { const v = $('#aj-f').value.trim().toUpperCase().replace(/\s/g, ''); if (v) { if (/^[A-Z]{3}\d/.test(v) && !v.includes('-')) { if (!r.cs.includes(v)) r.cs.push(v); } else if (!r.reg.includes(v)) r.reg.push(v); savePrefs(); renderAj(); askNotif(); } }
