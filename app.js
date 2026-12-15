@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 9;
+const VER = 10;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -13,12 +13,13 @@ window.Cabina = { API, KEY, store, esc, $ };
 
 // ---------- preferencias ----------
 const prefs = Object.assign({
-  labels: true, ground: false, altColor: false, showHome: true,
+  labels: true, ground: false, altColor: true, showHome: true, base: 'relieve', night: true,
   useLoc: false, home: null, homeElev: 2240, alertKm: 8,
   rules: { types: ['A388', 'B748', 'B744', 'B789', 'B77W'], emerg: true, mil: false, heli: false, cs: [], reg: [], near: false },
   autolog: true, notif: false, units: 'ft',
   view: { lng: -99.072, lat: 19.436, z: 9.2 },
 }, store.get('prefs', {}));
+if (!prefs.v10) { prefs.altColor = true; prefs.base = prefs.base || 'relieve'; prefs.night = true; prefs.v10 = 1; }
 prefs.rules = Object.assign({ types: [], emerg: true, mil: false, heli: false, cs: [], reg: [], near: false }, prefs.rules || {});
 const savePrefs = () => store.set('prefs', prefs);
 window.Cabina.prefs = prefs; window.Cabina.savePrefs = savePrefs;
@@ -87,9 +88,11 @@ function makeIcon(path, size = 64) {
   x.fillStyle = '#000'; x.fill(new Path2D(path));
   return x.getImageData(0, 0, size, size);
 }
-const INK_COLOR = ['case', ['==', ['get', 'alt'], -1], '#8e8e93', '#2c2c2e'];
-const acColor = () => ['case', ['==', ['get', 'em'], 1], '#ff3b30', ['==', ['get', 'sel'], 1], '#007aff', prefs.altColor ? ALT_COLOR : INK_COLOR];
-const ALT_COLOR = ['interpolate', ['linear'], ['get', 'alt'], -1, '#8e8e93', 0, '#e8590c', 3000, '#e67700', 10000, '#2f9e44', 20000, '#1098ad', 30000, '#1c63d6', 40000, '#7b2ff7'];
+const INK_COLOR = ['case', ['==', ['get', 'alt'], -1], '#8e8e93', '#16264a'];
+const acColor = () => ['case', ['==', ['get', 'em'], 1], '#e5383b', ['==', ['get', 'sel'], 1], '#1a6dff', prefs.altColor ? ALT_COLOR : INK_COLOR];
+// paleta de altitud de Cabina: ámbar cerca del suelo, azul marino en crucero
+const ALT_STOPS = [[0, '#e8930c'], [6000, '#e0631d'], [14000, '#c93a5c'], [22000, '#8e3fb8'], [31000, '#3a5bd6'], [41000, '#14265a']];
+const ALT_COLOR = ['interpolate', ['linear'], ['get', 'alt'], -1, '#9aa0a6', ...ALT_STOPS.flat()];
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const FALLBACK_STYLE = {
   version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -143,17 +146,59 @@ function tint() {
     }
   } catch {}
 }
+// relieve, satélite y noche bajo los aviones
+function firstTopLayer() {
+  for (const l of map.getStyle().layers || []) if ((l.type === 'line' && /road|highway|transport|bridge|tunnel|rail|aeroway/i.test(l.id)) || l.type === 'symbol' || /building/i.test(l.id)) return l.id;
+  return undefined;
+}
+function baseLayers() {
+  try {
+    const before = firstTopLayer();
+    if (!map.getSource('dem')) map.addSource('dem', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank">Terrain Tiles (Mapzen, AWS)</a>' });
+    if (!map.getSource('sat')) map.addSource('sat', { type: 'raster', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 15, attribution: '<a href="https://s2maps.eu" target="_blank">Sentinel-2 cloudless</a> de EOX (datos Copernicus 2020)' });
+    if (!map.getLayer('sat')) map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' }, paint: { 'raster-saturation': -0.25, 'raster-brightness-min': 0.1, 'raster-contrast': -0.08, 'raster-opacity': 0.95 } }, before);
+    if (!map.getLayer('relieve')) map.addLayer({ id: 'relieve', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 4, 0.55, 10, 0.4, 13, 0.25], 'hillshade-shadow-color': '#56688a', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#7d8aa3', 'hillshade-illumination-anchor': 'map' } }, before);
+    if (!map.getSource('night')) map.addSource('night', { type: 'geojson', data: nightGeo() });
+    if (!map.getLayer('night')) map.addLayer({ id: 'night', type: 'fill', source: 'night', paint: { 'fill-color': '#0d1f4a', 'fill-opacity': ['get', 'o'], 'fill-antialias': false } }, before);
+  } catch (e) { console.warn('capas base', e); }
+}
+// zona de noche (y crepúsculo) a partir de la posición del sol
+function sunPos(t = new Date()) {
+  const start = Date.UTC(t.getUTCFullYear(), 0, 0), N = (t - start) / 864e5;
+  const dec = 23.44 * Math.sin(2 * Math.PI * (284 + N) / 365);
+  const B = 2 * Math.PI * (N - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const utcH = t.getUTCHours() + t.getUTCMinutes() / 60 + t.getUTCSeconds() / 3600;
+  return { dec, lon: -15 * (utcH - 12 + eot / 60) };
+}
+function nightGeo() {
+  const { dec, lon: sl } = sunPos(), feats = [], d = rad(dec);
+  for (const [h, o] of [[-0.83, 0.07], [-6, 0.05], [-12, 0.04]]) {
+    const pts = [], sh = Math.sin(rad(h));
+    for (let lo = -180; lo <= 180; lo += 2) {
+      const H = rad(lo - sl), A = Math.sin(d), Bc = Math.cos(d) * Math.cos(H), Rr = Math.hypot(A, Bc), ph = Math.atan2(Bc, A);
+      let la = Math.asin(Math.max(-1, Math.min(1, sh / Rr))) - ph;
+      if (la > Math.PI / 2) la -= Math.PI; if (la < -Math.PI / 2) la += Math.PI;
+      pts.push([lo, Math.max(-85, Math.min(85, deg(la)))]);
+    }
+    const pole = Math.sin(-d) < sh ? -85 : 85;
+    pts.push([180, pole], [-180, pole], pts[0]);
+    feats.push({ type: 'Feature', properties: { o }, geometry: { type: 'Polygon', coordinates: [pts] } });
+  }
+  return { type: 'FeatureCollection', features: feats };
+}
+setInterval(() => { if (mapReady && prefs.night) map.getSource('night')?.setData(nightGeo()); }, 5 * 60e3);
 function setupLayers() {
-  for (const [k, p] of Object.entries(ICON_PATHS)) if (!map.hasImage('p-' + k)) map.addImage('p-' + k, makeIcon(p, 64), { sdf: true, pixelRatio: 2 });
+  for (const k of window.Siluetas.nombres) if (!map.hasImage('p-' + k)) map.addImage('p-' + k, window.Siluetas.draw(k, 128), { sdf: true, pixelRatio: 4 });
+  baseLayers();
   const empty = { type: 'FeatureCollection', features: [] };
   const add = (id, src) => { if (!map.getSource(id)) map.addSource(id, src); };
   add('ac', { type: 'geojson', data: empty }); add('trail', { type: 'geojson', data: empty }); add('rt', { type: 'geojson', data: empty }); add('home', { type: 'geojson', data: empty }); add('me', { type: 'geojson', data: empty });
   add('apt', { type: 'geojson', data: aptGeo() }); add('iss', { type: 'geojson', data: empty });
   tint(); add('rwy', { type: 'geojson', data: rwyGeo() });
   if (!map.getLayer('rwy')) {
-    map.addLayer({ id: 'rwy', type: 'line', source: 'rwy', minzoom: 9, layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#8a93a1', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.9], 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'w'], 0.004], 15, ['*', ['get', 'w'], 0.26]] } });
-    map.addLayer({ id: 'apt-dot', type: 'circle', source: 'apt', filter: ['any', ['>=', ['get', 't'], 2], ['>=', ['zoom'], 7.5]], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['match', ['get', 't'], 3, 3.5, 2, 2.6, 2], 10, ['match', ['get', 't'], 3, 6, 2, 5, 4]], 'circle-color': '#ffffff', 'circle-stroke-color': '#8e8e93', 'circle-stroke-width': ['match', ['get', 't'], 3, 2, 1.5], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0] } });
-    map.addLayer({ id: 'apt-lbl', type: 'symbol', source: 'apt', filter: ['any', ['==', ['get', 't'], 3], ['>=', ['zoom'], 7.2]], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 11, 12], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-letter-spacing': 0.04, 'text-optional': true }, paint: { 'text-color': '#6e6e73', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.5 } });
+    map.addLayer({ id: 'rwy', type: 'line', source: 'rwy', minzoom: 9, layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#3d4a63', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.9], 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'w'], 0.004], 15, ['*', ['get', 'w'], 0.26]] } });
+    map.addLayer({ id: 'apt-dot', type: 'circle', source: 'apt', filter: ['any', ['>=', ['get', 't'], 2], ['>=', ['zoom'], 7.5]], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['match', ['get', 't'], 3, 3.5, 2, 2.6, 2], 10, ['match', ['get', 't'], 3, 6, 2, 5, 4]], 'circle-color': '#ffffff', 'circle-stroke-color': '#16264a', 'circle-stroke-width': ['match', ['get', 't'], 3, 2, 1.5], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0] } });
+    map.addLayer({ id: 'apt-lbl', type: 'symbol', source: 'apt', filter: ['any', ['==', ['get', 't'], 3], ['>=', ['zoom'], 7.2]], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 11, 12], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-letter-spacing': 0.04, 'text-optional': true }, paint: { 'text-color': '#16264a', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6 } });
   }
   if (!map.getLayer('home-fill')) {
     map.addLayer({ id: 'home-fill', type: 'fill', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#007aff', 'fill-opacity': 0.06 } });
@@ -181,7 +226,7 @@ function setupLayers() {
     map.addLayer({
       id: 'ac-lbl', type: 'symbol', source: 'ac', minzoom: 8.5, filter: ['==', ['get', 'sel'], 0],
       layout: { 'text-field': ['get', 'lb'], 'text-font': ['Noto Sans Bold'], 'text-size': 10.5, 'text-offset': [0, 1.45], 'text-anchor': 'top', 'text-optional': true, 'text-padding': 4 },
-      paint: { 'text-color': '#3a3a3c', 'text-halo-color': 'rgba(255,255,255,.96)', 'text-halo-width': 1.6 },
+      paint: { 'text-color': '#16264a', 'text-halo-color': 'rgba(255,255,255,.96)', 'text-halo-width': 1.6 },
     });
     map.addLayer({
       id: 'ac-lbl-sel', type: 'symbol', source: 'ac', filter: ['==', ['get', 'sel'], 1],
@@ -201,6 +246,8 @@ function applyLayerPrefs() {
   for (const l of ['home-fill', 'home-line', 'home-pt']) map.setLayoutProperty(l, 'visibility', prefs.showHome ? 'visible' : 'none');
   map.setPaintProperty('ac', 'icon-color', acColor());
   $('#legend').hidden = !prefs.altColor;
+  try { map.setLayoutProperty('sat', 'visibility', prefs.base === 'sat' ? 'visible' : 'none'); map.setLayoutProperty('relieve', 'visibility', prefs.base === 'sat' ? 'none' : 'visible'); map.setLayoutProperty('night', 'visibility', prefs.night ? 'visible' : 'none'); } catch {}
+  for (const b of document.querySelectorAll('[data-base]')) b.classList.toggle('on', b.dataset.base === (prefs.base || 'relieve'));
 }
 function circle(lat, lng, km, n = 64) {
   const pts = []; for (let i = 0; i <= n; i++) { const b = rad(i * 360 / n), d = km / 6371; const la = Math.asin(Math.sin(rad(lat)) * Math.cos(d) + Math.cos(rad(lat)) * Math.sin(d) * Math.cos(b)); const lo = rad(lng) + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(rad(lat)), Math.cos(d) - Math.sin(rad(lat)) * Math.sin(la)); pts.push([deg(lo), deg(la)]); }
@@ -321,9 +368,9 @@ function render(anim) {
   for (const p of planes.values()) {
     if (!visible(p)) continue;
     n++;
-    const f = forma(p.t, p.cat);
+    const f = window.Siluetas.familia(p.t, p.cat, isMil(p));
     const lb = p.cs || p.r || p.hex.toUpperCase();
-    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: mapReady ? shown(p) : predicted(p) }, properties: { id: p.hex, rot: p.trk || 0, f, s: SIZE[f] || 1, alt: p.alt === 'g' ? -1 : (p.alt ?? 0), sel: p.hex === sel ? 1 : 0, em: emerg(p) ? 1 : 0, lb, sk: p.hex === sel ? 1e6 : (p.alt === 'g' ? 0 : (p.alt || 0)) } });
+    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: mapReady ? shown(p) : predicted(p) }, properties: { id: p.hex, rot: p.trk || 0, f, s: window.Siluetas.TAM[f] || 1, alt: p.alt === 'g' ? -1 : (p.alt ?? 0), sel: p.hex === sel ? 1 : 0, em: emerg(p) ? 1 : 0, lb, sk: p.hex === sel ? 1e6 : (p.alt === 'g' ? 0 : (p.alt || 0)) } });
   }
   map?.getSource('ac')?.setData({ type: 'FeatureCollection', features: feats });
   if (anim) return;
@@ -412,7 +459,7 @@ function focusOn(lng, lat, zoom) {
   });
 }
 wideQ.addEventListener('change', () => { if (!mapReady) return; if (wide()) { openSheet(); renderSheet(); } else if (!sel && !selApt && !skyOpen) { $('#sheet').hidden = true; $('#peek').hidden = false; renderPeek(); } map.easeTo({ padding: viewPad(), duration: 0 }); });
-function altHex(a) { const stops = [[0, [232, 89, 12]], [3000, [230, 119, 0]], [10000, [47, 158, 68]], [20000, [16, 152, 173]], [30000, [28, 99, 214]], [40000, [123, 47, 247]]]; if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return 'rgb(123,47,247)'; }
+function altHex(a) { const stops = ALT_STOPS.map(([h, c]) => [h, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return ALT_STOPS[ALT_STOPS.length - 1][1]; }
 function drawTrail() {
   const p = planes.get(sel); if (!p) return;
   const tr = traceCache[p.hex]?.pts || [];
@@ -430,6 +477,12 @@ function drawTrail() {
 }
 function gc(a, b, c, d, n = 48) { const out = []; const p1 = rad(a), l1 = rad(b), p2 = rad(c), l2 = rad(d); const dd = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2)); if (!dd) return [[b, a], [d, c]]; for (let i = 0; i <= n; i++) { const f = i / n, A = Math.sin((1 - f) * dd) / Math.sin(dd), B = Math.sin(f * dd) / Math.sin(dd); const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2); out.push([deg(Math.atan2(y, x)), deg(Math.atan2(z, Math.sqrt(x * x + y * y)))]); } return out; }
 function refPoint() { if (me) return { lat: me.lat, lng: me.lng, k: 'ti' }; if (prefs.home) return { ...prefs.home, k: 'tu punto' }; return null; }
+// sin ubicación: el aeropuerto grande más cercano al centro del mapa
+function refApt() {
+  const c = mapReady ? map.getCenter() : { lat: prefs.view.lat, lng: prefs.view.lng };
+  let best = null; for (const a of APT) { if (a.t < 3) continue; const d = distNm(c.lat, c.lng, a.la, a.lo); if (!best || d < best.d) best = { a, d }; }
+  return best && best.d < 150 ? { lat: best.a.la, lng: best.a.lo, k: best.a.a || best.a.i, apt: true } : null;
+}
 // ---------- aeropuertos de México (OurAirports) ----------
 const APT = window.AEROP || [];
 const aptIdx = {}; for (const a of APT) { aptIdx[a.i] = a; if (a.a && !aptIdx[a.a]) aptIdx[a.a] = a; }
@@ -543,7 +596,7 @@ function renderApt() {
      </div>
      <div class="kv"><div><span>Nubes</span><b>${esc(cl)}</b></div>${best ? `<div><span>Mejor pista</span><b>${esc(best.rw)}: ${best.head} kt de frente, ${Math.abs(best.cross)} kt cruzado</b></div>` : ''}</div>
      <code class="raw">${esc(raw)}</code>
-     <div class="acts a2" style="margin-top:12px"><button data-atis="${esc(a.i)}"><svg><use href="#i-atis"/></svg>Escuchar ATIS</button><button data-aptwx="${esc(a.i)}"><svg><use href="#i-cloud"/></svg>Decodificar</button></div></div>`;
+     <div class="acts a2" style="margin-top:12px"><button data-atis="${esc(a.i)}"><svg><use href="#i-atis"/></svg>ATIS</button><button data-aptwx="${esc(a.i)}"><svg><use href="#i-cloud"/></svg>Decodificar</button></div></div>`;
   }
   const rws = (a.w || []).map((w) => `<div class="item"><span class="rwn">${esc(w[0])}<i></i>${esc(w[1])}</span><span class="t"><b>${w[2] ? fmt(w[2] * 0.3048) + ' m' : '—'}${w[3] ? ' × ' + fmt(w[3] * 0.3048) + ' m' : ''}</b><small>${w[2] ? fmt(w[2]) + ' ft · ' : ''}${esc(SUP[String(w[4] || '').toUpperCase()] || (w[4] ? String(w[4]).toLowerCase() : 'superficie sin dato'))}${w[5] ? ' · con luces' : ''}</small></span></div>`).join('');
   const frs = (a.f || []).map((f) => `<div class="item"><span class="t"><b>${esc(FRQ[f[0]] || f[0])}</b><small>${esc(cdmx(f[1]))}</small></span><span class="r num">${esc(f[2])}</span></div>`).join('');
@@ -561,6 +614,7 @@ function renderApt() {
   $('#shBody').innerHTML = `
    <div class="sh"><div class="sht"><h2 class="cs">${esc(aptNombre(a))}</h2><p class="al"><span class="b6">${[a.i, a.a].filter(Boolean).map(esc).join(' · ')}</span> · ${esc(aptCiudad(a))}</p><p class="ty">${[t, fmt(a.e * 0.3048) + ' m sobre el mar'].filter(Boolean).join(' · ')}</p></div>
     <button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
+   ${liveAtc(a)}
    ${dia ? `<div class="card flush">${dia}</div>` : ''}
    <h3 class="sec">Clima ahora</h3>${wxh}
    ${arr.length || dep.length || gnd.length ? `${arr.length ? `<h3 class="sec">Llegando</h3><div class="group">${fl(arr, 'desde')}</div>` : ''}${dep.length ? `<h3 class="sec">Saliendo</h3><div class="group">${fl(dep, 'a')}</div>` : ''}${gnd.length ? `<h3 class="sec">En plataforma</h3><div class="group">${fl(gnd, '')}</div>` : ''}` : `<h3 class="sec">Vuelos</h3><div class="card"><p class="muted">No veo vuelos de o hacia ${esc(a.i)} en el área del mapa.</p></div>`}
@@ -570,9 +624,18 @@ function renderApt() {
    <p class="src">Datos de OurAirports (comunitarios). Pueden estar desactualizados; no son para navegación. Clima de aviationweather.gov.${aptWiki[a.i]?.text ? ' Texto: Wikipedia (CC BY-SA).' : ''}</p>`;
 }
 
+// la torre en vivo: solo un enlace a LiveATC.net, que no permite retransmitir su audio
+function liveAtc(a) {
+  if (!a || a.t < 2) return '';
+  return `<a class="live-atc" href="https://www.liveatc.net/search/?icao=${encodeURIComponent(a.i)}" target="_blank" rel="noopener"><span class="la-ic"><svg><use href="#i-atis"/></svg><i></i></span><span class="t"><b>Escuchar la torre en vivo</b><small>Abre LiveATC.net con las frecuencias de ${esc(a.i)}. No todos los aeropuertos tienen señal.</small></span><svg class="ch"><use href="#i-chev"/></svg></a>`;
+}
+window.Cabina = Object.assign(window.Cabina || {}, { liveAtc: (i) => liveAtc(aptBy(i)) });
+
 // ---------- ficha del vuelo ----------
 const PAIS = { Mexico: 'México', 'United States': 'Estados Unidos', Canada: 'Canadá', Spain: 'España', France: 'Francia', Germany: 'Alemania', 'United Kingdom': 'Reino Unido', Netherlands: 'Países Bajos', Brazil: 'Brasil', Panama: 'Panamá', Peru: 'Perú', Japan: 'Japón', Turkey: 'Turquía', Ireland: 'Irlanda', Italy: 'Italia', Switzerland: 'Suiza', 'South Korea': 'Corea del Sur', Chile: 'Chile', Colombia: 'Colombia', Guatemala: 'Guatemala', 'El Salvador': 'El Salvador', Cuba: 'Cuba', China: 'China', Qatar: 'Catar', 'United Arab Emirates': 'Emiratos Árabes Unidos', Belgium: 'Bélgica', Luxembourg: 'Luxemburgo', Portugal: 'Portugal', Argentina: 'Argentina', Austria: 'Austria' };
 const hhmm = (ms) => new Date(ms).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+// hora del lugar (no la del teléfono) cuando sabemos su desfase UTC en segundos
+const hhLoc = (ms, off) => off == null ? hhmm(ms) : new Date(ms + off * 1000).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 const durTxt = (min) => min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min` : `${Math.round(min)} min`;
 function flightSeries(p) {
   const tr = traceCache[p.hex]?.pts || [];
@@ -616,17 +679,17 @@ function dial(f, ticks) { // f de 0 a 1, arco de 270°
   const a0 = 0.75 * Math.PI, span = 1.5 * Math.PI, a = a0 + span * Math.max(0, Math.min(1, f));
   let t = ''; for (let i = 0; i <= ticks; i++) { const b = a0 + span * i / ticks; const [x0, y0] = P2(28, 28, 22, b), [x1, y1] = P2(28, 28, i % 2 ? 19.5 : 18, b); t += `M${x0} ${y0}L${x1} ${y1}`; }
   const [nx, ny] = P2(28, 28, 17, a);
-  return `<svg class="g" viewBox="0 0 56 56"><path d="${arcPath(28, 28, 24, a0, a0 + span)}" class="g-tr"/><path d="${arcPath(28, 28, 24, a0, a)}" class="g-on"/><path d="${t}" class="g-tk"/><path d="M28 28L${nx} ${ny}" class="g-nd"/><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
+  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${arcPath(28, 28, 24, a0, a0 + span)}" class="g-tr"/><path d="${arcPath(28, 28, 24, a0, a)}" class="g-on"/><path d="${t}" class="g-tk"/><path d="M28 28L${nx} ${ny}" class="g-nd"/><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
 }
 function compass(h) {
   let t = ''; for (let i = 0; i < 36; i++) { const b = i * 10 * Math.PI / 180 - Math.PI / 2; const [x0, y0] = P2(28, 28, 24, b), [x1, y1] = P2(28, 28, i % 9 ? 21.5 : 19.5, b); t += `M${x0} ${y0}L${x1} ${y1}`; }
-  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" class="g-face"/><path d="${t}" class="g-tk"/><text x="28" y="14.5" class="g-n">N</text><g transform="rotate(${Math.round(h || 0)} 28 28)"><path d="M28 16.5c1 0 1.5 1 1.5 2.4v5.6l8 4.6v2.2l-8-2.3v5l2.6 2v1.6L28 36.5l-4.1 1.1V36l2.6-2v-5l-8 2.3v-2.2l8-4.6v-5.6c0-1.4.5-2.4 1.5-2.4z" class="g-pl"/></g></svg>`;
+  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${t}" class="g-tk"/><text x="28" y="14.5" class="g-n">N</text><g transform="rotate(${Math.round(h || 0)} 28 28)"><path d="M28 16.5c1 0 1.5 1 1.5 2.4v5.6l8 4.6v2.2l-8-2.3v5l2.6 2v1.6L28 36.5l-4.1 1.1V36l2.6-2v-5l-8 2.3v-2.2l8-4.6v-5.6c0-1.4.5-2.4 1.5-2.4z" class="g-pl"/></g></svg>`;
 }
 function vsi(v) {
   const f = Math.max(-1, Math.min(1, (v || 0) / 4000)), a = Math.PI + f * 0.92 * Math.PI;
   let t = ''; for (let i = -4; i <= 4; i++) { const b = Math.PI + i / 4 * 0.92 * Math.PI; const [x0, y0] = P2(28, 28, 24, b), [x1, y1] = P2(28, 28, i % 2 ? 21.5 : 19.5, b); t += `M${x0} ${y0}L${x1} ${y1}`; }
   const [nx, ny] = P2(28, 28, 18, a);
-  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" class="g-face"/><path d="${t}" class="g-tk"/><text x="37" y="20" class="g-s">▲</text><text x="37" y="41" class="g-s">▼</text><path d="M28 28L${nx} ${ny}" class="g-nd"/><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
+  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${t}" class="g-tk"/><text x="37" y="20" class="g-s">▲</text><text x="37" y="41" class="g-s">▼</text><path d="M28 28L${nx} ${ny}" class="g-nd"/><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
 }
 function instruments(p) {
   const g = p.alt === 'g';
@@ -802,7 +865,7 @@ window.Cabina.datos = DATOS;
 let skyT = 0, factI = Math.floor(Math.random() * DATOS.length), issNow = null, issPais = '', sunNow = null;
 function skyStats() {
   const st = { n: 0, air: 0, gnd: 0, hi: null, fast: null, near: null, up: null, raros: [], mil: [], em: [], heli: [], land: [], bands: [0, 0, 0, 0, 0], types: {}, als: {} };
-  const ref = refPoint();
+  const ref = refPoint() || refApt();
   const b = mapReady ? map.getBounds() : null;
   for (const p of planes.values()) {
     if (b && !b.contains([p.lon, p.lat])) continue;
@@ -846,7 +909,8 @@ function renderSky() {
   skyLoad();
   const st = skyStats();
   const z = zona();
-  const ref = refPoint();
+  const ref = refPoint() || refApt();
+  const mine = !!refPoint();
   const mirar = [];
   for (const p of st.em) mirar.push(goRow(p, 'em', `${csOf(p)} declara ${esc(emText(p).toLowerCase())}`, esc(tipoNombre(p.t, p.desc)), ''));
   for (const p of st.raros.slice(0, 3)) { const rt = routeOf(p); mirar.push(goRow(p, 'i-star', `Un ${esc(RARO[p.t])} en el cielo`, `${csOf(p)}${rt ? ' · ' + esc((rt.o.a || rt.o.i) + ' → ' + (rt.d.a || rt.d.i)) : ''} · ${esc(altTxt(p.alt))}`, '')); }
@@ -859,16 +923,17 @@ function renderSky() {
   const hi = st.hi, fa = st.fast;
   const issTxt = issNow ? (() => { const r2 = ref || (mapReady ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null); const dk = r2 ? distNm(r2.lat, r2.lng, issNow.lat, issNow.lon) * 1.852 : null; return `<button class="card iss" data-iss><span class="issdot"></span><div><b>Estación Espacial Internacional</b><small>Va ${issPais ? 'sobre ' + esc(issPais) : 'sobre el océano'} a ${fmt(issNow.alt)} km de altura y ${fmt(issNow.v)} km/h${dk != null ? `, a ${fmt(dk)} km de ${ref ? ref.k : 'aquí'}` : ''}.</small></div><svg class="ch"><use href="#i-chev"/></svg></button>`; })() : '';
   let sunTxt = '';
-  if (sunNow) { const now = Date.now(); const s = sunNow.set, r = sunNow.rise; sunTxt = now < r ? `Amanece a las ${hhmm(r)}` : now < s ? `El sol se pone a las ${hhmm(s)}${s - now < 90 * 60000 ? ': buena luz para ver aviones' : ''}` : `Ya es de noche: los aviones se ven por sus luces de navegación`; }
+  if (sunNow) { const now = Date.now(); const s = sunNow.set, r = sunNow.rise; sunTxt = now < r ? `Amanece a las ${hhLoc(r, sunNow.off)}` : now < s ? `El sol se pone a las ${hhLoc(s, sunNow.off)}${s - now < 90 * 60000 ? ': buena luz para ver aviones' : ''}` : `Ya es de noche: los aviones se ven por sus luces de navegación`; }
   const fact = DATOS[factI % DATOS.length];
   const html = `
    <div class="sky-hd"><div><small>${z ? 'Cielo sobre ' + esc(z) : 'Cielo en el mapa'}</small><h2><span class="b6">${fmt(st.air)}</span> aviones volando</h2><p>${st.gnd ? `${fmt(st.gnd)} más en tierra · ` : ''}${sunTxt || 'Datos en vivo'}</p></div>${!wide() ? '<button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>' : '<span class="live"><i></i>En vivo</span>'}</div>
    <div class="rec">
     ${hi ? `<button data-goh="${esc(hi.hex)}"><small>El más alto</small><b class="b6">${fmt(hi.alt)}<em> ft</em></b><span>${csOf(hi)} · ${esc(tipoNombre(hi.t, hi.desc))}</span></button>` : ''}
     ${fa ? `<button data-goh="${esc(fa.hex)}"><small>El más rápido</small><b class="b6">${fmt(fa.gs * 1.852)}<em> km/h</em></b><span>${csOf(fa)} · ${fmt(fa.gs)} kt</span></button>` : ''}
-    ${st.near ? `<button data-goh="${esc(st.near.p.hex)}"><small>Más cerca de ${ref.k}</small><b class="b6">${fmt(st.near.d * 1.852, st.near.d < 5 ? 1 : 0)}<em> km</em></b><span>${csOf(st.near.p)} · ${esc(altTxt(st.near.p.alt))}</span></button>` : `<button data-here><small>Más cerca de ti</small><b class="b6">—</b><span>Toca para usar tu ubicación</span></button>`}
+    ${st.near ? `<button data-goh="${esc(st.near.p.hex)}"><small>Más cerca ${ref.apt ? 'del aeropuerto ' + esc(ref.k) : 'de ' + ref.k}</small><b class="b6">${fmt(st.near.d * 1.852, st.near.d < 5 ? 1 : 0)}<em> km</em></b><span>${csOf(st.near.p)} · ${esc(altTxt(st.near.p.alt))}</span></button>` : ''}
     ${st.up ? `<button data-goh="${esc(st.up.hex)}"><small>Subiendo más rápido</small><b class="b6">+${fmt(st.up.vs)}<em> ft/min</em></b><span>${csOf(st.up)} · ${esc(altTxt(st.up.alt))}</span></button>` : ''}
    </div>
+   ${!mine ? `<button class="locchip" data-here><svg><use href="#i-loc"/></svg><span>Usa tu ubicación y te digo qué avión pasa sobre ti</span></button>` : ''}
    ${mirar.length ? `<h3 class="sec">Para mirar ahora</h3><div class="group">${mirar.slice(0, 4).join('')}</div>` : ''}
    <h3 class="sec">A qué altura van</h3>
    <div class="card bands">${st.bands.map((v, i) => `<div><span>${bandN[i]}</span><i><b style="width:${(v / mx * 100).toFixed(0)}%;background:${i ? altHex([0, 5000, 15000, 25000, 36000][i]) : '#8e8e93'}"></b></i><em class="b6">${v}</em></div>`).join('')}</div>
@@ -982,10 +1047,11 @@ $('#modal').addEventListener('click', (e) => {
 
 // ---------- capas ----------
 $('#b-layers').addEventListener('click', () => { const p = $('#pop-layers'); p.hidden = !p.hidden; });
-for (const [id, k] of [['o-labels', 'labels'], ['o-ground', 'ground'], ['o-legend', 'altColor'], ['o-home', 'showHome']]) {
+for (const [id, k] of [['o-labels', 'labels'], ['o-ground', 'ground'], ['o-legend', 'altColor'], ['o-home', 'showHome'], ['o-night', 'night']]) {
   const el = $('#' + id); el.checked = !!prefs[k];
   el.addEventListener('change', () => { prefs[k] = el.checked; savePrefs(); applyLayerPrefs(); render(); });
 }
+for (const b of document.querySelectorAll('[data-base]')) b.addEventListener('click', () => { prefs.base = b.dataset.base; savePrefs(); applyLayerPrefs(); });
 
 // ---------- seguir y avisos ----------
 function isFollowed(p) { return prefs.rules.cs.includes(p.cs) || (p.r && prefs.rules.reg.includes(p.r)); }

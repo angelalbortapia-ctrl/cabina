@@ -200,6 +200,7 @@ function detail(a) {
   }
   return `<div class="pagehead back"><button class="link" data-back><svg><use href="#i-back"/></svg>ATIS</button><button class="link" data-fav="${a.i}">${fav ? 'Quitar de favoritos' : 'Agregar a favoritos'}</button></div>
   <h1 class="bigt">${esc(C.apt.nombre(a))}</h1><p class="lead"><span class="b6">${esc(a.i)}${a.a ? ' · ' + esc(a.a) : ''}</span> · ${esc(C.apt.ciudad(a))}</p>
+  ${C.liveAtc ? C.liveAtc(a.i) : ''}
   ${body}
   ${twr.length || fr.length ? `<h3 class="sec">Frecuencias</h3><div class="group">${[...fr, ...twr].map((f) => `<div class="item"><span class="t"><b>${/ATIS/.test(f[0]) ? 'ATIS' : 'Torre'}</b><small>${esc(f[1])}</small></span><span class="r b6">${esc(f[2])}</span></div>`).join('')}</div>` : ''}
   <button class="btn gray" data-map="${a.i}" style="margin-top:18px">Ver en el radar</button>

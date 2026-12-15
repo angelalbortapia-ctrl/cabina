@@ -34,11 +34,11 @@ function aloft(lat, lon, ft) {
 // salida y puesta del sol para un punto
 function sun(lat, lon) {
   const la = lat.toFixed(1), lo = lon.toFixed(1), day = new Date().toDateString();
-  const k = `sun:${la}:${lo}:${day}`;
+  const k = `sun2:${la}:${lo}:${day}`;
   const hit = ls.get(k); if (hit) return Promise.resolve(hit);
   return once(k, async () => {
     const j = await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&daily=sunrise,sunset&timezone=auto&forecast_days=1&timeformat=unixtime&current=temperature_2m,cloud_cover`);
-    const d = { rise: j.daily?.sunrise?.[0] * 1000, set: j.daily?.sunset?.[0] * 1000, temp: j.current?.temperature_2m, cloud: j.current?.cloud_cover };
+    const d = { rise: j.daily?.sunrise?.[0] * 1000, set: j.daily?.sunset?.[0] * 1000, off: j.utc_offset_seconds, temp: j.current?.temperature_2m, cloud: j.current?.cloud_cover };
     if (!d.rise || !d.set) throw new Error('sin datos');
     ls.set(k, d, 6 * 3600e3); return d;
   });
