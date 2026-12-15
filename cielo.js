@@ -430,7 +430,7 @@ function boardPaint() {
   }
   box.innerHTML = `<div class="brd-tabs">${tabs.map(([k, t, n]) => `<button data-btab="${k}" class="${B.tab === k ? 'on' : ''}">${t}${B.data ? ` <small>${n}</small>` : ''}</button>`).join('')}</div>
     <div class="brd">${body}</div>
-    <p class="foot" style="margin:12px 4px 0">Horas estimadas con la distancia y la velocidad que marca el radar en vivo${B.at ? ' (leído a las ' + hm(B.at) + ')' : ''}. No son los horarios de las aerolíneas. Rutas: adsb.lol, pueden tener errores. Solo vuelos que ya transmiten ADS-B dentro de unos 460 km.</p>`;
+    <p class="foot" style="margin:12px 4px 0">Horas estimadas con la distancia y la velocidad que marca el radar en vivo${B.at ? ' (leído a las ' + hm(B.at) + ')' : ''}. No son los horarios de las aerolíneas. Rutas: adsb.lol y adsbdb, pueden tener errores. Solo vuelos que ya transmiten ADS-B dentro de unos 460 km.</p>`;
 }
 function boardOpen() {
   C.setOverlay('modal');
