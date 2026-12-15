@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 2;
+const VER = 3;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -68,7 +68,7 @@ let current = 'radar';
 addEventListener('hashchange', route);
 
 // ---------- mapa ----------
-let map = null, mapReady = false;
+let map = null, mapReady = false, noMap = false;
 const ICON_PATHS = {
   jet: 'M32 3c2.2 0 3.4 2.6 3.4 6v13l23 13v5l-23-6v15l7 5v4l-10.4-3-10.4 3v-4l7-5V34l-23 6v-5l23-13V9c0-3.4 1.2-6 3.4-6z',
   pesado: 'M32 2c2.8 0 4.2 3 4.2 7v12l25 15v6l-25-7v14l8 6v4l-12.2-3.5L19.8 59.5v-4l8-6V35l-25 7v-6l25-15V9c0-4 1.4-7 4.2-7z',
@@ -94,7 +94,7 @@ function initMap() {
   if (!window.maplibregl) { $('#mapveil span').textContent = 'No se pudo cargar el mapa'; return; }
   let fellBack = false;
   const veil = (t) => { const v = $('#mapveil span'); if (v && !mapReady) v.textContent = t; };
-  try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { veil('Este navegador no puede dibujar el mapa (sin WebGL)'); $('#mapveil .spin')?.remove(); return; } } catch {}
+  try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { veil('Este navegador no puede dibujar el mapa (sin WebGL). La lista y la búsqueda siguen funcionando.'); $('#mapveil .spin')?.remove(); noMap = true; poll(); return; } } catch {}
   try {
   map = new maplibregl.Map({
     container: 'map', style: STYLE_URL, center: [prefs.view.lng, prefs.view.lat], zoom: prefs.view.z,
@@ -178,18 +178,19 @@ let lastFetch = 0, pollT = null, inflight = false, lastSrc = '', failCount = 0;
 const routeCache = store.get('routes', {}); // cs -> {v, t}
 let routeAsk = 0;
 function radiusNm() {
+  if (!mapReady) return 60;
   const b = map.getBounds(), c = map.getCenter();
   return Math.max(25, Math.min(250, Math.ceil(distNm(c.lat, c.lng, b.getNorth(), b.getEast()))));
 }
 function schedulePoll(ms) { clearTimeout(pollT); pollT = setTimeout(poll, ms); }
 async function poll() {
   clearTimeout(pollT);
-  if (!mapReady || document.hidden) return;
+  if (!(mapReady || noMap) || document.hidden) return;
   if (inflight) return schedulePoll(1000);
   const wait = 2500 - (Date.now() - lastFetch);
   if (wait > 0) return schedulePoll(wait);
   inflight = true; lastFetch = Date.now();
-  const c = map.getCenter();
+  const c = mapReady ? map.getCenter() : { lat: prefs.view.lat, lng: prefs.view.lng };
   try {
     const d = await api({ a: 'near', lat: c.lat.toFixed(3), lon: c.lng.toFixed(3), r: radiusNm() });
     ingest(d); failCount = 0; lastSrc = d.src; setStatus('');
@@ -261,7 +262,7 @@ function visible(p) {
   return true;
 }
 function render() {
-  if (!mapReady) return;
+  if (!mapReady && !noMap) return;
   const feats = [];
   let n = 0;
   for (const p of planes.values()) {
@@ -272,9 +273,9 @@ function render() {
     const lb = (p.cs || p.r || p.hex.toUpperCase()) + (rt ? `  ${rt.o.a || rt.o.i}→${rt.d.a || rt.d.i}` : '');
     feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: predicted(p) }, properties: { id: p.hex, rot: p.trk || 0, f, s: SIZE[f] || 1, alt: p.alt === 'g' ? -1 : (p.alt ?? 0), sel: p.hex === sel ? 1 : 0, em: emerg(p) ? 1 : 0, lb, sk: p.hex === sel ? 1e6 : (p.alt === 'g' ? 0 : (p.alt || 0)) } });
   }
-  map.getSource('ac')?.setData({ type: 'FeatureCollection', features: feats });
+  map?.getSource('ac')?.setData({ type: 'FeatureCollection', features: feats });
   $('#count').textContent = n ? `${fmt(n)} aviones` : (lastFetch ? '0 aviones' : '…');
-  if (sel) drawTrail();
+  if (sel && mapReady) drawTrail();
 }
 setInterval(() => { if (mapReady && !document.hidden && current === 'radar') render(); }, 1000);
 
@@ -285,13 +286,13 @@ function select(hex, fly) {
   const p = planes.get(hex); if (!p) return;
   sel = hex; $('#sheet').hidden = false; $('#results').hidden = true;
   renderSheet(); render();
-  if (fly) map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 9), duration: 700 });
+  if (fly && mapReady) map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 9), duration: 700 });
   if (!infoCache[hex]) {
     infoCache[hex] = { loading: true };
     api({ a: 'info', hex, cs: p.cs || '' }).then((d) => { infoCache[hex] = d; if (sel === hex) { renderSheet(); render(); } }).catch(() => { infoCache[hex] = { err: 1 }; });
   }
 }
-function closeSheet() { sel = null; sheetBig = false; $('#sheet').hidden = true; map.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); render(); }
+function closeSheet() { sel = null; sheetBig = false; $('#sheet').hidden = true; map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); render(); }
 function altHex(a) { const stops = [[0, [232, 89, 12]], [3000, [230, 119, 0]], [10000, [47, 158, 68]], [20000, [16, 152, 173]], [30000, [28, 99, 214]], [40000, [123, 47, 247]]]; if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return 'rgb(123,47,247)'; }
 function drawTrail() {
   const p = planes.get(sel); if (!p) return;
@@ -369,7 +370,7 @@ $('#sheet').addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) return closeSheet();
   if (e.target.closest('[data-more]') || e.target.closest('#grab')) { sheetBig = !sheetBig; renderSheet(); return; }
   if (!p) return;
-  if (e.target.closest('[data-center]')) map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 10) });
+  if (e.target.closest('[data-center]') && mapReady) map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 10) });
   if (e.target.closest('[data-follow]')) { toggleFollow(p); renderSheet(); }
   if (e.target.closest('[data-log]')) { addLog(p, 'manual'); toast('Guardado en tu bitácora', `${p.cs || p.r} · ${tipoNombre(p.t, p.desc)}`, 'var(--green)'); }
 });
@@ -394,18 +395,18 @@ $('#results').addEventListener('click', (e) => { const b = e.target.closest('[da
 let me = null, watchId = null;
 function startLoc(fly) {
   if (!navigator.geolocation) return toast('Tu navegador no da ubicación', '', 'var(--red)');
-  if (watchId != null) { if (fly && me) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) }); return; }
+  if (watchId != null) { if (fly && me && mapReady) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) }); return; }
   watchId = navigator.geolocation.watchPosition((pos) => {
     const first = !me;
     me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    map.getSource('me')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [me.lng, me.lat] } }] });
+    map?.getSource('me')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [me.lng, me.lat] } }] });
     $('#b-loc').classList.add('on');
-    if (first && fly) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) });
+    if (first && fly && mapReady) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) });
   }, (err) => { stopLoc(); toast('No tengo permiso de ubicación', 'Puedes poner tu punto manteniendo presionado el mapa.', 'var(--red)'); }, { enableHighAccuracy: false, maximumAge: 30000, timeout: 15000 });
 }
 function stopLoc() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; me = null; $('#b-loc').classList.remove('on'); map?.getSource('me')?.setData({ type: 'FeatureCollection', features: [] }); }
 $('#b-loc').addEventListener('click', () => {
-  if (watchId != null) { if (me) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) }); return; }
+  if (watchId != null) { if (me && mapReady) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) }); return; }
   if (prefs.useLoc) return startLoc(true);
   modal(`<div class="mh"><h3>Usar tu ubicación</h3><button class="link" data-x>Cerrar</button></div>
    <div class="group"><div class="item"><div class="t" style="white-space:normal"><b style="white-space:normal">Solo mientras Cabina está abierta</b><small style="white-space:normal">La uso para centrar el mapa y decirte qué avión va sobre ti. No se guarda ni se manda a ningún servidor, y se apaga al cerrar la app.</small></div></div></div>
@@ -419,7 +420,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- ¿qué va sobre mí? ----------
 $('#b-over').addEventListener('click', () => {
-  const ref = refPoint() || (() => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, k: 'el centro del mapa' }; })();
+  const ref = refPoint() || (() => { const c = mapReady ? map.getCenter() : { lat: prefs.view.lat, lng: prefs.view.lng }; return { lat: c.lat, lng: c.lng, k: 'el centro del mapa' }; })();
   const elev = (prefs.homeElev || 0) / 0.3048;
   const list = [...planes.values()].filter((p) => p.alt !== 'g').map((p) => {
     const dn = distNm(ref.lat, ref.lng, p.lat, p.lon), dk = dn * 1.852;
