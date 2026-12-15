@@ -146,8 +146,17 @@ function row(a) {
 function shortN(a) {
   const c = C.apt.ciudad(a), n = C.apt.nombre(a);
   const s = n.replace(/^Aeropuerto( Internacional)?( de( la)?)? ?/i, '').trim();
-  if (c) return c;
+  const c1 = c ? String(c).split(',')[0].trim() : '';
+  if (c1 && !dupCity(c1)) return c1;
+  const s2 = c1 && norm1(s).startsWith(norm1(c1)) ? s.slice(c1.length).trim() : s;
+  if (s2 && s2.length <= 30) return s2;
+  if (c1) return c1;
   return s || n;
+}
+let DUP = null;
+function dupCity(c) {
+  if (!DUP) { DUP = {}; for (const a of APT) { const k = norm1(String(C.apt.ciudad(a) || '').split(',')[0]); if (k) DUP[k] = (DUP[k] || 0) + 1; } }
+  return (DUP[norm1(String(c).split(',')[0])] || 0) > 1;
 }
 function norm1(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 function list() {
