@@ -402,7 +402,7 @@ async function weather() {
   <div class="tool"><textarea class="inp" id="wxraw" rows="3" style="font:14px var(--mono);resize:vertical" placeholder="Pega un METAR"></textarea>
   <div class="chips" style="padding:10px 0 0">${E.metarEjemplos.map((x, k) => `<button class="chip" data-act="wxex" data-k="${k}">Ejemplo ${k + 1}</button>`).join('')}</div>
   <button class="btn gray" style="margin-top:10px" data-act="wxdec">Decodificar</button><div id="wxdecout" style="margin-top:12px"></div></div>
-  <p class="foot">Datos de aviationweather.gov (NOAA). Sirven para estudiar, no para planear un vuelo real: para eso usa los medios oficiales de SENEAM.</p>`;
+  <p class="foot" style="margin-top:12px">Datos de aviationweather.gov (NOAA). Sirven para estudiar, no para planear un vuelo real: para eso usa los medios oficiales de SENEAM.</p>`;
   const icao = S.icao;
   try {
     const j = await window.Cabina.api({ a: 'wx', ids: icao });

@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 15.7;
+const VER = 15.8;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -526,17 +526,43 @@ function drawR2d() {
   const MAX = 60, rr = (nm) => R * Math.sqrt(Math.min(nm, MAX) / MAX); // escala raíz: cerca se ve con detalle
   ctx.clearRect(0, 0, W, W);
   ctx.strokeStyle = line; ctx.lineWidth = 1.5; ctx.fillStyle = ink2; ctx.font = '500 20px JBM, ui-monospace, monospace'; ctx.textAlign = 'left';
-  for (const nm of [5, 15, 30, 60]) { ctx.beginPath(); ctx.arc(cx, cy, rr(nm), 0, 7); ctx.stroke(); ctx.fillText(nm + ' NM', cx + 6, cy - rr(nm) + 22); }
+  // zonas ocupadas: las etiquetas de los aviones se acomodan para no encimarse con éstas ni entre sí
+  const ocup = [];
+  for (const nm of [5, 15, 30, 60]) { ctx.beginPath(); ctx.arc(cx, cy, rr(nm), 0, 7); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
   ctx.textAlign = 'center'; for (const [t, a] of [['N', 0], ['E', 90], ['S', 180], ['O', 270]]) ctx.fillText(t, cx + (R + 16) * Math.sin(rad(a)), cy - (R + 16) * Math.cos(rad(a)) + 7);
   // barrido sutil (6 %) que solo recorre una vez al llegar datos nuevos
   const sw = (performance.now() - r2dSweep) / 900;
   if (sw < 1 && !calmMQ.matches) { const a0 = -Math.PI / 2 + sw * 2 * Math.PI; const g = ctx.createConicGradient ? ctx.createConicGradient(a0 - 0.6, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(128,138,152,0)'); g.addColorStop(0.095, 'rgba(128,138,152,.08)'); g.addColorStop(0.1, 'rgba(128,138,152,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); } requestAnimationFrame(drawR2d); }
   r2dHit = [];
+  // primera pasada: dónde cae cada eco; sus íconos se reservan antes de acomodar cualquier etiqueta
+  const ecos = [];
   for (const p of planes.values()) {
     if (!visible(p)) continue;
     const d = distNm(c.lat, c.lng, p.lat, p.lon); if (d > MAX) continue;
     const b = rad(bearing(c.lat, c.lng, p.lat, p.lon)), x = cx + rr(d) * Math.sin(b), y = cy - rr(d) * Math.cos(b);
+    ecos.push({ p, x, y }); ocup.push([x - 11, y - 11, x + 11, y + 11]);
+  }
+  ocup.push([cx - 8, cy - 8, cx + 8, cy + 8]);
+  // la distancia de cada anillo se escribe donde no haya un eco: arriba a la derecha del eje norte, o se corre por el anillo
+  ctx.fillStyle = ink2; ctx.font = '500 20px JBM, ui-monospace, monospace'; ctx.textAlign = 'left';
+  const areaR = (r, o) => Math.max(0, Math.min(r[2], o[2]) - Math.max(r[0], o[0])) * Math.max(0, Math.min(r[3], o[3]) - Math.max(r[1], o[1]));
+  for (const nm of [5, 15, 30, 60]) {
+    const t = nm + ' NM', tw = ctx.measureText(t).width, r0 = rr(nm);
+    let best = null, bv = Infinity;
+    for (const a of [8, 25, -25, 45, -45, 135, 160, -160, -135]) {
+      const ar = rad(a), px = cx + (r0 - 14) * Math.sin(ar), py = cy - (r0 - 14) * Math.cos(ar);
+      const x0 = a === 8 ? cx + 6 : Math.sin(ar) >= 0 ? px - tw : px, y0 = a === 8 ? cy - r0 + 4 : py - 9;
+      const box = [x0 - 2, y0, x0 + tw + 2, y0 + 22];
+      const v = ecos.reduce((m, e) => m + areaR(box, [e.x - 34, e.y - 20, e.x + 34, e.y + 22]), 0);
+      if (v < bv) { bv = v; best = box; } if (!v) break;
+    }
+    ctx.fillText(t, best[0] + 2, best[1] + 18); ocup.push(best);
+  }
+  // el seleccionado primero, luego del centro hacia afuera (donde hay más amontonamiento hay más opciones)
+  ecos.sort((a, b) => (b.p.hex === sel) - (a.p.hex === sel) || Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+  const area = (r, o) => Math.max(0, Math.min(r[2], o[2]) - Math.max(r[0], o[0])) * Math.max(0, Math.min(r[3], o[3]) - Math.max(r[1], o[1]));
+  for (const { p, x, y } of ecos) {
     const old = Date.now() - p.ts > 15000, selp = p.hex === sel;
     ctx.globalAlpha = old ? 0.35 : 1;
     ctx.save(); ctx.translate(x, y); ctx.rotate(rad(p.trk || 0));
@@ -544,10 +570,28 @@ function drawR2d() {
     ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill();
     ctx.restore();
     if (impreciso(p)) { ctx.strokeStyle = ink2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-    ctx.fillStyle = ink; ctx.font = '500 17px JBM, ui-monospace, monospace'; ctx.textAlign = 'left';
-    ctx.fillText(p.cs || p.r || p.hex.toUpperCase(), x + 12, y - 4);
-    ctx.fillStyle = ink2; ctx.font = '400 15px JBM, ui-monospace, monospace';
-    ctx.fillText(p.alt === 'g' ? 'GND' : p.alt == null ? '' : p.alt >= TA ? 'FL' + String(Math.round(p.alt / 100)).padStart(3, '0') : String(Math.round(p.alt / 100) * 100), x + 12, y + 14);
+    const l1 = p.cs || p.r || p.hex.toUpperCase(), l2 = p.alt === 'g' ? 'GND' : p.alt == null ? '' : p.alt >= TA ? 'FL' + String(Math.round(p.alt / 100)).padStart(3, '0') : String(Math.round(p.alt / 100) * 100);
+    ctx.font = '500 17px JBM, ui-monospace, monospace'; const w1 = ctx.measureText(l1).width; ctx.font = '400 15px JBM, ui-monospace, monospace'; const w2 = ctx.measureText(l2).width;
+    // 8 lugares alrededor del eco; cerca del borde (> 0.88 R) se prefieren los que van hacia adentro.
+    // Si todos chocan, se prueba solo con el indicativo; si aun así choca, se omite la etiqueta (el eco se sigue pudiendo tocar).
+    const borde = Math.hypot(x - cx, y - cy) > 0.88 * R, adentroX = x > cx ? -1 : 1, adentroY = y > cy ? -1 : 1;
+    const fuera = (r) => [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]]].reduce((m, [a, q]) => m + Math.max(0, Math.hypot(a - cx, q - cy) - R + 2), 0) * 60;
+    let mejor = null;
+    for (const dos of [true, false]) {
+      const lw = dos ? Math.max(w1, w2) : w1, lh = dos ? 38 : 20;
+      const cand = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [1, 0], [-1, 0]].map(([dx, dy]) => {
+        const x0 = dx > 0 ? x + 13 : dx < 0 ? x - 13 - lw : x - lw / 2, y0 = dy < 0 ? (dx ? y - lh + 4 : y - 13 - lh) : dy > 0 ? (dx ? y + 4 : y + 13) : y - lh / 2;
+        return { dos, dx, dy, r: [x0, y0, x0 + lw, y0 + lh] };
+      });
+      if (borde) cand.sort((a, b) => (b.dx === adentroX) + (b.dy === adentroY) - (a.dx === adentroX) - (a.dy === adentroY));
+      let mc = Infinity; for (const k of cand) { const v = ocup.reduce((m, o) => m + area(k.r, o), 0) + fuera(k.r); if (v < mc) { mc = v; mejor = k; } if (!v) break; }
+      if (mc === 0) break; if (!dos && mc > 60) mejor = null;
+    }
+    if (mejor) {
+      const [lx, ly] = mejor.r; ocup.push(mejor.r);
+      ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = '500 17px JBM, ui-monospace, monospace'; ctx.fillText(l1, lx, ly + 16);
+      if (mejor.dos) { ctx.fillStyle = ink2; ctx.font = '400 15px JBM, ui-monospace, monospace'; ctx.fillText(l2, lx, ly + 34); }
+    }
     ctx.globalAlpha = 1;
     r2dHit.push({ x, y, hex: p.hex });
   }
@@ -795,7 +839,7 @@ wideQ.addEventListener('change', () => { if (!mapReady) return; if (wide()) { op
 function altHex(a) { const AS = noche() ? ALT_STOPS_N : ALT_STOPS; const stops = AS.map(([h, c]) => [h, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return AS[AS.length - 1][1]; }
 function drawTrail() {
   const p = planes.get(sel); if (!p) return;
-  const tr = traceCache[p.hex]?.pts || [];
+  const desde = tramoDesde(flightSeries(p)), tr = (traceCache[p.hex]?.pts || []).filter((x) => x[0] >= desde);
   const lastT = tr.length ? tr[tr.length - 1][0] : 0;
   const pts = N.simplifica([...tr.map((x) => [x[2], x[1], x[3] === 'g' ? 0 : x[3]]), ...p.trail.filter((x) => !x[3] || x[3] > lastT), [...(p._d || predicted(p)), p.alt === 'g' ? 0 : p.alt]], 0.08);
   const feats = [];
@@ -1000,6 +1044,13 @@ function flightSeries(p) {
   for (const x of p.trail) if (x[3] && x[3] > lastT) s.push({ t: x[3], a: x[2] || 0, g: x[4], gnd: !!x[5] });
   return s.filter((x) => x.t && x.a != null);
 }
+// inicio del tramo actual: corta en el último paso de tierra a aire o en un hueco de más de 30 min,
+// para que el perfil y la estela no mezclen el vuelo de ayer del mismo avión. Deja 5 min de rodaje antes.
+function tramoDesde(s) {
+  const { pts, previo } = N.tramoActual(s, { huecoMin: 30 });
+  if (!pts.length) return 0;
+  return previo && previo.tipo === 'tierra' ? Math.max(previo.t - 5 * 60000, s.find((x) => x.t >= previo.t - 5 * 60000)?.t || previo.t) : pts[0].t;
+}
 // despegue del tramo actual (nunca el de un vuelo anterior del mismo avión)
 function routeNm(rt) { return rt && rt.o.la != null && rt.d.la != null ? distNm(rt.o.la, rt.o.lo, rt.d.la, rt.d.lo) : null; }
 function takeoffTime(s, rt) {
@@ -1097,7 +1148,7 @@ function instruments(p) {
   txt('alt', p.alt >= TA ? 'Nivel de vuelo' : 'Altitud (QNH)', g ? 'Tierra' : p.alt == null ? '—' : p.alt >= TA ? 'FL' + String(Math.round(p.alt / 100)).padStart(3, '0') : fmt(p.alt), g || p.alt == null ? '' : p.alt >= TA ? fmt(p.alt) + ' ft std' : 'ft', '');
   txt('gs', 'Velocidad', fmt(p.gs), 'kt', fmt((p.gs || 0) * 1.852) + ' km/h');
   txt('trk', 'Rumbo', p.trk == null ? '—' : String(Math.round(p.trk)).padStart(3, '0') + '°', p.trk == null ? '' : 'al ' + card8(p.trk), '');
-  txt('vs', 'Vertical', vs == null ? '—' : vs === 0 ? 'Nivel' : (vs > 0 ? '+' : '−') + fmt(Math.abs(vs)), vs ? 'ft/min' : '', vs > 0 ? 'subiendo' : vs < 0 ? 'bajando' : '');
+  txt('vs', 'Vertical', vs == null ? '—' : vs === 0 ? 'Nivel' : (vs > 0 ? '+' : '−') + fmt(Math.abs(vs)), vs ? (vs > 0 ? '↑ ' : '↓ ') + 'ft/min' : '', '');
   INS.set('alt', g ? 0 : Math.max(0, Math.min(1, (p.alt || 0) / 45000)));
   INS.set('gs', Math.max(0, Math.min(1, (p.gs || 0) / 600)));
   if (p.trk != null) INS.set('trk', p.trk);
@@ -1221,7 +1272,7 @@ function renderSheet() {
   if (built && /^\d{4}/.test(built)) { const y = +built.slice(0, 4), yrs = new Date().getFullYear() - y; age = `${yrs < 1 ? 'Menos de un año' : yrs === 1 ? '1 año' : yrs + ' años'} (${y})`; }
   const kv = (k, v, cls) => v ? `<div><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>` : '';
   const tc = traceCache[p.hex] || {};
-  const prof = profileSvg(s);
+  const desde = tramoDesde(s), prof = profileSvg(s.filter((x) => x.t >= desde));
   $('#shTop').innerHTML = boardingPass(p, rt, tko, inf);
   const q = wikiQuery(p, inf); if (q && !wikiCache[q]) air(p);
   const ageP = (Date.now() - p.ts) / 1000, frP = N.frescura(ageP, 'adsb');

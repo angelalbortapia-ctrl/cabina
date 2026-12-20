@@ -16,6 +16,9 @@ function arc(cx, cy, r, a1, a2, color, w) {
   const [x1, y1] = pol(cx, cy, r, a1), [x2, y2] = pol(cx, cy, r, a2);
   return `<path d="M${f1(x1)} ${f1(y1)} A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${f1(x2)} ${f1(y2)}" fill="none" stroke="${color}" stroke-width="${w}"/>`;
 }
+// halo: contorno del color de la carátula para que el texto se lea aunque una aguja pase por debajo
+const HALO = ' stroke="#121418" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke"';
+function labelH(cx, cy, r, a, t, size = 13) { return label(cx, cy, r, a, t, size).replace('<text ', '<text' + HALO + ' '); }
 function label(cx, cy, r, a, t, size = 13) { const [x, y] = pol(cx, cy, r, a); return `<text x="${f1(x)}" y="${f1(y + size * 0.36)}" font-size="${size}" text-anchor="middle" fill="#fff" font-weight="600">${t}</text>`; }
 const bezel = (inner) => `<circle cx="100" cy="100" r="97" fill="#2b2f36"/><circle cx="100" cy="100" r="91" fill="#121418"/>${inner}<circle cx="100" cy="100" r="91" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="2"/>`;
 const needle = (id, len, w = 4, col = '#fff') => `<g id="${id}"><path d="M${100 - w / 2} 108 L${100 - w / 2} ${100 - len + 8} L100 ${100 - len} L${100 + w / 2} ${100 - len + 8} L${100 + w / 2} 108 Z" fill="${col}"/></g>`;
@@ -59,12 +62,14 @@ function svgATT() {
 }
 function svgALT() {
   let s = ticks(100, 100, 88, 80, 0, 352.8, 7.2, 1.6) + ticks(100, 100, 88, 74, 0, 324, 36, 3);
-  for (let i = 0; i < 10; i++) s += label(100, 100, 63, i * 36, i, 15);
-  s += `<rect x="128" y="92" width="34" height="16" rx="2" fill="#000" stroke="#555"/><text id="kw" x="145" y="104.5" font-size="10" text-anchor="middle" fill="#fff">29.92</text>
-  <text x="100" y="74" font-size="10" text-anchor="middle" fill="#cfd3da" letter-spacing="1">ALT</text><text x="100" y="138" font-size="9" text-anchor="middle" fill="#cfd3da">100 FT</text>`;
+  let top = '';
+  for (let i = 0; i < 10; i++) top += labelH(100, 100, 63, i * 36, i, 15);
+  s += `<rect x="128" y="92" width="34" height="16" rx="2" fill="#000" stroke="#555"/><text id="kw" x="145" y="104.5" font-size="10" text-anchor="middle" fill="#fff">29.92</text>`;
+  // las leyendas van arriba de las agujas con halo: las tres agujas barren toda la carátula
+  top += `<text x="100" y="74" font-size="10" text-anchor="middle" fill="#cfd3da" letter-spacing="1"${HALO}>ALT</text><text x="100" y="140" font-size="9" text-anchor="middle" fill="#cfd3da"${HALO}>100 FT</text>`;
   const n10k = '<g id="n3"><path d="M98.5 100 L98.5 30 L95 22 L100 14 L105 22 L101.5 30 L101.5 100 Z" fill="#fff" opacity=".55"/></g>';
   const n1k = '<g id="n2"><path d="M95 104 L96 52 L100 44 L104 52 L105 104 Z" fill="#fff"/></g>';
-  return bezel(s + n10k + n1k + needle('n1', 82, 3.6) + hub);
+  return bezel(s + n10k + n1k + needle('n1', 82, 3.6) + hub + top);
 }
 function svgTC() {
   let s = '';
@@ -92,9 +97,12 @@ const vsiA = (v) => 270 + Math.max(-2000, Math.min(2000, v)) / 2000 * 170;
 function svgVSI() {
   let s = '';
   for (let v = -2000; v <= 2000; v += 100) { const big = v % 500 === 0; const a = vsiA(v); const [x1, y1] = pol(100, 100, 88, a), [x2, y2] = pol(100, 100, big ? 74 : 81, a); s += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#fff" stroke-width="${big ? 3 : 1.5}"/>`; }
-  for (const v of [0, 5, 10, 15, 20]) { s += label(100, 100, 62, vsiA(v * 100), v, 14); if (v) s += label(100, 100, 62, vsiA(-v * 100), v, 14); }
-  s += `<text x="122" y="76" font-size="10" fill="#cfd3da">SUBE</text><text x="122" y="132" font-size="10" fill="#cfd3da">BAJA</text><text x="128" y="104" font-size="8.5" fill="#cfd3da">×100 ft/min</text>`;
-  return bezel(s + needle('n', 80) + hub);
+  let top = '';
+  for (const v of [0, 5, 10, 15, 20]) { top += labelH(100, 100, 62, vsiA(v * 100), v, 14); if (v) top += labelH(100, 100, 62, vsiA(-v * 100), v, 14); }
+  top += `<text x="122" y="70" font-size="10" fill="#cfd3da"${HALO}>SUBE</text><text x="122" y="138" font-size="10" fill="#cfd3da"${HALO}>BAJA</text>`;
+  // la unidad va en la cuña que la aguja nunca barre: entre +2,000 y -2,000 ft/min, a la derecha
+  s += `<text x="180" y="98.5" font-size="7" text-anchor="middle" fill="#cfd3da">×100</text><text x="180" y="106.5" font-size="6" text-anchor="middle" fill="#cfd3da">FT/MIN</text>`;
+  return bezel(s + needle('n', 80) + hub + top);
 }
 
 const NAMES = [['asi', 'Velocímetro'], ['att', 'Horizonte artificial'], ['alt', 'Altímetro'], ['tc', 'Coordinador de viraje'], ['hi', 'Indicador de rumbo'], ['vsi', 'Variómetro']];
