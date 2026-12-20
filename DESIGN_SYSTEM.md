@@ -66,3 +66,14 @@ Apagado por defecto. Se enciende con la luna del buscador o en Ajustes. Cambia t
 - Cargas con esqueletos (`.sk`, `.skl`, `.skb`).
 - Zona del pulgar: pestañas abajo; en pantalla ancha, barra lateral.
 - Revisión visual a 360 y 390 px de ancho, de día y de noche, con auditoría de contraste (4.5:1 texto, 3:1 grande) en `tests` del arnés.
+
+## Hoja del avión en el teléfono (v16)
+
+- El avión elegido (`sel`) es un dato y la hoja es una vista. Esconder la hoja nunca suelta el avión: ruta, estela, línea de rumbo y datos siguen en vivo.
+- Estados: `chip` (píldora arriba, ~95 % de mapa), `peek` (tira de 88 px, ~88 %), `mid` (45 %), `full` (88 %). Pantalla limpia (`zen`) deja solo el mapa y el botón Salir.
+- Con avión elegido se ocultan buscador, fila de estado, leyenda y barra inferior; quedan Capas y Pantalla limpia.
+- La hoja solo se mueve con `transform: translate3d`; el alto nunca se anima. Arrastre con Pointer Events escuchados en el documento; el contenido toma el gesto solo si está hasta arriba.
+- El mapa usa `padding` igual a lo que tapa la hoja; el avión elegido cae en el centro del área libre.
+- Tocar el cielo vacío: full/mid → tira → chip → pantalla limpia → chip. Jalón rápido hacia abajo: directo a chip.
+- Capas y la hoja nunca se enciman: abrir Capas baja la hoja a la tira; subir la hoja cierra Capas.
+- Nombres de clase nuevos con prefijo propio (`.tira`, `.chipav`, `.st-*`) porque `.strip` y `.chip` ya existían.

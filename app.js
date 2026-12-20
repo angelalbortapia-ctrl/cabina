@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 15.8;
+const VER = 16.0;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -122,6 +122,7 @@ function route() {
   if (v === 'ajustes') renderAj();
   if (v === 'escuela') { if (window.Escuela) window.Escuela.show(h); else cargaEscuela(h); } else window.Tablero?.stop();
   current = v;
+  window.Cabina.hoja?.();
 }
 let current = 'radar';
 addEventListener('hashchange', route);
@@ -181,10 +182,12 @@ function initMap() {
     if (f.length) { select(f[0].properties.id); }
     else {
       const a = map.queryRenderedFeatures([[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]], { layers: ['apt-dot', 'apt-lbl'] });
-      if (a.length) openApt(a[0].properties.i); else if (sel || selApt) closeSheet();
+      if (a.length) openApt(a[0].properties.i); else cieloVacio();
     }
     if (activeOverlay === 'layers' || activeOverlay === 'results') setOverlay(null);
   });
+  // un dedo que arrastra el mapa suelta el seguimiento de la cámara
+  map.on('dragstart', (e) => { if (e.originalEvent && camSeg) { camSeg = null; $('#recentrar').hidden = !sel; renderStrip(); } });
   let lp = null;
   map.on('touchstart', (e) => { if (e.originalEvent.touches.length !== 1) return; const ll = e.lngLat; lp = setTimeout(() => setHome(ll.lat, ll.lng), 650); });
   for (const ev of ['touchend', 'touchmove', 'movestart']) map.on(ev, () => clearTimeout(lp));
@@ -230,7 +233,7 @@ function ownColors() {
   for (const [id, pr, v] of [['home-fill', 'fill-color', P.home], ['home-line', 'line-color', P.home], ['home-pt', 'circle-color', P.halo], ['home-pt', 'circle-stroke-color', P.ink],
     ['me-halo', 'circle-color', P.ink], ['me', 'circle-color', P.ink], ['me', 'circle-stroke-color', P.halo], ['ac-sel', 'circle-color', P.ink], ['ac-ring', 'circle-stroke-color', P.ink],
     ['ac', 'icon-halo-color', P.halo], ['ac-lbl', 'text-color', P.ink2], ['ac-lbl', 'text-halo-color', H], ['ac-lbl-sel', 'text-color', P.ink], ['ac-lbl-sel', 'text-halo-color', H],
-    ['apt-dot', 'circle-color', P.halo], ['apt-dot', 'circle-stroke-color', P.ink], ['apt-lbl', 'text-color', P.ink], ['apt-lbl', 'text-halo-color', H], ['rwy', 'line-color', noche() ? '#8F9AA7' : '#3d4a63'],
+    ['apt-dot', 'circle-color', P.halo], ['apt-dot', 'circle-stroke-color', P.ink], ['apt-lbl', 'text-color', P.ink], ['apt-lbl', 'text-halo-color', H], ['rwy', 'line-color', noche() ? '#8F9AA7' : '#3d4a63'], ['lead', 'line-color', P.ink],
     ['iss', 'circle-stroke-color', P.halo], ['iss-lbl', 'text-halo-color', H], ['air-fir', 'line-color', P.ink2], ['cono-fill', 'fill-color', noche() ? '#e8b04a' : '#d08a12'], ['cono-eje', 'line-color', noche() ? '#e8b04a' : '#d08a12']]) if (map.getLayer(id)) setP(id, pr, v);
   setP('ac', 'icon-color', acColor());
 }
@@ -290,7 +293,7 @@ function setupLayers() {
   baseLayers();
   const empty = { type: 'FeatureCollection', features: [] };
   const add = (id, src) => { if (!map.getSource(id)) map.addSource(id, src); };
-  add('ac', { type: 'geojson', data: empty }); add('trail', { type: 'geojson', data: empty }); add('rt', { type: 'geojson', data: empty }); add('home', { type: 'geojson', data: empty }); add('me', { type: 'geojson', data: empty });
+  add('ac', { type: 'geojson', data: empty }); add('trail', { type: 'geojson', data: empty }); add('rt', { type: 'geojson', data: empty }); add('lead', { type: 'geojson', data: empty }); add('home', { type: 'geojson', data: empty }); add('me', { type: 'geojson', data: empty });
   add('apt', { type: 'geojson', data: aptGeo() }); add('iss', { type: 'geojson', data: empty });
   tint(); add('rwy', { type: 'geojson', data: rwyGeo() });
   if (!map.getLayer('rwy')) {
@@ -308,6 +311,7 @@ function setupLayers() {
     map.addLayer({ id: 'home-line', type: 'line', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': '#1B2330', 'line-opacity': 0.45, 'line-width': 1.2, 'line-dasharray': [3, 2] } });
     map.addLayer({ id: 'home-pt', type: 'circle', source: 'home', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#1B2330', 'circle-stroke-width': 3 } });
     map.addLayer({ id: 'rt', type: 'line', source: 'rt', paint: { 'line-color': '#8e8e93', 'line-width': 1.4, 'line-opacity': 0.7, 'line-dasharray': [2, 2] } });
+    map.addLayer({ id: 'lead', type: 'line', source: 'lead', paint: { 'line-color': noche() ? '#E6EDF3' : '#1B2330', 'line-width': 1.6, 'line-opacity': 0.55 } });
     map.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2, 10, 3.2], 'line-opacity': ['get', 'o'] } });
     map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#1B2330', 'circle-opacity': 0.15 } });
     map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#1B2330', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
@@ -457,7 +461,7 @@ function ingest(d) {
   checkAlerts();
   askRoutes();
   render();
-  if (sel || selApt) renderSheet(); else skyTick();
+  if (sel || selApt) { renderSheet(); renderStrip(); renderChip(); } else skyTick();
 }
 function isMil(p) { return /^(FAM|ANX|RCH|CNV|PAT|SPAR|SAM|NAVY|ARMY)/.test(p.cs) || /^(C130|C30J|K35R|C17|H60|UH60|MI17|C295|CN35)$/.test(p.t || ''); }
 function emerg(p) { return ['7500', '7600', '7700'].includes(p.sq) || !!p.em; }
@@ -598,10 +602,12 @@ function drawR2d() {
   ctx.fillStyle = blue; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 7); ctx.fill();
 }
 document.addEventListener('click', (e) => {
+  // radar 2D: el fondo vacío se comporta como el cielo vacío del mapa (mismos estados de la hoja)
+  if (!e.target.closest('#r2d') && e.target.closest('.mapveil.nomap') && !e.target.closest('button,a,[data-h],input,select,label')) { window.Cabina.cieloVacio?.(); return; }
   const cv = e.target.closest('#r2d'); if (!cv) return;
   const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
   let best = null, bd = 30 * 30; for (const h of r2dHit) { const d = (h.x - x) ** 2 + (h.y - y) ** 2; if (d < bd) { bd = d; best = h; } }
-  if (best) select(best.hex, true);
+  if (best) select(best.hex, true); else window.Cabina.cieloVacio?.();
 });
 function renderNoMap() {
   if (!$('#r2d')?.dataset.on) { const cv = $('#r2d'); if (cv) cv.dataset.on = 1; }
@@ -713,6 +719,7 @@ function frame(ts) {
   lastFrame = ts;
   render(true);
   destellos(ts);
+  if (sel) { hud(); camara(); }
 }
 requestAnimationFrame(frame);
 
@@ -734,11 +741,15 @@ function select(hex, fly) {
   if (hex && hex !== sel) SND('tick');
   if (window.Cabina.frozen) return window.Cielo?.pick?.(hex);
   const p = planes.get(hex); if (!p) return;
-  if (sel !== hex) { photoKey = ''; sheetBig = false; }
+  const nuevo = sel !== hex;
+  if (nuevo) { photoKey = ''; sheetBig = false; camSeg = null; $('#recentrar').hidden = true; }
   setOverlay('flight'); selSeen = Date.now();
-  sel = hex; selApt = null; openSheet(); $('#sheet').classList.toggle('big', sheetBig); $('#results').hidden = true;
+  sel = hex; selApt = null; selLast = { cs: csOf(p) }; openSheet(); $('#results').hidden = true;
+  if (wide()) $('#sheet').classList.toggle('big', sheetBig);
+  else if (nuevo && !zen) hs = prefs.hsPref || 'peek';
   renderSheet(); render();
-  if (mapReady) focusOn(p.lon, p.lat, fly ? Math.max(map.getZoom(), 9) : null);
+  if (!wide()) { aplicaHoja(); hud(true); if (mapReady && fly) focusOn(p.lon, p.lat, Math.max(map.getZoom(), 9)); }
+  else if (mapReady) focusOn(p.lon, p.lat, fly ? Math.max(map.getZoom(), 9) : null);
   air(p);
   if (!infoCache[hex] || infoCache[hex].err) {
     infoCache[hex] = { loading: true };
@@ -759,7 +770,11 @@ function setOverlay(name) {
   if (name !== 'layers') $('#pop-layers').hidden = true;
   if (name !== 'results') { $('#results').hidden = true; listAll = false; }
   if (name !== 'overhead' && name !== 'modal' && !$('#modal').hidden) $('#modal').hidden = true;
-  if (name && name !== 'flight' && !wide() && !$('#sheet').hidden && (sel || selApt || skyOpen)) closeSheet(true);
+  if (name && name !== 'flight' && !wide() && !$('#sheet').hidden && (sel || selApt || skyOpen)) {
+    // con avión elegido no se pierde: capas y búsqueda bajan la hoja a la tira; otra ventana la deja en chip
+    if (sel) { if (name === 'layers' || name === 'results') { if (hs === 'mid' || hs === 'full') ponHoja('peek'); } else ponHoja('chip'); }
+    else closeSheet(true);
+  }
   if (name === 'flight' && wide() && prefs.sideOff) { prefs.sideOff = false; savePrefs(); applySide(true); }
   activeOverlay = name;
 }
@@ -772,38 +787,220 @@ Object.assign(window.Cabina, {
 function closeSheet(keep) {
   if (!keep && activeOverlay === 'flight') activeOverlay = null;
   sel = null; selApt = null; photoKey = ''; sheetBig = false; skyOpen = false; $('#sheet').classList.remove('big');
-  map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] });
-  if (wide()) renderSheet(); else { $('#sheet').hidden = true; $('#peek').hidden = false; renderPeek(); if (mapReady) map.easeTo({ padding: viewPad(true), duration: 450 }); }
+  map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('lead')?.setData({ type: 'FeatureCollection', features: [] });
+  camSeg = null; selLast = null; $('#recentrar').hidden = true;
+  if (wide()) renderSheet(); else { $('#sheet').hidden = true; $('#sheet').style.transform = ''; $('#peek').hidden = false; renderPeek(); hs = 'peek'; aplicaHoja(); hud(true); }
   render();
 }
 // ---------- disposición: barra lateral en pantalla ancha, hoja abajo en el teléfono ----------
 const wideQ = matchMedia('(min-width: 900px)');
 const wide = () => wideQ.matches;
 let skyOpen = false;
-function openSheet() { const sh = $('#sheet'); if (sh.hidden) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); } $('#peek').hidden = true; }
-// hoja inferior: se arrastra con el dedo; arriba la agranda, abajo la achica o la cierra; cuenta la velocidad del gesto
+function openSheet() {
+  const sh = $('#sheet');
+  if (sh.hidden) {
+    sh.hidden = false;
+    if (wide()) { sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); }
+    else { sh.classList.add('drag'); sh.style.transform = `translate3d(0,${sh.offsetHeight + 24}px,0)`; void sh.offsetWidth; sh.classList.remove('drag'); }
+  }
+  $('#peek').hidden = true;
+  if (!wide() && !sel) { hs = 'mid'; requestAnimationFrame(() => aplicaHoja()); }
+}
+// ---------- hoja del avión en el teléfono: 4 estados y pantalla limpia ----------
+// El avión elegido (sel) es un dato; la hoja es solo una vista. Esconderla (chip) o entrar a pantalla limpia
+// deja el avión elegido, su ruta, su estela y sus datos en vivo.
+// chip: píldora arriba · peek: tira de 88 px · mid: 45 % · full: 88 %. Todo se mueve con transform (sin animar alto).
+let hs = 'peek', zen = false, camSeg = null, camT = 0, carrusel = null;
+const ESTADOS = ['chip', 'peek', 'mid', 'full'];
+const sabPx = (() => { let v = null; return () => { if (v == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'; document.body.append(d); v = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.remove(); } return v; }; })();
+const conAvion = () => !!sel && !wide() && current === 'radar';
+function hsAlto(s = hs) { const H = innerHeight; return s === 'chip' || s === 'cerrar' ? 0 : s === 'peek' ? 88 + sabPx() : s === 'mid' ? Math.round(H * 0.45) : Math.round(H * 0.88); }
+function tabsAlto() { const t = document.querySelector('.tabs'); return t && getComputedStyle(t).display !== 'none' ? t.offsetHeight : 0; }
+function aplicaHoja(anim = true) {
+  const b = document.body, sh = $('#sheet'), ca = conAvion();
+  b.classList.toggle('con-avion', ca);
+  for (const s of ESTADOS) b.classList.toggle('hs-' + s, ca && hs === s);
+  b.classList.toggle('zen', zen && !wide() && current === 'radar');
+  $('#zenx').hidden = !(zen && !wide());
+  $('#chip').hidden = !(ca && hs === 'chip' && !zen);
+  if (wide()) { sh.style.transform = ''; $('#strip').hidden = true; document.documentElement.style.setProperty('--hoja', '0px'); return; }
+  if (!sh.hidden) {
+    if (!anim) sh.classList.add('drag');
+    const fuera = zen || (ca && hs === 'chip');
+    sh.style.transform = `translate3d(0,${fuera ? sh.offsetHeight + 24 : Math.max(0, sh.offsetHeight - hsAlto())}px,0)`;
+    sh.toggleAttribute('inert', fuera);
+    if (!anim) { void sh.offsetWidth; sh.classList.remove('drag'); }
+  }
+  document.documentElement.style.setProperty('--hoja', (sh.hidden || zen || (ca && hs === 'chip') ? 0 : hsAlto()) + tabsAlto() + 'px');
+  renderStrip(); renderChip();
+  ajustaCamara(anim);
+}
+// el avión aterriza en el centro óptico de lo que queda libre: padding del mapa = lo que tapan la barra y la hoja
+function ajustaCamara(anim = true) {
+  if (!mapReady || wide()) return;
+  const pad = viewPad(), p = sel && planes.get(sel);
+  if (p && camSeg !== sel) {
+    const [lo, la] = p._d || [p.lon, p.lat], pt = map.project([lo, la]), W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
+    const dentro = pt.x > pad.left + 30 && pt.x < W - pad.right - 30 && pt.y > pad.top + 30 && pt.y < H - pad.bottom - 30;
+    if (!dentro) { map.easeTo({ center: [lo, la], padding: pad, duration: anim && !calm.matches ? 280 : 0 }); return; }
+  }
+  map.easeTo({ padding: pad, duration: anim && !calm.matches ? 280 : 0 });
+}
+function ponHoja(s, anim = true) {
+  if (s === 'cerrar' || (s === 'chip' && !sel)) return closeSheet();
+  if (zen) zen = false;
+  hs = s;
+  if (sel && (s === 'peek' || s === 'mid') && prefs.hsPref !== s) { prefs.hsPref = s; savePrefs(); }
+  if ((s === 'mid' || s === 'full') && activeOverlay === 'layers') { $('#pop-layers').hidden = true; activeOverlay = 'flight'; }
+  aplicaHoja(anim);
+}
+function ponZen(on) {
+  zen = !!on; if (zen) { $('#pop-layers').hidden = true; $('#results').hidden = true; }
+  aplicaHoja(); hud(true);
+}
+window.Cabina.zen = (on) => ponZen(on);
+window.Cabina.hoja = () => { try { aplicaHoja(false); hud(true); } catch {} };
+// tocar el cielo vacío: mid/full → tira, tira → chip, chip → pantalla limpia, pantalla limpia → vuelve
+function cieloVacio() {
+  if (wide()) { if (sel || selApt) closeSheet(); return; }
+  if (sel) { if (zen) ponZen(false); else if (hs === 'mid' || hs === 'full') ponHoja('peek'); else if (hs === 'peek') ponHoja('chip'); else ponZen(true); return; }
+  if (zen) return ponZen(false);
+  if (selApt || skyOpen) closeSheet();
+}
+window.Cabina.cieloVacio = () => cieloVacio();
+window.Cabina.sel = () => sel;
+// tira de la hoja: indicativo, ruta, altitud, velocidad, avance y botones rápidos
+function renderStrip() {
+  const st = $('#strip'); if (!st) return;
+  if (!conAvion()) { if (!st.hidden) st.hidden = true; return; }
+  st.hidden = false;
+  const p = planes.get(sel);
+  if (!p) { const k = 'x:' + sel; if (st.dataset.k !== k) { st.dataset.k = k; st.innerHTML = `<div class="st-a"><div class="st-id"><b class="b6">${esc((selLast?.cs) || sel.toUpperCase())}</b><span>Señal perdida</span></div><div class="st-bt"><button data-sig aria-label="Siguiente tráfico activo" title="Siguiente tráfico">Siguiente</button><button data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div></div><div class="st-b"><span>Ya no llegan datos de este avión: aterrizó o salió de cobertura.</span></div>`; } return; }
+  const rt = routeOf(p), viejo = (Date.now() - p.ts) / 1000;
+  let pct = null; if (rt && rt.o.la != null && rt.d.la != null) { const a = distNm(rt.o.la, rt.o.lo, p.lat, p.lon), b = distNm(p.lat, p.lon, rt.d.la, rt.d.lo); pct = Math.round(Math.max(0, Math.min(100, a / (a + b) * 100))); }
+  const vs = p.vs == null || Math.abs(p.vs) < 150 ? '' : p.vs > 0 ? ' ↑' : ' ↓';
+  const datos = `${p.alt === 'g' ? 'En tierra' : p.alt == null ? '—' : fmt(p.alt) + ' ft' + vs} · ${p.gs == null ? '—' : fmt(p.gs) + ' kt'}${viejo > 20 ? ` · sin datos ${N.edadTxt(viejo).replace('hace ', 'hace ')}` : ''}`;
+  const k = [p.hex, rt?.codes || '', camSeg === sel ? 1 : 0, isFollowed(p) ? 1 : 0].join('|');
+  if (st.dataset.k !== k) {
+    st.dataset.k = k;
+    st.innerHTML = `<div class="st-a"><div class="st-id"><b class="b6">${esc(csOf(p))}</b><span>${rt ? esc((rt.o.a || rt.o.i) + ' → ' + (rt.d.a || rt.d.i)) : esc(tipoNombre(p.t, p.desc) || 'Ruta desconocida')}</span></div>
+     <div class="st-bt">${noMap ? '' : `<button data-camseg class="${camSeg === sel ? 'on' : ''}" aria-pressed="${camSeg === sel}" aria-label="Seguir con la cámara" title="Seguir con la cámara"><svg><use href="#i-target"/></svg></button>`}<button data-log aria-label="Lo vi" title="Lo vi"><svg><use href="#i-book"/></svg></button><button data-panel aria-label="Tablero" title="Tablero"><svg><use href="#i-gauge"/></svg></button><button data-close aria-label="Cerrar" title="Cerrar"><svg><use href="#i-x"/></svg></button></div></div>
+     <div class="st-b"><span class="mono" id="stDat"></span>${pct != null ? `<i class="st-bar" aria-hidden="true"><i id="stBar"></i></i><span class="mono" id="stPct"></span>` : ''}</div>`;
+  }
+  const d = $('#stDat'); if (d && d.textContent !== datos) d.textContent = datos;
+  if (pct != null) { const bb = $('#stBar'), pp = $('#stPct'); if (bb) bb.style.transform = `scaleX(${pct / 100})`; if (pp && pp.textContent !== pct + ' %') pp.textContent = pct + ' %'; }
+}
+let selLast = null;
+function renderChip() {
+  const c = $('#chip'); if (!c || c.hidden) return;
+  const p = planes.get(sel);
+  const t = p ? `${csOf(p)} · ${p.alt === 'g' ? 'En tierra' : p.alt == null ? '—' : fmt(p.alt) + ' ft'}${p.vs == null || Math.abs(p.vs) < 150 ? '' : p.vs > 0 ? ' ↑' : ' ↓'}` : `${selLast?.cs || (sel || '').toUpperCase()} · Señal perdida`;
+  if (c.dataset.t !== t) { c.dataset.t = t; c.innerHTML = `<button class="ch-m" data-chipup aria-label="Mostrar la ficha"><b class="mono">${esc(t)}</b><svg><use href="#i-chev"/></svg></button><button class="ch-x" data-chipx aria-label="Soltar el avión"><svg><use href="#i-x"/></svg></button>`; }
+}
+$('#chip').addEventListener('click', (e) => { if (e.target.closest('[data-chipx]')) return closeSheet(); if (e.target.closest('[data-chipup]')) ponHoja(prefs.hsPref || 'peek'); });
+$('#zenx').addEventListener('click', () => ponZen(false));
+$('#b-zen').addEventListener('click', () => ponZen(true));
+$('#recentrar').addEventListener('click', () => { if (sel) { camSeg = sel; camT = 0; $('#recentrar').hidden = true; renderStrip(); } });
+// carrusel: deslizar la tira salta al avión más cercano siguiente o anterior (orden fijo durante 20 s para que ir y volver sea predecible)
+function saltaAvion(dir) {
+  const c = mapReady ? map.getCenter() : null, ref = c ? { la: c.lat, lo: c.lng } : (planes.get(sel) ? { la: planes.get(sel).lat, lo: planes.get(sel).lon } : null); if (!ref) return;
+  if (!carrusel || Date.now() - carrusel.t > 20000) carrusel = { t: Date.now(), ls: [...planes.values()].filter((q) => visible(q) && q.alt !== 'g').sort((a, b) => distNm(ref.la, ref.lo, a.lat, a.lon) - distNm(ref.la, ref.lo, b.lat, b.lon)).slice(0, 40).map((q) => q.hex) };
+  const ls = carrusel.ls.filter((h) => planes.has(h)); if (!ls.length) return;
+  let i = ls.indexOf(sel); i = i < 0 ? 0 : (i + dir + ls.length) % ls.length; carrusel.t = Date.now();
+  select(ls[i], false);
+}
+// mini-HUD junto al avión (pantalla limpia o chip) y línea de rumbo de 2 minutos
+let leadT = 0;
+function hud(force) {
+  const el = $('#hud'), p = sel && planes.get(sel);
+  if (p && mapReady && (force || performance.now() - leadT > 500)) {
+    leadT = performance.now(); const [lo, la] = p._d || [p.lon, p.lat];
+    const f = p.alt !== 'g' && p.gs > 40 && p.trk != null ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[lo, la], N.destino(la, lo, p.trk, p.gs / 30)] } }] : [];
+    map.getSource('lead')?.setData({ type: 'FeatureCollection', features: f });
+  } else if (!p && mapReady && force) map.getSource('lead')?.setData({ type: 'FeatureCollection', features: [] });
+  const on = !!p && mapReady && !wide() && current === 'radar' && (zen || hs === 'chip');
+  if (!on) { if (!el.hidden) el.hidden = true; return; }
+  const pt = map.project(p._d || [p.lon, p.lat]);
+  const t = `${p.alt === 'g' ? 'GND' : p.alt == null ? '—' : p.alt >= TA ? 'FL' + String(Math.round(p.alt / 100)).padStart(3, '0') : fmt(p.alt)} · ${p.gs == null ? '—' : fmt(p.gs) + ' kt'}${p.vs == null || Math.abs(p.vs) < 150 ? '' : ' · ' + (p.vs > 0 ? '+' : '−') + fmt(Math.abs(p.vs))}`;
+  if (el.textContent !== t) el.textContent = t;
+  el.hidden = false; el.style.transform = `translate3d(${Math.round(pt.x + 20)}px,${Math.round(pt.y - 30)}px,0)`;
+}
+// Seguir con la cámara: el avión queda un poco atrás del centro para ver más cielo por delante de su rumbo.
+// Se suelta en cuanto el dedo mueve el mapa y aparece "Recentrar".
+function camara() {
+  if (!camSeg || camSeg !== sel || !mapReady) return;
+  const p = planes.get(sel); if (!p) return;
+  const now = performance.now(); if (now - camT < 1000) return; camT = now;
+  const pad = viewPad(), W = map.getContainer().clientWidth - pad.left - pad.right, H = map.getContainer().clientHeight - pad.top - pad.bottom;
+  const [lo, la] = p._d || [p.lon, p.lat];
+  const dt = 1.05, nmS = (p.gs || 0) / 3600, fut = p.alt !== 'g' && p.trk != null ? N.destino(la, lo, p.trk, nmS * dt) : [lo, la];
+  const mpp = 40075016.686 * Math.cos(rad(la)) / (512 * Math.pow(2, map.getZoom())), leadNm = p.trk != null && p.alt !== 'g' ? 0.2 * Math.min(W, H) * mpp / 1852 : 0;
+  const c = leadNm ? N.destino(fut[1], fut[0], p.trk, leadNm) : fut;
+  map.easeTo({ center: c, padding: pad, duration: calm.matches ? 0 : 1050, easing: (t) => t });
+}
 (() => {
-  const sh = $('#sheet'), gb = $('#grab'); let y0 = null, dy = 0, pts = [];
-  const vel = () => pts.length < 2 ? 0 : (pts[pts.length - 1].y - pts[0].y) / Math.max(1, pts[pts.length - 1].t - pts[0].t);
-  gb.addEventListener('pointerdown', (e) => { if (wide()) return; y0 = e.clientY; dy = 0; pts = [{ y: e.clientY, t: e.timeStamp }]; sh.classList.add('drag'); try { gb.setPointerCapture(e.pointerId); } catch {} });
-  gb.addEventListener('pointermove', (e) => {
-    if (y0 == null) return; dy = e.clientY - y0; pts.push({ y: e.clientY, t: e.timeStamp });
-    while (pts.length > 2 && e.timeStamp - pts[0].t > 100) pts.shift();
-    sh.style.transform = `translateY(${(dy > 0 ? dy : dy * 0.25).toFixed(1)}px)`;
-  });
-  const end = () => {
-    if (y0 == null) return; y0 = null; const v = vel(); sh.classList.remove('drag');
-    const from = sh.style.transform || 'none'; sh.style.transform = '';
-    let close = false;
-    if ((v < -0.45 || dy < -40) && !sheetBig) { sheetBig = true; sh.classList.add('big'); }
-    else if (v > 0.45 || dy > 70) { if (sheetBig) { sheetBig = false; sh.classList.remove('big'); } else close = true; }
-    if (close) {
-      if (calmMQ.matches) closeSheet();
-      else { const a = sh.animate([{ transform: from }, { transform: 'translateY(100%)' }], { duration: 180, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }); a.finished.then(() => { closeSheet(); a.cancel(); }, () => closeSheet()); }
-    } else if (!calmMQ.matches && from !== 'none') sh.animate([{ transform: from }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    gb._drag = Math.abs(dy) > 8; setTimeout(() => { gb._drag = false; }, 60);
+  const sh = $('#sheet'), body = $('#sheetbody');
+  let d = null, raf = 0, yp = 0;
+  const setY = () => { raf = 0; sh.style.transform = `translate3d(0,${yp.toFixed(1)}px,0)`; };
+  const mover = (y) => { yp = y; if (!raf) raf = requestAnimationFrame(setY); };
+  const inicio = (y, t) => { d = { y0: y, base: zen || hs === 'chip' ? sh.offsetHeight : sh.offsetHeight - hsAlto(), pts: [{ y, t }], dy: 0 }; sh.classList.add('drag'); };
+  const paso = (y, t) => {
+    d.dy = y - d.y0; d.pts.push({ y, t }); while (d.pts.length > 2 && t - d.pts[0].t > 100) d.pts.shift();
+    let Y = d.base + d.dy; if (Y < 0) Y *= 0.25; mover(Math.min(Y, sh.offsetHeight + 24));
   };
-  gb.addEventListener('pointerup', end); gb.addEventListener('pointercancel', end);
+  const fin = () => {
+    if (!d) return; const v = d.pts.length < 2 ? 0 : (d.pts[d.pts.length - 1].y - d.pts[0].y) / Math.max(1, d.pts[d.pts.length - 1].t - d.pts[0].t);
+    const vis = sh.offsetHeight - (d.base + d.dy), est = sel ? ESTADOS : ['cerrar', 'peek', 'mid', 'full'], cur = Math.max(0, est.indexOf(hs));
+    let s; window.Cabina._v = v;
+    if (Math.abs(d.dy) < 6) s = hs;
+    else if (v > 1.1 || (v > 0.5 && d.dy > innerHeight * 0.3)) s = est[0];   // jalón rápido hacia abajo: directo a chip (o cerrar)
+    else if (v > 0.35) s = est[Math.max(0, cur - 1)];
+    else if (v < -0.35) s = est[Math.min(3, cur + 1)];
+    else s = est.reduce((a, b) => Math.abs(hsAlto(b) - vis) < Math.abs(hsAlto(a) - vis) ? b : a);
+    d = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    sh.classList.remove('drag'); ponHoja(s);
+  };
+  // asa y tira: Pointer Events con captura para que el arrastre no se pierda si el dedo sale del asa
+  for (const el of [$('#grab'), $('#strip')]) {
+    // el movimiento se escucha en el documento: aunque el dedo salga del asa al bajar rápido, el arrastre no se pierde.
+    // El asa captura el puntero; la tira no (tiene botones y su clic debe llegarles).
+    let pd = null;
+    const mv = (e) => {
+      if (!pd || e.pointerId !== pd.id) return;
+      const dx = e.clientX - pd.x, dy = e.clientY - pd.y;
+      if (!pd.eje) { if (Math.hypot(dx, dy) < 8) return; pd.eje = el.id === 'strip' && Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y'; if (pd.eje === 'y') inicio(pd.y, pd.t); el._drag = true; }
+      if (pd.eje === 'y') paso(e.clientY, e.timeStamp);
+      else { const k = Math.max(-60, Math.min(60, dx)); el.style.transform = `translate3d(${k}px,0,0)`; }
+    };
+    const up = (e) => {
+      if (!pd || e.pointerId !== pd.id) return; const eje = pd.eje, dx = e.clientX - pd.x; pd = null;
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (eje === 'y') fin();
+      else if (eje === 'x') { el.style.transform = ''; if (Math.abs(dx) > 50) saltaAvion(dx < 0 ? 1 : -1); }
+      setTimeout(() => { el._drag = false; }, 60);
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (wide() || (e.pointerType === 'mouse' && e.button)) return;
+      pd = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId, eje: null };
+      if (el.id === 'grab') try { el.setPointerCapture(e.pointerId); } catch {}
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+  }
+  // contenido: en full se desplaza normal; si está arriba del todo y jalas hacia abajo, la hoja toma el gesto.
+  // En peek o mid, deslizar hacia arriba sube la hoja antes de desplazar el contenido.
+  let tb = null;
+  body.addEventListener('touchstart', (e) => { if (wide() || sh.hidden || e.touches.length !== 1) return; tb = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false }; }, { passive: true });
+  body.addEventListener('touchmove', (e) => {
+    if (!tb) return; const y = e.touches[0].clientY, dy = y - tb.y, dx = e.touches[0].clientX - tb.x;
+    if (!tb.on) {
+      if (Math.abs(dy) < 6 || Math.abs(dx) > Math.abs(dy)) return;
+      if ((dy < 0 && hs !== 'full') || (dy > 0 && body.scrollTop <= 0)) { tb.on = true; inicio(tb.y, e.timeStamp); } else { tb = null; return; }
+    }
+    e.preventDefault(); paso(y, e.timeStamp);
+  }, { passive: false });
+  const tEnd = () => { if (tb?.on) fin(); tb = null; };
+  body.addEventListener('touchend', tEnd); body.addEventListener('touchcancel', tEnd);
+  addEventListener('resize', () => { if (!sh.hidden) aplicaHoja(false); });
 })();
 function sideOff() { return wide() && !!prefs.sideOff; }
 function applySide(anim) {
@@ -819,9 +1016,10 @@ function viewPad(closed) {
   if (wide()) return sideOff() ? { left: 76, top: 76, right: 70, bottom: 20 } : { left: 12 + 392 + 20, top: 20, right: 70, bottom: 20 };
   const sh = $('#sheet');
   const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat-px')) || 0;
+  if (zen && current === 'radar') return { left: 0, right: 0, top: 16 + sat, bottom: 16 + sabPx() };
   if (closed || sh.hidden) return { left: 0, right: 0, top: 60 + sat, bottom: 70 };
-  const top = sh.getBoundingClientRect().top;
-  return { left: 0, right: 0, top: 60 + sat, bottom: Math.max(80, innerHeight - top + 10) };
+  if (sel && hs === 'chip') return { left: 0, right: 0, top: 64 + sat, bottom: 16 + sabPx() };
+  return { left: 0, right: 0, top: (sel ? 16 : 60) + sat, bottom: hsAlto() + tabsAlto() + 10 };
 }
 // mueve el mapa para que el punto quede en la parte que se ve (fuera de la barra o de la hoja)
 function focusOn(lng, lat, zoom) {
@@ -835,7 +1033,7 @@ function focusOn(lng, lat, zoom) {
   });
 }
 applySide(false);
-wideQ.addEventListener('change', () => { if (!mapReady) return; if (wide()) { openSheet(); renderSheet(); } else if (!sel && !selApt && !skyOpen) { $('#sheet').hidden = true; $('#peek').hidden = false; renderPeek(); } map.easeTo({ padding: viewPad(), duration: 0 }); });
+wideQ.addEventListener('change', () => { aplicaHoja(false); if (!mapReady) return; if (wide()) { openSheet(); renderSheet(); } else if (!sel && !selApt && !skyOpen) { $('#sheet').hidden = true; $('#peek').hidden = false; renderPeek(); } map.easeTo({ padding: viewPad(), duration: 0 }); });
 function altHex(a) { const AS = noche() ? ALT_STOPS_N : ALT_STOPS; const stops = AS.map(([h, c]) => [h, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return AS[AS.length - 1][1]; }
 function drawTrail() {
   const p = planes.get(sel); if (!p) return;
@@ -1249,7 +1447,13 @@ function renderSheet() {
   const p = planes.get(sel);
   if (p) selSeen = Date.now();
   if (!p && body.dataset.mode === 'f:' + sel && Date.now() - selSeen < 30000) return;
-  if (!p && body.dataset.mode === 'f:' + sel) { const k = sel; closeSheet(); toast('Ese avión salió del radar', 'Ya no llegan datos de ' + k.toUpperCase() + '. Puede estar fuera de cobertura.', 'var(--navy)'); return; }
+  if (!p && body.dataset.mode === 'x:' + sel) return;
+  if (!p && body.dataset.mode === 'f:' + sel) {
+    // sin estado muerto: se dice qué pasó y hay salida al siguiente tráfico o a cerrar
+    body.dataset.mode = 'x:' + sel;
+    body.innerHTML = `<div class="sb"><div class="card lost"><b>Señal perdida</b><p>Ya no llegan datos de ${esc(selLast?.cs || sel.toUpperCase())}. Puede haber aterrizado o salido de la cobertura de los receptores.</p><div class="acts a2"><button data-sig><svg><use href="#i-plane"/></svg>Siguiente tráfico</button><button data-close><svg><use href="#i-x"/></svg>Cerrar</button></div></div></div>`;
+    renderStrip(); renderChip(); return;
+  }
   if (!p) { body.dataset.mode = ''; body.innerHTML = `<div class="sb"><div class="sh"><div class="sht"><h2 class="cs">Fuera de alcance</h2><p class="al">Ya no hay datos de este avión.</p></div><button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div></div>`; return; }
   if (body.dataset.mode !== 'f:' + p.hex) { body.dataset.mode = 'f:' + p.hex; body.innerHTML = '<div class="sb fade"><div id="shHead"></div><div id="shTop"></div><div id="shLive"></div><div id="shPhoto"></div><div id="shBody"></div></div>'; photoKey = ''; }
   const inf = infoCache[p.hex] || {};
@@ -1438,8 +1642,12 @@ function skyTick() {
 $('#sheet').addEventListener('click', (e) => {
   const p = planes.get(sel);
   if (e.target.closest('[data-close]')) return closeSheet();
-  if (e.target.closest('#grab') && $('#grab')._drag) return;
+  if ((e.target.closest('#grab') && $('#grab')._drag) || (e.target.closest('#strip') && $('#strip')._drag)) return;
+  if (!wide() && e.target.closest('#grab')) { ponHoja(hs === 'full' ? 'peek' : hs === 'mid' ? 'full' : 'mid'); return; }
+  if (!wide() && e.target.closest('[data-more]')) { ponHoja('full'); return; }
   if (e.target.closest('#grab') || e.target.closest('[data-more]')) { sheetBig = !sheetBig; $('#sheet').classList.toggle('big', sheetBig); return; }
+  if (e.target.closest('[data-camseg]') && sel) { camSeg = camSeg === sel ? null : sel; camT = 0; $('#recentrar').hidden = true; renderStrip(); if (camSeg && hs !== 'peek' && hs !== 'chip') ponHoja('peek'); return; }
+  if (e.target.closest('[data-sig]')) { const antes = sel; saltaAvion(1); if (sel === antes) closeSheet(); return; }
   const ab = e.target.closest('[data-apt]'); if (ab) { openApt(ab.dataset.apt, true); return; }
   if (e.target.closest('[data-aptwx]')) { const es = window.Escuela?._state; if (es) { es.icao = e.target.closest('[data-aptwx]').dataset.aptwx; store.set('esc', es); } location.hash = '#esc-wx'; return; }
   const ah = e.target.closest('[data-goh]'); if (ah) { select(ah.dataset.goh, true); return; }
