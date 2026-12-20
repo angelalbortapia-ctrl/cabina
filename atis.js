@@ -25,28 +25,23 @@ const ago = (t) => { const min = Math.round((Date.now() / 1000 - t) / 60); retur
 async function load(force) {
   if (state.loading) return;
   if (!force && Date.now() - state.t < 5 * 60e3 && Object.keys(state.data).length) return;
-  state.loading = true;
+  state.loading = true; state.err = false;
   const order = [...state.fav, ...APT.filter((a) => a.t === 3).map((a) => a.i), ...APT.filter((a) => a.t === 2).map((a) => a.i)];
   const ids = [...new Set(order)].filter((i) => /^[A-Z]{4}$/.test(i));
-  const chunks = []; for (let i = 0; i < ids.length; i += 12) chunks.push(ids.slice(i, i + 12));
-  let pending = chunks.length;
-  const run = async (ch) => {
-    try {
-      const j = await C.api({ a: 'wx', ids: ch.join(',') });
-      for (const m of Array.isArray(j.metar) ? j.metar : []) {
-        const id = m.icaoId; if (!id) continue;
-        const prev = state.data[id];
-        if (!prev || (m.obsTime || 0) > (prev.obsTime || 0)) state.data[id] = m;
-      }
-      for (const t of Array.isArray(j.taf) ? j.taf : []) if (t.icaoId && state.data[t.icaoId]) state.data[t.icaoId].taf = t.rawTAF;
-      for (const id of ch) state.done.add(id);
-    } catch { for (const id of ch) if (state.data[id]) state.done.add(id); }
-    pending--; if (cur && cur.startsWith('atis')) paint();
-  };
-  // dos a la vez para no saturar
-  const q = chunks.slice();
-  await Promise.all([0, 1].map(async () => { while (q.length) await run(q.shift()); }));
-  state.loading = false; state.t = Date.now(); saveCache(); if (cur && cur.startsWith('atis')) paint();
+  if (cur && cur.startsWith('atis')) paint();
+  // una sola petición con todos los aeropuertos (aviationweather acepta la lista completa)
+  try {
+    const j = await C.api({ a: 'wx', ids: ids.join(',') }, null, 12000);
+    for (const m of Array.isArray(j.metar) ? j.metar : []) {
+      const id = m.icaoId; if (!id) continue;
+      const prev = state.data[id];
+      if (!prev || (m.obsTime || 0) >= (prev.obsTime || 0)) state.data[id] = Object.assign({}, prev && prev.obsTime === m.obsTime ? { taf: prev.taf } : {}, m);
+    }
+    for (const t of Array.isArray(j.taf) ? j.taf : []) if (t.icaoId && state.data[t.icaoId]) state.data[t.icaoId].taf = t.rawTAF;
+    state.t = Date.now(); state.at = j.at || Date.now();
+  } catch { state.err = true; }
+  for (const id of ids) state.done.add(id);
+  state.loading = false; saveCache(); if (cur && cur.startsWith('atis')) paint();
 }
 
 function bestRunway(a, m) {
@@ -118,40 +113,24 @@ function build(a, met, l) {
   return { parts: P, letter: FON[L][0] === 'X' ? 'X' : FON[L][0], fon, m, br };
 }
 
-// ---------- voz ----------
-let speaking = null;
-function voiceFor(l) {
-  const vs = speechSynthesis.getVoices();
-  const pref = l === 'es' ? ['es-MX', 'es-US', 'es-419', 'es-ES', 'es'] : ['en-US', 'en-GB', 'en'];
-  for (const p of pref) { const v = vs.find((x) => x.lang && x.lang.replace('_', '-').startsWith(p)); if (v) return v; }
-  return null;
-}
-function speak(a, l, btn) {
-  if (!('speechSynthesis' in window)) { C.modal && C.modal('<p>Este navegador no puede leer en voz alta.</p>'); return; }
-  if (speaking) { speechSynthesis.cancel(); const was = speaking; speaking = null; paintSpeak(); if (was === a.i + l) return; }
-  const met = state.data[a.i]; if (!met) return;
-  const b = build(a, met, l);
-  const u = new SpeechSynthesisUtterance(b.parts.map((p) => p.say).join('. ') + '.');
-  u.lang = l === 'es' ? 'es-MX' : 'en-US'; const v = voiceFor(l); if (v) u.voice = v; u.rate = l === 'es' ? 0.98 : 0.95;
-  u.onend = u.onerror = () => { speaking = null; paintSpeak(); };
-  speaking = a.i + l; paintSpeak(); speechSynthesis.speak(u);
-}
-function paintSpeak() { for (const b of document.querySelectorAll('[data-say]')) { const on = speaking === b.dataset.say; b.classList.toggle('on', on); b.querySelector('span').textContent = on ? 'Detener' : b.dataset.lbl; } }
-
 // ---------- vistas ----------
 let cur = '';
 const catTxt = { VFR: 'Visual', MVFR: 'Visual marginal', IFR: 'Instrumentos', LIFR: 'Instrumentos bajo' };
 function windShort(m) { if (m.wspd === 0) return 'Calma'; if (m.wdir === 'VRB') return `VRB ${m.wspd} kt`; return m.wspd != null ? `${String(m.wdir).padStart(3, '0')}° ${m.wspd}${m.wgst ? 'G' + m.wgst : ''} kt` : '—'; }
+const N = window.Nucleo;
+const ageS = (met) => met && met.obsTime ? Date.now() / 1000 - met.obsTime : null;
+function badge(met) {
+  const a = ageS(met), f = N.frescura(a, 'metar');
+  return `<span class="fresh ${f}" title="Edad del METAR">${f === 'sin' ? 'sin dato' : N.edadTxt(a).replace('hace ', '')}</span>`;
+}
 function row(a) {
   const met = state.data[a.i];
   const fav = state.fav.includes(a.i);
   const dk = distTo(a);
   const dTxt = dk != null ? ` · ${fmt(Math.round(dk))} km` : '';
-  if (!met) { const wait = !state.done.has(a.i); return `<button class="item atr${wait ? ' wait' : ''}" data-open="${a.i}"><span class="ltr off">${wait ? '<i class="sk"></i>' : '–'}</span><span class="t"><b>${esc(shortN(a))}</b><small>${esc(a.i)}${a.a ? ' · ' + esc(a.a) : ''}${dTxt} · ${wait ? 'cargando…' : 'sin METAR reciente'}</small></span>${wait ? '<span class="r"><i class="skb"></i></span>' : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`; }
-  const old = met.obsTime && Date.now() / 1000 - met.obsTime > 90 * 60;
-  const upd = !state.done.has(a.i) && state.loading;
+  if (!met) { const wait = !state.done.has(a.i); return `<button class="item atr" data-open="${a.i}"><span class="ltr off">–</span><span class="t"><b>${esc(shortN(a))}${fav ? '<i class="fv"></i>' : ''}</b><small><span class="mono">${esc(a.i)}</span>${a.a ? ' · ' + esc(a.a) : ''}${dTxt} · ${wait ? 'pidiendo el reporte' : 'sin reporte reciente'}</small></span><svg class="ch"><use href="#i-chev"/></svg></button>`; }
   const b = build(a, met, 'es');
-  return `<button class="item atr" data-open="${a.i}"><span class="ltr ${b.m.cat}">${b.letter}</span><span class="t"><b>${esc(shortN(a))}${fav ? '<i class="fv"></i>' : ''}</b><small><span class="b6">${esc(a.i)}</span> · ${esc(windShort(b.m))}${b.br && b.br.rw ? ' · pista ' + esc(b.br.rw) : ''}${b.m.temp != null ? ' · ' + b.m.temp + '°' : ''}${dTxt}${old ? ' · ' + ago(met.obsTime) : ''}${upd ? ' · actualizando' : ''}</small></span><span class="r"><span class="cat ${b.m.cat}">${b.m.cat}</span></span><svg class="ch"><use href="#i-chev"/></svg></button>`;
+  return `<button class="item atr" data-open="${a.i}"><span class="ltr ${b.m.cat}">${b.letter}</span><span class="t"><b>${esc(shortN(a))}${fav ? '<i class="fv"></i>' : ''}</b><small><span class="mono">${esc(a.i)}</span> · <span class="mono">${esc(windShort(b.m))}</span>${b.br && b.br.rw ? ' · pista <span class="mono">' + esc(b.br.rw) + '</span>' : ''}${b.m.temp != null ? ' · ' + b.m.temp + '°' : ''}${dTxt}</small></span><span class="r">${badge(met)}<span class="cat ${b.m.cat}">${b.m.cat}</span></span><svg class="ch"><use href="#i-chev"/></svg></button>`;
 }
 function shortN(a) {
   const c = C.apt.ciudad(a), n = C.apt.nombre(a);
@@ -177,16 +156,31 @@ function list() {
   const ref = C.refPoint && C.refPoint();
   const byDist = !!ref;
   const favs = state.fav.map((i) => APT.find((a) => a.i === i) || C.apt.by(i)).filter(Boolean).filter(match);
-  const rest = APT.filter((a) => !state.fav.includes(a.i)).filter(match)
+  const all = APT.filter((a) => !state.fav.includes(a.i)).filter(match)
     .sort(byDist ? (x, y) => (distTo(x) ?? 1e9) - (distTo(y) ?? 1e9) : (x, y) => shortN(x).localeCompare(shortN(y), 'es') || x.i.localeCompare(y.i));
+  // en la vista general solo van los que tienen reporte; los demás quedan en un grupo plegado
+  const rest = all.filter((a) => state.data[a.i]);
+  const none = all.filter((a) => !state.data[a.i] && state.done.has(a.i));
+  const pend = all.filter((a) => !state.data[a.i] && !state.done.has(a.i)).length;
   const n = Object.keys(state.data).length;
   return `<div class="pagehead"><h1>ATIS</h1><button class="link" data-reload>${state.loading ? 'Cargando…' : 'Actualizar'}</button></div>
-  <p class="lead">El clima de cada aeropuerto leído como ATIS. ${n ? `${n} aeropuertos con reporte ahora.` : ''}</p>
+  <p class="lead">${n ? `${n} aeropuertos con reporte.` : ''} ${state.loading ? `Actualizando${pend ? ' ' + pend + ' más' : ''}…` : state.err ? 'No llegó la actualización: se muestra lo último guardado.' : state.at ? 'Leído a las ' + C.hora(state.at) + '.' : ''}</p>
   <label class="search inset"><svg><use href="#i-search"/></svg><input id="atq" type="search" placeholder="Aeropuerto, ciudad o código" value="${esc(state.q)}" autocomplete="off"></label>
   ${favs.length ? `<div class="gt">Favoritos</div><div class="group">${favs.map(row).join('')}</div>` : ''}
   <div class="gt">${q ? 'Resultados' : 'Todos'}<span class="ord">${byDist ? `<svg><use href="#i-loc"/></svg>Más cerca de ${esc(ref.k)} primero` : 'De la A a la Z'}</span></div>
-  <div class="group">${rest.map(row).join('') || '<div class="item"><span class="t"><small>Nada coincide.</small></span></div>'}</div>
+  <div class="group">${rest.map(row).join('') || `<div class="item"><span class="t"><small>${state.loading && !n ? 'Pidiendo los reportes…' : 'Nada coincide.'}</small></span></div>`}</div>
+  ${none.length ? `<details class="nore"><summary>Sin reporte ahora (${none.length})</summary><div class="group">${none.map(row).join('')}</div></details>` : ''}
   <p class="foot">México no publica su ATIS en texto. Cabina lo arma con el METAR de aviationweather.gov: la letra cambia cada hora y la pista se elige por el viento. No es el ATIS oficial; para volar, escucha la frecuencia del aeropuerto.</p>`;
+}
+// pistas que el radar ve en uso ahora: aviones alineados y bajando en final
+function activas(a, br) {
+  const ps = C.planes ? [...C.planes.values()] : [];
+  const act = N.pistasActivas(ps, a);
+  if (!act.length) return '';
+  const fl = N.flujo(act[0].rw), vw = br && br.rw ? N.flujo(br.rw) : null;
+  const choque = vw && vw !== fl;
+  return `<h3 class="sec">En uso según el radar</h3><div class="card"><div class="rwchips">${act.map((x) => `<span class="rwchip"><b class="mono">${esc(x.rw)}</b><small>${x.n} en final</small></span>`).join('')}</div>
+   <p class="muted">${choque ? `Los aviones aterrizan por la ${esc(fl)} aunque el viento del METAR favorece la ${esc(vw)}: con viento flojo la torre mantiene la pista por tránsito o ruido.` : 'Coincide con la pista que favorece el viento.'}</p></div>`;
 }
 function detail(a) {
   const met = state.data[a.i];
@@ -201,14 +195,14 @@ function detail(a) {
     const b = l === 'es' ? es : en;
     body = `<div class="atis-card">
       <div class="atis-top"><div class="ltrbig ${es.m.cat}"><small>${l === 'es' ? 'Información' : 'Information'}</small><b>${es.letter}</b><em>${l === 'es' ? es.fon : en.fon}</em></div>
-       <div class="atis-meta"><span class="cat ${es.m.cat}">${es.m.cat}</span><b>${catTxt[es.m.cat]}</b><small>${met.obsTime ? 'METAR de las ' + new Date(met.obsTime * 1000).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' }) : ''}</small>${fr.length ? `<small>ATIS ${esc(fr[0][2])} MHz</small>` : ''}</div></div>
+       <div class="atis-meta"><span class="cat ${es.m.cat}">${es.m.cat}</span><b>${catTxt[es.m.cat]}</b><small>${met.obsTime ? 'METAR de las ' + C.horaH(met.obsTime * 1000) : ''}</small>${badge(met)}${fr.length ? `<small>ATIS ${esc(fr[0][2])} MHz</small>` : ''}</div></div>
       <div class="seg" role="tablist"><button data-lang="es" class="${l === 'es' ? 'on' : ''}">Español</button><button data-lang="en" class="${l === 'en' ? 'on' : ''}">English</button></div>
       <ol class="atis-txt">${b.parts.map((p) => `<li>${esc(p.txt)}</li>`).join('')}</ol>
-      <div class="acts a2"><button data-say="${a.i}es" data-lbl="Escuchar en español"><svg><use href="#i-play"/></svg><span>Escuchar en español</span></button><button data-say="${a.i}en" data-lbl="Listen in English"><svg><use href="#i-play"/></svg><span>Listen in English</span></button></div>
       <div class="gen">Generado a partir del METAR. No es el ATIS oficial.</div>
     </div>
     <h3 class="sec">METAR</h3><div class="card"><code class="raw">${esc(met.rawOb)}</code></div>
     ${met.taf ? `<h3 class="sec">Pronóstico (TAF)</h3><div class="card"><code class="raw">${esc(met.taf)}</code></div>` : ''}
+    ${activas(a, es.br)}
     ${es.br && es.br.rw ? `<h3 class="sec">Por qué esa pista</h3><div class="card"><p class="muted">Es la que tiene más viento de frente: ${Math.round(es.br.head)} kt de frente y ${Math.round(es.br.cross)} kt cruzado. La torre puede usar otra por ruido, obras o tránsito.</p></div>` : ''}`;
   }
   return `<div class="pagehead back"><button class="link" data-back><svg><use href="#i-back"/></svg>ATIS</button><button class="link" data-fav="${a.i}">${fav ? 'Quitar de favoritos' : 'Agregar a favoritos'}</button></div>
@@ -226,7 +220,7 @@ function paint() {
   if (code) {
     const a = APT.find((x) => x.i === code) || C.apt.by(code);
     if (!a) { location.hash = '#atis'; return; }
-    box.innerHTML = detail(a); paintSpeak();
+    box.innerHTML = detail(a);
   } else {
     const ae = document.activeElement, focus = ae && ae.id === 'atq', pos = focus ? ae.selectionStart : 0;
     box.innerHTML = list();
@@ -241,14 +235,12 @@ function show(h) {
 document.addEventListener('click', (e) => {
   if (!cur.startsWith('atis') || !e.target.closest('#atis')) return;
   const o = e.target.closest('[data-open]'); if (o) { location.hash = '#atis-' + o.dataset.open; return; }
-  if (e.target.closest('[data-back]')) { if (speaking) { speechSynthesis.cancel(); speaking = null; } location.hash = '#atis'; return; }
+  if (e.target.closest('[data-back]')) { location.hash = '#atis'; return; }
   if (e.target.closest('[data-reload]')) { load(true); paint(); return; }
   const f = e.target.closest('[data-fav]'); if (f) { const i = f.dataset.fav; state.fav = state.fav.includes(i) ? state.fav.filter((x) => x !== i) : [i, ...state.fav]; saveFav(); paint(); return; }
   const lg = e.target.closest('[data-lang]'); if (lg) { state.lang = lg.dataset.lang; C.store.set('atislang', state.lang); paint(); return; }
-  const s = e.target.closest('[data-say]'); if (s) { const id = s.dataset.say.slice(0, 4), a = APT.find((x) => x.i === id) || C.apt.by(id); if (a) speak(a, s.dataset.say.slice(4), s); return; }
   const m = e.target.closest('[data-map]'); if (m) { location.hash = '#radar'; setTimeout(() => C.openApt && C.openApt(m.dataset.map, true), 120); }
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'atq') { state.q = e.target.value; paint(); } });
-if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
 window.Atis = { show, build, data: state.data, letterOf };
 })();

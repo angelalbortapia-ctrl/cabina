@@ -336,7 +336,7 @@ function obsDate(m) {
   if (x > Date.now() + DAY) x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, dd, hh, mm);
   return x;
 }
-const localT = (ms) => new Date(ms).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Mexico_City' });
+const localT = (ms) => window.Nucleo.hora(ms) + ' (' + window.Nucleo.zulu(ms) + ')';
 function densAlt(elev, inhg, T) {
   if (elev == null || inhg == null || T == null) return null;
   const pa = elev + (29.92 - inhg) * 1000, isa = 15 - 2 * pa / 1000, da = pa + 120 * (T - isa);
@@ -355,7 +355,7 @@ function decodeHTML(m, elev, name, when) {
       <div><b style="font-size:18px">${esc(m.icao || '')}</b>${name ? `<small style="display:block;color:var(--ink2)">${esc(name)}</small>` : ''}</div>
       <span class="cat ${m.cat}">${m.cat}</span></div>
     <code>${esc(m.raw)}</code>
-    <p style="margin:0 0 10px;font-size:14px;color:var(--ink2)">${esc(CATTXT[m.cat])}${obs ? ` · observado a las ${localT(obs)} (hora del centro)` : ''}</p>
+    <p style="margin:0 0 10px;font-size:14px;color:var(--ink2)">${esc(CATTXT[m.cat])}${obs ? ` · observado a las ${localT(obs)}` : ''}</p>
     <div class="dec">
       <div><small>Viento</small><b>${esc(windTxt(m))}</b>${m.wvar ? `<small>varía de ${m.wvar[0]}° a ${m.wvar[1]}°</small>` : ''}</div>
       <div><small>Visibilidad</small><b>${esc(visTxt(m))}</b></div>
@@ -390,7 +390,7 @@ async function weather() {
   <a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a>
   <div class="pagehead"><h1>METAR en vivo</h1></div>
   <form class="row2" id="wxf" style="grid-template-columns:minmax(0,1fr) auto;margin-bottom:10px"><input class="inp" style="background:#fff" id="wxi" value="${esc(S.icao)}" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Código OACI, p. ej. MMMX"><button class="btn" style="width:auto;padding:0 18px">Ver</button></form>
-  <div class="chips" style="padding:0 0 14px;flex-wrap:nowrap;overflow-x:auto">${ap.map(([c, n]) => `<button class="chip${c === S.icao ? ' on' : ''}" data-act="wxap" data-c="${c}" title="${esc(n)}">${c}</button>`).join('')}</div>
+  <div class="chips wxchips" style="padding:0 0 14px;flex-wrap:nowrap;overflow-x:auto">${ap.map(([c, n]) => `<button class="chip${c === S.icao ? ' on' : ''}" data-act="wxap" data-c="${c}" title="${esc(n)}">${c}</button>`).join('')}</div>
   <div id="wxout"><div class="metar"><p style="margin:0;color:var(--ink2)">Cargando ${esc(S.icao)}${name ? ' · ' + esc(name) : ''}…</p></div></div>
   <div class="gt">Decodificar cualquier METAR</div>
   <div class="tool"><textarea class="inp" id="wxraw" rows="3" style="font:14px ui-monospace,Menlo,monospace;resize:vertical" placeholder="Pega un METAR"></textarea>

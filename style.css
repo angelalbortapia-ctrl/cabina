@@ -838,3 +838,65 @@ body.replaying .peek{display:none!important}
 }
 @media (min-width:900px) and (max-width:1400px){ body.replaying .rainbar{bottom:180px} }
 @media (prefers-reduced-motion:reduce){.fl.flip{animation:none}}
+
+/* ---------- v14: telemetría en mono tabular, edad del dato, ficha y spotter ---------- */
+@font-face{font-family:"JBM";src:url(fonts/JBM-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"JBM";src:url(fonts/JBM-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"JBM";src:url(fonts/JBM-Bold.woff2) format("woff2");font-weight:600 700;font-display:swap}
+:root{--mono:"JBM",ui-monospace,"SF Mono",Menlo,monospace;--fr-ok:#1d7a3a;--fr-viejo:#9a5b00;--fr-caduco:#c4262b}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums slashed-zero;letter-spacing:0}
+small.z{display:block;font-family:var(--mono);font-size:11px;font-weight:400;color:var(--ink2);letter-spacing:0}
+.fresh{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 var(--mono);letter-spacing:0;padding:4px 7px;border-radius:6px;white-space:nowrap;background:var(--fill2);color:var(--ink2)}
+.fresh::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.fresh.ok{color:var(--fr-ok)}.fresh.viejo{color:var(--fr-viejo);background:#fdf1dc}.fresh.caduco{color:var(--fr-caduco);background:#fde6e6}.fresh.sin{color:var(--ink3)}
+/* barra superior: buscador limpio y, debajo, el conteo y la edad del dato */
+.topmeta{position:relative;display:flex;align-items:center;gap:6px;margin-top:6px;padding-left:2px}
+.topmeta .count{height:26px;padding:0 10px;border-radius:13px;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font:500 12px/26px var(--mono);color:var(--ink);box-shadow:0 0 0 .5px var(--line)}
+.topmeta .fresh{height:26px;padding:0 9px;border-radius:13px;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px var(--line)}
+.beat{position:absolute;left:2px;right:2px;bottom:-4px;height:2px;border-radius:1px;background:var(--blue);transform-origin:left center;transform:scaleX(0);opacity:0;pointer-events:none}
+/* ficha: viento contra velocidad */
+.wstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin:10px 0 4px}
+.wstrip>div{background:var(--card);padding:9px 10px;min-width:0}
+.wstrip small{display:block;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wstrip b{display:block;font-size:15px;font-weight:600;white-space:nowrap}
+.liveage{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+details.acc{margin:14px 0 0;border-radius:12px;background:var(--card)}
+details.acc>summary{list-style:none;cursor:pointer;padding:13px 14px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"+";font:500 18px/1 var(--mono);color:var(--ink2)}
+details.acc[open]>summary::after{content:"−"}
+details.acc .wiki{padding:0 14px 14px}
+details.acc .wiki img{width:100%;border-radius:8px;margin-bottom:8px}
+details.nore{margin:12px 0}
+details.nore>summary{cursor:pointer;color:var(--ink2);font-size:14px;padding:8px 4px}
+.rwchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.rwchip{display:inline-flex;align-items:baseline;gap:6px;border:1.5px solid var(--ink);border-radius:6px;padding:4px 9px}
+.rwchip b{font-size:16px}.rwchip small{font-size:12px;color:var(--ink2)}
+/* spotter */
+.spot .sky{width:44px;height:44px;flex:none;margin-right:10px}
+.spot .sky svg{width:44px;height:44px}
+.sk-r{fill:none;stroke:var(--line);stroke-width:1}.sk-t{stroke:var(--ink3);stroke-width:1}.sk-p{fill:var(--blue)}
+.spot .t small{white-space:normal}
+.msub{font-size:14px;color:var(--ink2);margin:0 4px 10px}
+.kvgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.kvgrid small{display:block;font-size:12px;color:var(--ink2)}.kvgrid b{font-size:16px}
+.diag .item{padding-top:8px;padding-bottom:8px}.diag small{white-space:normal;overflow-wrap:anywhere}
+.pulsable{position:relative}
+.pulsable::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--amber);opacity:0;pointer-events:none}
+.atr .r{display:flex;align-items:center;gap:6px}
+.rc-none{font-size:14px;color:var(--ink2);margin:10px 0 0}
+/* chips de aeropuertos que se deslizan: se nota que hay más */
+.chips.scroll,.wxchips{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);overscroll-behavior-x:contain;touch-action:pan-x}
+.sheet,.page,.results{overscroll-behavior:contain}
+.card,.foot,.muted,.src{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
+#r2d{display:block;width:min(100%,420px);aspect-ratio:1;margin:4px auto 12px;background:var(--card);border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
+/* contraste auditado (4.5:1 texto, 3:1 títulos grandes) */
+:root{--ink2:#555961;--ink3:#686c75;--blue:#1a4dbf}
+.tabs a{color:var(--ink2)}
+.cat.VFR{background:#1d7a3a}.cat.MVFR{background:#1a4dbf}.cat.IFR{background:#c4262b}.cat.LIFR{background:#9c1458}
+.pass .apc small,.pass-ft small{text-transform:none;letter-spacing:0;font-size:12px;color:var(--ink2)}
+.pass-mid em{color:var(--ink2)}
+.gt .ord{color:var(--ink2)}
+.mapveil{color:var(--ink2)}
+.pass-ft b{color:var(--ink)}

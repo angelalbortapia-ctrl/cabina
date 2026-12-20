@@ -38,7 +38,8 @@ async function getJSON(url: string, ms = 9000, init: RequestInit = {}) {
     return await r.json();
   } finally { clearTimeout(id); }
 }
-// Compacta cada avión: [hex, vuelo, lat, lon, alt, gs, track, vs, tipo, matricula, squawk, categoria, desc, operador, seen, emerg, altGeom, mach, ias, navAlt, navHdg, dst]
+// Contrato de tráfico (AircraftState compacto, igual para cualquier fuente compatible con readsb v2):
+// [hex, vuelo, lat, lon, altBaro|'g', gs, track, vs, tipo, matricula, squawk, categoria, desc, operador, seen, emerg, altGeom, mach, ias, navAlt, navHdg, dst, fuente]
 function compact(a: any) {
   const alt = a.alt_baro === "ground" ? 0 : (typeof a.alt_baro === "number" ? a.alt_baro : (a.alt_geom ?? null));
   return [
@@ -47,7 +48,7 @@ function compact(a: any) {
     a.baro_rate ?? a.geom_rate ?? null, a.t || "", a.r || "", a.squawk || "", a.category || "",
     a.desc || "", a.ownOp || "", a.seen_pos ?? a.seen ?? 0, a.emergency && a.emergency !== "none" ? a.emergency : "",
     a.alt_geom ?? null, a.mach ?? null, a.ias ?? null, a.nav_altitude_mcp ?? a.nav_altitude_fms ?? null, a.nav_heading ?? null,
-    a.dst ?? null,
+    a.dst ?? null, a.type || "",
   ];
 }
 async function near(lat: number, lon: number, r: number) {
@@ -295,7 +296,7 @@ Deno.serve(async (req) => {
       return json(await status());
     }
     if (a === "wx") {
-      const ids = (u.searchParams.get("ids") || "MMMX").toUpperCase().split(",").map((s) => s.replace(/[^A-Z0-9]/g, "")).filter((s) => s.length === 4).slice(0, 12).join(",");
+      const ids = (u.searchParams.get("ids") || "MMMX").toUpperCase().split(",").map((s) => s.replace(/[^A-Z0-9]/g, "")).filter((s) => s.length === 4).slice(0, 80).join(",");
       return json(await wx(ids || "MMMX"), 200, 120);
     }
     if (a === "sigmet") return json(await sigmet(), 200, 240);
@@ -310,7 +311,7 @@ Deno.serve(async (req) => {
       const step = Math.max(1, Math.min(10, Math.round(+(u.searchParams.get("step") || 2))));
       return json(await replay(h, step), 200, 50);
     }
-    if (a === "ping") return json({ ok: true, v: 6 });
+    if (a === "ping") return json({ ok: true, v: 7 });
     return json({ error: "accion" }, 400);
   } catch (e) {
     return json({ error: String(e) }, 502);

@@ -1,0 +1,210 @@
+// Pruebas de la lógica de aviación de Cabina. Correr: node --test tests/
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const N = require('../nucleo.js');
+
+const T = (s) => Date.parse(s);
+
+test('hora local de CDMX y Zulu salen del mismo instante UTC', () => {
+  const ms = T('2026-12-20T23:18:00Z'); // 5:18 p.m. en CDMX (UTC-6)
+  assert.equal(N.hora(ms), '5:18 p.m.');
+  assert.equal(N.hora24(ms), '17:18');
+  assert.equal(N.zulu(ms), '2318Z');
+  assert.equal(N.hora(T('2026-12-20T14:18:00Z')), '8:18 a.m.');
+});
+
+test('marca de día: hoy no lleva marca, ayer sí, cruzando medianoche local', () => {
+  const now = T('2026-12-20T14:00:00Z'); // 8:00 a.m. CDMX
+  assert.equal(N.dia(T('2026-12-20T13:00:00Z'), now), '');
+  assert.equal(N.dia(T('2026-12-19T23:18:00Z'), now), 'ayer');   // 5:18 p.m. del 19
+  assert.equal(N.dia(T('2026-12-20T05:30:00Z'), now), 'ayer');   // 11:30 p.m. del 19 en CDMX aunque ya sea 20 en UTC
+  assert.equal(N.dia(T('2026-12-21T07:00:00Z'), now), 'mañana');
+  const c = N.cuando(T('2026-12-19T23:18:00Z'), { now });
+  assert.equal(c.txt, '5:18 p.m. ayer');
+  assert.equal(c.sub, '2318Z');
+});
+
+test('el error del MEX–ACA: el despegue de ayer no se toma como el de hoy', () => {
+  const now = T('2026-12-20T14:00:00Z');
+  // ayer despegó a las 5:18 p.m. (23:18Z), aterrizó; hoy reaparece ya en el aire a las 7:40 a.m. sin punto en tierra
+  const serie = [
+    { t: T('2026-12-19T23:10:00Z'), a: 0, gnd: true },
+    { t: T('2026-12-19T23:18:00Z'), a: 7600, gnd: false },
+    { t: T('2026-12-19T23:50:00Z'), a: 18000, gnd: false },
+    { t: T('2026-12-20T00:20:00Z'), a: 0, gnd: true },
+    { t: T('2026-12-20T13:40:00Z'), a: 17000, gnd: false },
+    { t: T('2026-12-20T13:59:00Z'), a: 12000, gnd: false },
+  ];
+  assert.equal(N.despegue(serie, { now, elevFt: 7316, totalNm: 166 }), null);
+});
+
+test('despegue real: tierra y luego aire en el mismo tramo', () => {
+  const now = T('2026-12-20T14:00:00Z');
+  const serie = [
+    { t: T('2026-12-20T13:20:00Z'), a: 0, gnd: true },
+    { t: T('2026-12-20T13:22:00Z'), a: 7500, gnd: false },
+    { t: T('2026-12-20T13:40:00Z'), a: 21000, gnd: false },
+  ];
+  assert.equal(N.despegue(serie, { now, elevFt: 7316, totalNm: 166 }), T('2026-12-20T13:22:00Z'));
+});
+
+test('despegue sin punto en tierra solo si empieza bajo sobre el aeropuerto', () => {
+  const now = T('2026-12-20T14:00:00Z');
+  const bajo = [{ t: T('2026-12-20T13:30:00Z'), a: 8800, gnd: false }, { t: T('2026-12-20T13:35:00Z'), a: 14000, gnd: false }];
+  const alto = [{ t: T('2026-12-20T13:30:00Z'), a: 25000, gnd: false }, { t: T('2026-12-20T13:35:00Z'), a: 25000, gnd: false }];
+  assert.equal(N.despegue(bajo, { now, elevFt: 7316 }), T('2026-12-20T13:30:00Z'));
+  assert.equal(N.despegue(alto, { now, elevFt: 7316 }), null);
+});
+
+test('un vuelo que todavía está en tierra no tiene despegue', () => {
+  const now = T('2026-12-20T14:00:00Z');
+  assert.equal(N.despegue([{ t: now - 60000, a: 0, gnd: true }], { now }), null);
+});
+
+test('despegue de hace demasiado para la distancia se descarta', () => {
+  const now = T('2026-12-20T14:00:00Z');
+  const serie = [{ t: now - 6 * 3600e3, a: 0, gnd: true }];
+  for (let k = 1; k <= 19; k++) serie.push({ t: now - 6 * 3600e3 + k * 18 * 60000, a: 8000 + k * 1000, gnd: false });
+  assert.equal(N.despegue(serie, { now, totalNm: 166 }), null); // 166 NM no toman 6 h
+  assert.ok(N.despegue(serie, { now, totalNm: 2000 }));      // 2,000 NM sí
+});
+
+test('ETA con velocidad sobre el suelo y límites', () => {
+  assert.equal(Math.round(N.etaMin(100, 300)), 20);
+  assert.equal(N.etaMin(100, 40), null);
+  assert.equal(N.etaMin(null, 300), null);
+  assert.equal(N.etaMin(9000, 61), null); // más de 20 h
+});
+
+test('revisión del vuelo: llegada antes del despegue o duración absurda', () => {
+  const tko = T('2026-12-19T23:18:00Z'), llega = T('2026-12-20T14:18:00Z');
+  const r = N.revisaVuelo({ tko, llega, totalNm: 166 });
+  assert.equal(r.ok, false);
+  assert.equal(r.tko, null);
+  assert.equal(N.revisaVuelo({ tko: llega, llega: tko }).ok, false);
+  assert.equal(N.revisaVuelo({ tko: T('2026-12-20T13:22:00Z'), llega: T('2026-12-20T14:05:00Z'), totalNm: 166 }).ok, true);
+});
+
+test('sanidad ADS-B: picos imposibles se quitan', () => {
+  const p = N.limpia({ lat: 19.4, lon: -99.1, alt: 12000, gs: 280, vs: 21000, trk: 50 });
+  assert.equal(p.vs, null);
+  assert.deepEqual(p.malos, ['vs']);
+  assert.equal(N.limpia({ lat: 19.4, lon: -99.1, alt: 95000 }).alt, null);
+  assert.equal(N.limpia({ lat: 19.4, lon: -99.1, alt: 'g', gs: 300 }).gs, null);
+  assert.equal(N.limpia({ lat: 19.4, lon: -99.1, alt: 'g', gs: 12 }).gs, 12);
+  // vs que no cuadra con el cambio real de altitud
+  assert.equal(N.vsCreible(6000, { t: 0, alt: 10000 }, { t: 60000, alt: 10200 }), null);
+  assert.equal(N.vsCreible(1800, { t: 0, alt: 10000 }, { t: 60000, alt: 11800 }), 1800);
+});
+
+test('triángulo de viento: TAS, rumbo de nariz y componentes', () => {
+  // vuela al norte a 200 kt sobre el suelo con 20 kt de frente (viento del norte)
+  const a = N.triangulo(0, 200, 360, 20);
+  assert.equal(Math.round(a.tas), 220);
+  assert.equal(Math.round(a.frente), 20);
+  assert.equal(Math.round(Math.abs(a.wca)), 0);
+  // viento cruzado de la derecha: la nariz apunta a la derecha del rumbo
+  const b = N.triangulo(0, 100, 90, 20);
+  assert.ok(b.hdg > 0 && b.hdg < 20, String(b.hdg));
+  assert.equal(Math.round(b.cruzado), 20);
+});
+
+test('IAS desde TAS: a nivel del mar casi igual, en altura menor', () => {
+  assert.equal(Math.round(N.iasDeTas(200, 0)), 200);
+  const ias = N.iasDeTas(450, 35000);
+  assert.ok(ias > 250 && ias < 280, String(ias));
+});
+
+test('altitud densidad (fórmula de manual) en MMMX', () => {
+  const d = N.densAlt(7316, 30.18, 25);
+  assert.equal(d.pa, 7056);
+  assert.ok(d.da > 9500 && d.da < 10500, String(d.da));
+});
+
+test('METAR: viento, visibilidad, nubes, QNH y categoría', () => {
+  const m = N.parseMetar('METAR MMMX 201342Z 05008KT 7SM BKN008 OVC020 12/10 A3022 RMK 8/570');
+  assert.equal(m.icao, 'MMMX');
+  assert.equal(m.wdir, 50); assert.equal(m.wspd, 8);
+  assert.equal(m.vis, 7);
+  assert.equal(m.ceil, 800);
+  assert.equal(m.cat, 'IFR');
+  assert.equal(m.inhg, 30.22); assert.equal(m.hpa, 1023);
+  const c = N.parseMetar('MMUN 201400Z 09012G22KT CAVOK 28/22 Q1015');
+  assert.equal(c.cavok, true); assert.equal(c.wgst, 22); assert.equal(c.cat, 'VFR'); assert.equal(c.hpa, 1015);
+  const l = N.parseMetar('MMTO 201345Z 00000KT 0400 FG VV001 06/06 A3025');
+  assert.equal(l.cat, 'LIFR'); assert.equal(l.wspd, 0); assert.ok(l.wx[0].startsWith('Niebla'));
+});
+
+test('cambio de categoría VFR a IFR', () => {
+  assert.equal(N.cambioCat('VFR', 'IFR'), 'peor');
+  assert.equal(N.cambioCat('LIFR', 'MVFR'), 'mejor');
+  assert.equal(N.cambioCat('VFR', 'VFR'), null);
+});
+
+test('hora del METAR cruzando fin de mes', () => {
+  const now = T('2027-01-01T00:30:00Z');
+  assert.equal(N.metarMs('312345Z', now), T('2026-12-31T23:45:00Z'));
+  assert.equal(N.metarMs('010010Z', now), T('2027-01-01T00:10:00Z'));
+});
+
+const MMMX = { i: 'MMMX', la: 19.43582, lo: -99.07033, e: 7316, w: [['05L', '23R', 12966, 148, 'ASP', 1, 19.4276, -99.0905, 19.4457, -99.0582, 59.4], ['05R', '23L', 12795, 148, 'ASP', 1, 19.427, -99.0858, 19.4449, -99.0539, 59.4]] };
+
+test('pista por viento en MMMX', () => {
+  assert.equal(N.flujo(N.pistaPorViento(MMMX, 50, 10).rw), '05');
+  assert.equal(N.flujo(N.pistaPorViento(MMMX, 230, 10).rw), '23');
+  assert.equal(N.pistaPorViento(MMMX, 'VRB', 3).calma, true);
+});
+
+test('aproximación: un avión en final a 05L se detecta, uno cruzando no', () => {
+  // 5 NM antes de la cabecera 05L, sobre la prolongación, a unos 1,600 ft sobre el aeropuerto
+  const fin = { lat: 19.4276 - 5 / 60 * Math.cos(59.4 * Math.PI / 180), lon: -99.0905 - 5 / 60 * Math.sin(59.4 * Math.PI / 180) / Math.cos(19.43 * Math.PI / 180), alt: 7316 + 1640, gs: 140, trk: 59, vs: -700 };
+  const r = N.aproximacion(fin, [MMMX]);
+  assert.ok(r, 'debe detectar final');
+  assert.equal(N.flujo(r.rwy), '05');
+  assert.ok(Math.abs(r.diff) < 200, String(r.diff));
+  const cruce = Object.assign({}, fin, { trk: 150 });
+  assert.equal(N.aproximacion(cruce, [MMMX]), null);
+  const subiendo = Object.assign({}, fin, { vs: 1500 });
+  assert.equal(N.aproximacion(subiendo, [MMMX]), null);
+});
+
+test('NOTAM: se quedan pistas, ayudas y cierres; plataformas no', () => {
+  assert.equal(N.notamClase('Q) MMFR/QMRLC/IV/NBO/A/000/999 E) RWY 05L/23R CLSD'), 'pista');
+  assert.equal(N.notamClase('E) ILS RWY 05R U/S'), 'pista');
+  assert.equal(N.notamClase('Q) MMFR/QICAS/I/NBO/A E) LOC 05R U/S'), 'ayuda');
+  assert.equal(N.notamClase('E) VOR MEX OUT OF SERVICE'), 'ayuda');
+  assert.equal(N.notamClase('E) ACFT STANDS 01 AND 20 CENTRAL APN CLSD'), null);
+  assert.equal(N.notamClase('E) AD CLSD DUE TO VOLCANIC ASH'), 'cierre');
+  const f = N.notamFiltra([{ txt: 'E) APN 3 CLSD' }, { txt: 'E) VOR MEX U/S' }, { txt: 'E) AD CLSD' }]);
+  assert.deepEqual(f.map((x) => x.clase), ['cierre', 'ayuda']);
+});
+
+test('mirar al cielo: rumbo, elevación y paso más cercano', () => {
+  const casa = { lat: 19.40, lon: -99.15, elevFt: 7400 };
+  // avión 10 NM al este, volando al oeste hacia la casa a 240 kt, 10,000 ft sobre el suelo
+  const p = { lat: 19.40, lon: -99.15 + 10 / 60 / Math.cos(19.4 * Math.PI / 180), alt: 17400, gs: 240, trk: 270 };
+  const m = N.mirar(casa, p);
+  assert.equal(m.punto, 'E');
+  assert.ok(m.el > 8 && m.el < 10, String(m.el));
+  assert.ok(m.cpa && Math.abs(m.cpa.min - 2.5) < 0.1, JSON.stringify(m.cpa));
+  assert.ok(m.cpa.nm < 0.2);
+  const alejandose = N.mirar(casa, Object.assign({}, p, { trk: 90 }));
+  assert.equal(alejandose.cpa, null);
+});
+
+test('edad del dato: fresco, viejo y caducado por tipo', () => {
+  assert.equal(N.frescura(4, 'adsb'), 'ok');
+  assert.equal(N.frescura(40, 'adsb'), 'viejo');
+  assert.equal(N.frescura(300, 'adsb'), 'caduco');
+  assert.equal(N.frescura(18 * 60, 'metar'), 'ok');
+  assert.equal(N.frescura(100 * 60, 'metar'), 'viejo');
+  assert.equal(N.frescura(4 * 3600, 'metar'), 'caduco');
+  assert.equal(N.edadTxt(4), 'hace 4 s');
+  assert.equal(N.edadTxt(18 * 60), 'hace 18 min');
+});
+
+test('alertas: squawk de emergencia y tipos raros', () => {
+  assert.equal(N.alertasDe({ sq: '7700', t: 'B738' })[0].k, 'sq7700');
+  assert.equal(N.alertasDe({ sq: '1200', t: 'A388' })[0].k, 'raro');
+  assert.equal(N.alertasDe({ sq: '1200', t: 'B738' }).length, 0);
+});

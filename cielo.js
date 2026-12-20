@@ -10,7 +10,7 @@ const dist = (a, b, c, d) => C.distNm(a, b, c, d);
 const brg = (a, b, c, d) => C.bearing(a, b, c, d);
 const adiff = (a, b) => ((a - b + 540) % 360) - 180; // diferencia con signo, -180..180
 const n0 = (v, d = 0) => C.fmt(v, d);
-const hm = (t) => new Date(t).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+const hm = (t) => window.Nucleo.hora24(t); // tablero y repetición en 24 h, hora de CDMX
 const before = (map) => (map.getLayer('rwy') ? 'rwy' : undefined);
 const empty = { type: 'FeatureCollection', features: [] };
 
@@ -168,7 +168,8 @@ function nkey(n) {
   const m = String(n.txt).match(/\bQ[A-Z]{4}\b/); const q = m ? m[0].slice(1, 3) : '';
   return ({ MR: 'Pista', MX: 'Rodaje', MN: 'Plataforma', FA: 'Aeródromo', IC: 'ILS', IS: 'ILS', IG: 'Senda ILS', IL: 'Localizador', NV: 'VOR', ND: 'DME', NB: 'NDB', LR: 'Luces de pista', LP: 'PAPI', OB: 'Obstáculo', OL: 'Luz de obstáculo', RT: 'Zona restringida', RR: 'Zona restringida', RD: 'Zona peligrosa', RP: 'Zona prohibida', WM: 'Actividad militar', WU: 'Drones', WP: 'Paracaidismo', CA: 'Comunicaciones', AF: 'Información de vuelo', PI: 'Aproximación', PD: 'Salidas', PA: 'Llegadas' })[q] || 'Aviso';
 }
-function nDate(s) { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2})(\d{2})/); if (!m) return s || ''; const d = new Date(Date.UTC(+m[3], +m[1] - 1, +m[2], +m[4], +m[5])); return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + hm(d); }
+function nDate(s) { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2})(\d{2})/); if (!m) return s || ''; const d = new Date(Date.UTC(+m[3], +m[1] - 1, +m[2], +m[4], +m[5])); return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', timeZone: window.Nucleo.TZ }) + ' ' + hm(+d) + ' (' + window.Nucleo.zulu(+d) + ')'; }
+function nMs(s) { const m = String(s || '').match(/(\d{2})\/(\d{2})\/(\d{4}) (\d{2})(\d{2})/); return m ? Date.UTC(+m[3], +m[1] - 1, +m[2], +m[4], +m[5]) : null; }
 function nsum(t) { const m = String(t).match(/\bE\)\s*([\s\S]*?)(?:\s[FG]\)\s|$)/); const x = (m ? m[1] : String(t).replace(/^![A-Z0-9]+\s+\S+\s+/, '')).replace(/\s+/g, ' ').trim(); return x.length > 90 ? x.slice(0, 89) + '…' : x; }
 function notamHtml(icao) {
   const n = notams[icao];
@@ -184,12 +185,16 @@ function notamHtml(icao) {
   else if (!s.ok) inner = `<div class="card"><p class="muted">No pude traer los NOTAM ahora. En México la fuente oficial es SENEAM; también puedes buscarlos en la ${off}.</p></div>`;
   else if (!s.list.length) inner = `<div class="card"><p class="muted">No aparecen NOTAM de ${esc(icao)} en la base de la FAA. Eso no garantiza que no haya: la fuente oficial en México es SENEAM.</p></div>`;
   else {
-    const open = s.open;
-    const ls = s.list.slice(0, open ? 40 : 6);
-    inner = `<div class="group notams">${ls.map((x) => `<details class="item notam"><summary><span class="nk">${esc(nkey(x))}</span><span class="t"><b>${esc(nsum(x.txt))}</b><small>${esc(x.id)}${x.from ? ' · desde ' + esc(nDate(x.from)) : ''}${x.to && !/PERM/i.test(x.to) ? ' · hasta ' + esc(nDate(x.to)) : /PERM/i.test(x.to) ? ' · permanente' : ''}</small></span></summary><code class="raw">${esc(x.txt)}</code></details>`).join('')}</div>
-      ${s.list.length > 6 && !open ? `<button class="btn gray" data-notam-more="${esc(icao)}" style="margin-top:8px">Ver ${s.total > s.list.length ? s.list.length + ' de ' + s.total : 'los ' + s.list.length} NOTAM</button>` : ''}`;
+    // fuera los vencidos; arriba solo lo que cambia una decisión (pistas, radioayudas, cierres)
+    const vig = s.list.filter((x) => { const t = nMs(x.to); return !t || t > Date.now(); });
+    const imp = window.Nucleo.notamFiltra(vig), otros = vig.filter((x) => !window.Nucleo.notamClase(x.txt));
+    const CL = { pista: 'Pista', ayuda: 'Radioayuda', cierre: 'Cierre' };
+    const item = (x) => `<details class="item notam"><summary><span class="nk">${esc(x.clase ? CL[x.clase] : nkey(x))}</span><span class="t"><b>${esc(nsum(x.txt))}</b><small><span class="mono">${esc(x.id)}</span>${x.from ? ' · ' + esc(nDate(x.from)) : ''}${x.to && !/PERM/i.test(x.to) ? ' → ' + esc(nDate(x.to)) : /PERM/i.test(x.to) ? ' · permanente' : ''}</small></span></summary><code class="raw">${esc(x.txt)}</code></details>`;
+    inner = `${imp.length ? `<div class="group notams">${imp.map(item).join('')}</div>` : `<div class="card"><p class="muted">Ningún NOTAM vigente de pistas, radioayudas o cierres.</p></div>`}
+      ${otros.length ? `<details class="nore"><summary>Otros ${otros.length} avisos (plataformas, obras, servicios)</summary><div class="group notams">${otros.slice(0, 60).map(item).join('')}</div></details>` : ''}`;
   }
-  return `<h3 class="sec">NOTAM${s.ok && s.list?.length ? ` <span class="pill">${s.total || s.list.length}</span>` : ''}</h3>${inner}
+  const nImp = s.ok && s.list ? window.Nucleo.notamFiltra(s.list.filter((x) => { const t = nMs(x.to); return !t || t > Date.now(); })).length : 0;
+  return `<h3 class="sec">NOTAM${s.ok && s.list?.length ? ` <span class="pill">${nImp} importantes</span>` : ''}${s.at ? ` <span class="fresh ${window.Nucleo.frescura((Date.now() - s.at) / 1000, 'notam')}">${esc(window.Nucleo.edadTxt((Date.now() - s.at) / 1000))}</span>` : ''}</h3>${inner}
     <p class="foot" style="margin-top:6px">Avisos a pilotos (obras, radioayudas fuera de servicio, pistas cerradas) tomados de la base pública de la FAA, que recibe los de México. Para estudiar; antes de un vuelo real consulta SENEAM.</p>`;
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-notam-more]'); if (b) { const s = notams[b.dataset.notamMore]; if (s) { s.open = true; window.Atis?.show(location.hash.slice(1)); } } });
@@ -321,34 +326,7 @@ document.addEventListener('click', (e) => {
 
 // ================= ILS EN VIVO =================
 // senda ideal de 3° y línea central extendida de la pista; no es la señal ILS real
-function ilsFor(p, only) {
-  if (!p || p.alt === 'g' || p.alt == null || !p.gs || p.gs < 60) return null;
-  if (p.vs != null && p.vs > 400) return null;
-  let best = null;
-  for (const a of only ? [aptOf(only)].filter(Boolean) : APT) {
-    if (Math.abs(a.la - p.lat) > 0.35 || Math.abs(a.lo - p.lon) > 0.4) continue;
-    for (const w of a.w || []) {
-      if (w[6] == null || w[8] == null) continue;
-      for (const end of [0, 1]) {
-        const hdg = C.apt.hdg(a, w, end); if (hdg == null) continue;
-        const tl = end === 0 ? w[6] : w[8], to = end === 0 ? w[7] : w[9];
-        const d = dist(tl, to, p.lat, p.lon); if (d > 15 || d < 0.15) continue;
-        const dev = adiff(brg(tl, to, p.lat, p.lon), (hdg + 180) % 360);
-        if (Math.abs(dev) > 9) continue;
-        const tk = Math.abs(adiff(p.trk || 0, hdg)); if (tk > 40) continue;
-        const elev = a.e ?? 0;
-        const alt = p.altg != null ? p.altg - 25 : p.alt; // altitud GPS ≈ sobre el nivel del mar (geoide ~ -8 m en México)
-        const h = alt - elev; if (h > 6000 || h < -300) continue;
-        const dft = d * 6076.12;
-        const ideal = 50 + dft * Math.tan(rad(3));
-        const gsDeg = deg(Math.atan2(h - 50, dft)) - 3;
-        const sc = Math.abs(dev) + tk / 6;
-        if (!best || sc < best.sc) best = { sc, a, rwy: end === 0 ? w[0] : w[1], hdg, d, loc: -dev, gs: gsDeg, h, ideal, diff: h - ideal, baro: p.altg == null };
-      }
-    }
-  }
-  return best;
-}
+function ilsFor(p, only) { return window.Nucleo.aproximacion(p, only ? [aptOf(only)].filter(Boolean) : APT); } // misma geometría que ATIS y avisos
 function ilsTxt(r) {
   const v = Math.abs(r.diff) < 100 || Math.abs(r.gs) < 0.18 ? 'centrado en la senda' : r.diff > 0 ? `${n0(Math.abs(r.diff), 0)} ft arriba de la senda` : `${n0(Math.abs(r.diff), 0)} ft abajo de la senda`;
   const lat = Math.abs(r.loc) < 0.4 ? 'alineado con la pista' : `${Math.abs(r.loc).toFixed(1)}° a la ${r.loc > 0 ? 'derecha' : 'izquierda'} de la línea central`;
