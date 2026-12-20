@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 15.1;
+const VER = 15.2;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -396,7 +396,7 @@ async function poll() {
     const d = await api({ a: 'near', lat: c.lat.toFixed(3), lon: c.lng.toFixed(3), r: radiusNm() }, null, 9000);
     diag('near', performance.now() - t0, d.src);
     if (seq !== pollSeq) return; // llegó tarde: ya hay una lectura más nueva
-    ingest(d); failCount = 0; lastSrc = d.src; lastOk = Date.now(); beat(); setStatus(''); conos();
+    ingest(d); failCount = 0; lastSrc = d.src; lastOk = Date.now(); beat(); freshTick(); setStatus(''); conos();
   } catch (e) {
     failCount++; diag('near', null, String(e.message || e));
     setStatus(failCount > 1 ? 'Sin datos de vuelos por ahora. Reintento en unos segundos.' : '');
@@ -597,14 +597,15 @@ function render(anim) {
 }
 setInterval(() => { if (mapReady && !document.hidden && current === 'radar') render(); }, 1000);
 // edad de la última lectura ADS-B, siempre a la vista en el radar
-setInterval(() => {
+function freshTick() {
   if (document.hidden) return;
   const el = $('#fresh'); if (!el) return;
   const age = lastOk ? (Date.now() - lastOk) / 1000 : null, f = N.frescura(age, 'radar');
   const txt = age == null ? 'conectando' : f === 'caduco' ? 'sin señal ' + N.edadTxt(age).replace('hace ', '') : 'ADS-B ' + N.edadTxt(age);
   if (el.textContent !== txt) el.textContent = txt;
   el.className = 'fresh ' + f;
-}, 1000);
+}
+setInterval(freshTick, 1000);
 // animación: aviones que avanzan suave y un pulso en el elegido
 let lastFrame = 0;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
