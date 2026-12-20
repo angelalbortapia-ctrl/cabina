@@ -134,7 +134,7 @@ function row(a) {
 }
 function shortN(a) {
   const c = C.apt.ciudad(a), n = C.apt.nombre(a);
-  const s = n.replace(/^Aeropuerto( Internacional)?( de( la)?)? ?/i, '').trim();
+  const s = n.replace(/^Aeropuerto( Internacional)?( de( la)?\b)? ?/i, '').trim();
   const c1 = c ? String(c).split(',')[0].trim() : '';
   if (c1 && !dupCity(c1)) return c1;
   const s2 = c1 && norm1(s).startsWith(norm1(c1)) ? s.slice(c1.length).trim() : s;
@@ -164,7 +164,7 @@ function list() {
   const pend = all.filter((a) => !state.data[a.i] && !state.done.has(a.i)).length;
   const n = Object.keys(state.data).length;
   return `<div class="pagehead"><h1>ATIS</h1><button class="link" data-reload>${state.loading ? 'Cargando…' : 'Actualizar'}</button></div>
-  <p class="lead">${n ? `${n} aeropuertos con reporte.` : ''} ${state.loading ? `Actualizando${pend ? ' ' + pend + ' más' : ''}…` : state.err ? 'No llegó la actualización: se muestra lo último guardado.' : state.at ? 'Leído a las ' + C.hora(state.at) + '.' : ''}</p>
+  <p class="lead">${n ? `${n} aeropuertos con reporte.` : ''} ${state.loading ? `Actualizando${pend ? ' ' + pend + ' más' : ''}…` : state.err ? 'No llegó la actualización: se muestra lo último guardado.' : state.at ? 'Leído a las ' + C.hora(state.at).replace(/\.$/, '') + '.' : ''}</p>
   <label class="search inset"><svg><use href="#i-search"/></svg><input id="atq" type="search" placeholder="Aeropuerto, ciudad o código" value="${esc(state.q)}" autocomplete="off"></label>
   ${favs.length ? `<div class="gt">Favoritos</div><div class="group">${favs.map(row).join('')}</div>` : ''}
   <div class="gt">${q ? 'Resultados' : 'Todos'}<span class="ord">${byDist ? `<svg><use href="#i-loc"/></svg>Más cerca de ${esc(ref.k)} primero` : 'De la A a la Z'}</span></div>
