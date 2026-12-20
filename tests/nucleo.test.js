@@ -262,3 +262,12 @@ test('fase del vuelo', () => {
   assert.equal(N.fase({ alt: 9800, vs: -900, gs: 170 }, { elevFt: 7316, faltaNm: 12 }).k, 'aproximacion');
   assert.equal(N.fase({ alt: 30000, vs: -1500, gs: 430 }, { faltaNm: 120 }).ph, 'baja');
 });
+
+test('cono de final de la 05L de MMMX apunta al suroeste y mide 10 NM', () => {
+  const c = { la: 19.4269, lo: -99.0895, hdg: 59.4 };
+  const k = N.conoFinal(c, 10, 3);
+  const fin = k.eje[1];
+  assert.ok(fin[1] < c.la && fin[0] < c.lo);
+  assert.ok(Math.abs(N.distNm(c.la, c.lo, fin[1], fin[0]) - 10) < 0.01);
+  assert.ok(Math.abs(N.bearing(c.la, c.lo, fin[1], fin[0]) - 239.4) < 0.1);
+});

@@ -76,7 +76,7 @@ function wxEn(raw) {
 }
 // Arma el ATIS: lista de partes con texto para leer y texto para decir
 function build(a, met, l) {
-  const m = window.Escuela.parseMetar(met.rawOb);
+  const m = window.Nucleo.parseMetar(met.rawOb);
   const L = letterOf(met), es = l === 'es';
   const fon = es ? FON[L] : FON_EN[L];
   const z = m.time ? m.time.slice(2, 6) : '';

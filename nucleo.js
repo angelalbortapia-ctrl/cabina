@@ -490,6 +490,19 @@ function fase(p, o = {}) {
   return { k: 'crucero', txt: agl != null && agl < 4000 ? 'Nivelado bajo' : 'En crucero', ph: 'crucero' };
 }
 
+// punto a cierta distancia y rumbo verdadero (esfera), para conos de final
+function destino(la, lo, rumbo, nm) {
+  const d = nm / 3440.065, b = rad(rumbo), p1 = rad(la), l1 = rad(lo);
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return [((deg(l2) + 540) % 360) - 180, deg(p2)];
+}
+// cono de aproximación final: desde la cabecera hacia afuera, nm de largo y ±ang grados
+function conoFinal(c, nm = 10, ang = 3) {
+  const atras = norm360(c.hdg + 180), t = [c.lo, c.la];
+  return { poly: [t, destino(c.la, c.lo, atras - ang, nm), destino(c.la, c.lo, atras + ang, nm), t], eje: [t, destino(c.la, c.lo, atras, nm)] };
+}
+
 const N = { TZ, rad, deg, norm360, adiff, distNm, bearing,
   hora, hora24, zulu, dia, cuando, duracion, okMs,
   LIM, frescura, edadTxt,
@@ -499,7 +512,7 @@ const N = { TZ, rad, deg, norm360, adiff, distNm, bearing,
   cabeceras, pistaPorViento, aproximacion, pistasActivas, flujo,
   notamClase, notamFiltra,
   punto16, mirar, SQ, RAROS, alertasDe,
-  rutaCreible, circuloMaximo, tod, eta3, simplifica, desvio, fase };
+  rutaCreible, circuloMaximo, tod, eta3, simplifica, desvio, fase, destino, conoFinal };
 if (typeof module !== 'undefined' && module.exports) module.exports = N;
 else root.Nucleo = N;
 })(typeof self !== 'undefined' ? self : this);

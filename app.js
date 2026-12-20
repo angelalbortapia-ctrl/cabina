@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 15;
+const VER = 15.1;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -14,12 +14,13 @@ window.Cabina = { API, KEY, store, esc, $ };
 
 // ---------- preferencias ----------
 const prefs = Object.assign({
-  labels: true, ground: false, altColor: true, showHome: true, base: 'relieve', night: true,
+  labels: true, ground: false, altColor: true, showHome: true, base: 'plano', night: true,
   useLoc: false, home: null, homeElev: 2240, alertKm: 8,
   rules: { types: ['A388', 'B748', 'B744', 'B789', 'B77W'], emerg: true, mil: false, heli: false, cs: [], reg: [], near: false, raroFinal: true, mmmxCat: true, mmmxPista: true },
   autolog: true, notif: false, units: 'ft', hora: 'ambas', sonidos: false,
   view: { lng: -99.072, lat: 19.436, z: 9.2 },
 }, store.get('prefs', {}));
+if (!prefs.v15) { if (prefs.base === 'relieve') prefs.base = 'plano'; prefs.v15 = 1; } // relieve y satélite ahora son opcionales
 if (!prefs.v10) { prefs.altColor = true; prefs.base = prefs.base || 'relieve'; prefs.night = true; prefs.v10 = 1; }
 prefs.rules = Object.assign({ types: [], emerg: true, mil: false, heli: false, cs: [], reg: [], near: false, raroFinal: true, mmmxCat: true, mmmxPista: true }, prefs.rules || {});
 const savePrefs = () => store.set('prefs', prefs);
@@ -55,15 +56,30 @@ const altM = (a) => a === 'g' || a == null ? '' : fmt(a * 0.3048) + ' m';
 function airline(cs) { const p = (cs || '').slice(0, 3); return /^[A-Z]{3}\d/.test(cs || '') ? (AEROLINEAS[p] || '') : ''; }
 function tipoNombre(t, desc) { return TIPOS[t] || (desc ? desc.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()) : '') || t || 'Tipo desconocido'; }
 function timeAgo(ts) { const s = (Date.now() - ts) / 1000; if (s < 60) return 'hace un momento'; if (s < 3600) return `hace ${Math.round(s / 60)} min`; if (s < 86400) return `hace ${Math.round(s / 3600)} h`; return new Date(ts).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); }
+// red: una sola petición en vuelo por dirección (las repetidas esperan la misma respuesta) y, si se configura
+// un nodo propio (receptor SDR con el mismo contrato que la función cabina), se usa primero y la nube queda de respaldo
+const enVuelo = new Map();
+const bases = () => [prefs.nodo, API].filter((x, i, a) => x && /^https:\/\//.test(x) && a.indexOf(x) === i);
 async function api(params, body, ms = 15000) {
-  const u = API + '?' + new URLSearchParams(params);
-  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), ms);
-  try {
-    const r = await fetch(u, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + KEY, apikey: KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctl.signal });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
-    return j;
-  } finally { clearTimeout(to); }
+  const qs = '?' + new URLSearchParams(params);
+  const key = body ? null : qs;
+  if (key && enVuelo.has(key)) return enVuelo.get(key);
+  const run = (async () => {
+    let err;
+    for (const base of bases()) {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), ms);
+      try {
+        const own = base === API;
+        const r = await fetch(base + qs, { method: body ? 'POST' : 'GET', headers: own ? { Authorization: 'Bearer ' + KEY, apikey: KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) } : (body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined, cache: 'no-store', signal: ctl.signal });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        return j;
+      } catch (e) { err = e; if (base !== API) diag('nodo', null, String(e.message || e)); } finally { clearTimeout(to); }
+    }
+    throw err || new Error('sin red');
+  })();
+  if (key) { enVuelo.set(key, run); run.finally(() => enVuelo.delete(key)).catch(() => {}); }
+  return run;
 }
 window.Cabina.api = api;
 // diagnóstico: últimos 100 eventos de red y de datos, en memoria
@@ -85,6 +101,14 @@ function vibrate() { try { if (navigator.userActivation && !navigator.userActiva
 
 // ---------- router ----------
 const views = ['radar', 'atis', 'bitacora', 'escuela', 'ajustes'];
+// la escuela (temario, tarjetas, tablero) se carga al entrar; el service worker la deja lista sin conexión
+const lazyJs = {};
+function cargarJs(src) { return lazyJs[src] || (lazyJs[src] = new Promise((ok, ko) => { const el = document.createElement('script'); el.src = src + '?v=' + VER; el.onload = ok; el.onerror = () => { delete lazyJs[src]; ko(new Error(src)); }; document.body.appendChild(el); })); }
+async function cargaEscuela(h) {
+  const box = $('#esc'); if (box && !box.children.length) box.innerHTML = '<div class="skl" style="height:72px;margin-top:24px"></div><div class="skl" style="height:180px"></div><div class="skl" style="height:220px"></div>';
+  try { for (const f of ['school.js', 'panel.js', 'tablero.js', 'escuela.js']) await cargarJs(f); if (current === 'escuela' && window.Escuela) window.Escuela.show((location.hash || '#escuela').slice(1)); }
+  catch { if (box) box.innerHTML = '<div class="empty"><b>No se pudo abrir la escuela</b>Revisa la conexión y vuelve a intentar.<br><button class="btn" onclick="location.reload()">Volver a intentar</button></div>'; }
+}
 function route() {
   const h = (location.hash || '#radar').slice(1);
   const v = views.includes(h) ? h : (h.startsWith('esc') ? 'escuela' : h.startsWith('atis') ? 'atis' : 'radar');
@@ -96,7 +120,7 @@ function route() {
   if (v === 'radar' && map) setTimeout(() => map.resize(), 30);
   if (v === 'bitacora') renderBit();
   if (v === 'ajustes') renderAj();
-  if (v === 'escuela' && window.Escuela) window.Escuela.show(h); else window.Tablero?.stop();
+  if (v === 'escuela') { if (window.Escuela) window.Escuela.show(h); else cargaEscuela(h); } else window.Tablero?.stop();
   current = v;
 }
 let current = 'radar';
@@ -136,6 +160,7 @@ function initMap() {
   const veil = (t) => { const v = $('#mapveil span'); if (v && !mapReady) v.textContent = t; };
   try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { noMap = true; $('#mapveil').classList.add('nomap'); $('#mapveil').innerHTML = '<div class="nm-hd"><b>Radar 2D</b><small>Este navegador no dibuja el mapa (le falta WebGL); el radar polar usa los mismos datos en vivo. Toca un eco o un vuelo.</small></div><canvas id="r2d" width="720" height="720" aria-label="Radar polar con los aviones cercanos"></canvas><div class="group" id="nomaplist"><div class="item"><span class="t"><small>Buscando aviones…</small></span></div></div>'; poll(); return; } } catch {}
   try {
+  const aRadar2d = () => { if (noMap) return; noMap = true; mapReady = false; diag('webgl', null, 'contexto perdido'); $('#mapveil').classList.remove('off'); $('#mapveil').classList.add('nomap'); $('#mapveil').innerHTML = '<div class="nm-hd"><b>Radar 2D</b><small>El mapa se detuvo (el teléfono liberó la memoria de gráficos). El radar polar sigue con los mismos datos en vivo.</small></div><canvas id="r2d" width="720" height="720" aria-label="Radar polar con los aviones cercanos"></canvas><div class="group" id="nomaplist"></div>'; poll(); };
   map = new maplibregl.Map({
     container: 'map', style: STYLE_URL, center: [prefs.view.lng, prefs.view.lat], zoom: prefs.view.z,
     attributionControl: { compact: true, customAttribution: 'Vuelos: airplanes.live · <a href="https://adsb.fi" target="_blank">adsb.fi</a> · adsb.lol' },
@@ -148,6 +173,8 @@ function initMap() {
   const fb = setTimeout(() => { if (!mapReady && !fellBack) { fellBack = true; map.setStyle(FALLBACK_STYLE); } }, 8000);
   map.on('error', (e) => { lastErr = String(e?.error?.message || '').slice(0, 120); if (!mapReady && !fellBack && /style|fetch|Failed/i.test(String(e?.error?.message || ''))) { fellBack = true; map.setStyle(FALLBACK_STYLE); } });
   map.on('style.load', () => { clearTimeout(fb); setupLayers(); });
+  map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); aRadar2d(); });
+  try { map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation?.(); } catch {}
   map.on('moveend', () => { const c = map.getCenter(); prefs.view = { lng: +c.lng.toFixed(4), lat: +c.lat.toFixed(4), z: +map.getZoom().toFixed(2) }; savePrefs(); schedulePoll(700); });
   map.on('click', (e) => {
     const f = map.queryRenderedFeatures([[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]], { layers: ['ac'] });
@@ -204,7 +231,7 @@ function ownColors() {
     ['me-halo', 'circle-color', P.ink], ['me', 'circle-color', P.ink], ['me', 'circle-stroke-color', P.halo], ['ac-sel', 'circle-color', P.ink], ['ac-ring', 'circle-stroke-color', P.ink],
     ['ac', 'icon-halo-color', P.halo], ['ac-lbl', 'text-color', P.ink2], ['ac-lbl', 'text-halo-color', H], ['ac-lbl-sel', 'text-color', P.ink], ['ac-lbl-sel', 'text-halo-color', H],
     ['apt-dot', 'circle-color', P.halo], ['apt-dot', 'circle-stroke-color', P.ink], ['apt-lbl', 'text-color', P.ink], ['apt-lbl', 'text-halo-color', H], ['rwy', 'line-color', noche() ? '#8F9AA7' : '#3d4a63'],
-    ['iss', 'circle-stroke-color', P.halo], ['iss-lbl', 'text-halo-color', H], ['air-fir', 'line-color', P.ink2]]) if (map.getLayer(id)) setP(id, pr, v);
+    ['iss', 'circle-stroke-color', P.halo], ['iss-lbl', 'text-halo-color', H], ['air-fir', 'line-color', P.ink2], ['cono-fill', 'fill-color', noche() ? '#e8b04a' : '#d08a12'], ['cono-eje', 'line-color', noche() ? '#e8b04a' : '#d08a12']]) if (map.getLayer(id)) setP(id, pr, v);
   setP('ac', 'icon-color', acColor());
 }
 function setTema(on) {
@@ -257,7 +284,7 @@ function nightGeo() {
   }
   return { type: 'FeatureCollection', features: feats };
 }
-setInterval(() => { if (mapReady && prefs.night) map.getSource('night')?.setData(nightGeo()); }, 5 * 60e3);
+setInterval(() => { if (mapReady && prefs.night && !document.hidden) map.getSource('night')?.setData(nightGeo()); }, 5 * 60e3);
 function setupLayers() {
   for (const k of window.Siluetas.nombres) if (!map.hasImage('p-' + k)) map.addImage('p-' + k, window.Siluetas.draw(k, 128), { sdf: true, pixelRatio: 4 });
   baseLayers();
@@ -270,6 +297,11 @@ function setupLayers() {
     map.addLayer({ id: 'rwy', type: 'line', source: 'rwy', minzoom: 9, layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#3d4a63', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.9], 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'w'], 0.004], 15, ['*', ['get', 'w'], 0.26]] } });
     map.addLayer({ id: 'apt-dot', type: 'circle', source: 'apt', filter: ['any', ['>=', ['get', 't'], 2], ['>=', ['zoom'], 7.5]], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['match', ['get', 't'], 3, 3.5, 2, 2.6, 2], 10, ['match', ['get', 't'], 3, 6, 2, 5, 4]], 'circle-color': '#ffffff', 'circle-stroke-color': '#1B2330', 'circle-stroke-width': ['match', ['get', 't'], 3, 2, 1.5], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0] } });
     map.addLayer({ id: 'apt-lbl', type: 'symbol', source: 'apt', filter: ['any', ['==', ['get', 't'], 3], ['>=', ['zoom'], 7.2]], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 11, 12], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-letter-spacing': 0.04, 'text-optional': true }, paint: { 'text-color': '#1B2330', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6 } });
+  }
+  add('conos', { type: 'geojson', data: empty });
+  if (!map.getLayer('cono-fill')) {
+    map.addLayer({ id: 'cono-fill', type: 'fill', source: 'conos', minzoom: 7, filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#d08a12', 'fill-opacity': 0.1 } });
+    map.addLayer({ id: 'cono-eje', type: 'line', source: 'conos', minzoom: 7, filter: ['==', '$type', 'LineString'], paint: { 'line-color': '#d08a12', 'line-opacity': 0.6, 'line-width': 1, 'line-dasharray': [4, 3] } });
   }
   if (!map.getLayer('home-fill')) {
     map.addLayer({ id: 'home-fill', type: 'fill', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#1B2330', 'fill-opacity': 0.06 } });
@@ -320,8 +352,8 @@ function applyLayerPrefs() {
   for (const l of ['home-fill', 'home-line', 'home-pt']) map.setLayoutProperty(l, 'visibility', prefs.showHome ? 'visible' : 'none');
   map.setPaintProperty('ac', 'icon-color', acColor());
   $('#legend').hidden = !prefs.altColor;
-  try { map.setLayoutProperty('sat', 'visibility', prefs.base === 'sat' ? 'visible' : 'none'); map.setLayoutProperty('relieve', 'visibility', prefs.base === 'sat' ? 'none' : 'visible'); map.setLayoutProperty('night', 'visibility', prefs.night ? 'visible' : 'none'); } catch {}
-  for (const b of document.querySelectorAll('[data-base]')) b.classList.toggle('on', b.dataset.base === (prefs.base || 'relieve'));
+  try { map.setLayoutProperty('sat', 'visibility', prefs.base === 'sat' ? 'visible' : 'none'); map.setLayoutProperty('relieve', 'visibility', prefs.base === 'relieve' ? 'visible' : 'none'); map.setLayoutProperty('night', 'visibility', prefs.night ? 'visible' : 'none'); } catch {}
+  for (const b of document.querySelectorAll('[data-base]')) b.classList.toggle('on', b.dataset.base === (prefs.base || 'plano'));
 }
 function circle(lat, lng, km, n = 64) {
   const pts = []; for (let i = 0; i <= n; i++) { const b = rad(i * 360 / n), d = km / 6371; const la = Math.asin(Math.sin(rad(lat)) * Math.cos(d) + Math.cos(rad(lat)) * Math.sin(d) * Math.cos(b)); const lo = rad(lng) + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(rad(lat)), Math.cos(d) - Math.sin(rad(lat)) * Math.sin(la)); pts.push([deg(lo), deg(la)]); }
@@ -364,13 +396,27 @@ async function poll() {
     const d = await api({ a: 'near', lat: c.lat.toFixed(3), lon: c.lng.toFixed(3), r: radiusNm() }, null, 9000);
     diag('near', performance.now() - t0, d.src);
     if (seq !== pollSeq) return; // llegó tarde: ya hay una lectura más nueva
-    ingest(d); failCount = 0; lastSrc = d.src; lastOk = Date.now(); beat(); setStatus('');
+    ingest(d); failCount = 0; lastSrc = d.src; lastOk = Date.now(); beat(); setStatus(''); conos();
   } catch (e) {
     failCount++; diag('near', null, String(e.message || e));
     setStatus(failCount > 1 ? 'Sin datos de vuelos por ahora. Reintento en unos segundos.' : '');
   } finally { inflight = false; schedulePoll(failCount ? Math.min(30000, 5000 * failCount) : 5000); }
 }
 function setStatus(t) { const s = $('#status'); s.textContent = t; s.hidden = !t; }
+// conos de 10 NM en la pista que usan los aviones en final (se deduce del tráfico, no es información oficial)
+let conosT = 0;
+function conos() {
+  if (!mapReady || Date.now() - conosT < 15000) return; conosT = Date.now();
+  const ps = [...planes.values()], feats = [];
+  for (const a of window.AEROP || []) {
+    if (a.t < 3 || !ps.some((p) => Math.abs(p.lat - a.la) < 0.35 && Math.abs(p.lon - a.lo) < 0.4)) continue;
+    const act = N.pistasActivas(ps, a); if (!act.length) continue;
+    const c = N.cabeceras(a).find((x) => x.rw === act[0].rw); if (!c) continue;
+    const k = N.conoFinal(c, 10, 3);
+    feats.push({ type: 'Feature', properties: { i: a.i, rw: c.rw }, geometry: { type: 'Polygon', coordinates: [k.poly] } }, { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: k.eje } });
+  }
+  map.getSource('conos')?.setData({ type: 'FeatureCollection', features: feats });
+}
 function ingest(d) {
   const now = Date.now(), seen = new Set();
   for (const a of d.ac || []) {
@@ -811,7 +857,7 @@ function renderApt() {
   if (body.dataset.mode !== 'a:' + a.i) { body.dataset.mode = 'a:' + a.i; body.innerHTML = '<div class="sb fade" id="shBody"></div>'; }
   const wx = aptWx[a.i] || {};
   const raw = wx.m?.[0]?.rawOb;
-  const m = raw && window.Escuela ? window.Escuela.parseMetar(raw) : null;
+  const m = raw ? N.parseMetar(raw) : null;
   let wxh = '';
   if (wx.loading) wxh = `<div class="card wxl"><span class="sk" style="width:60%"></span><span class="sk" style="width:85%"></span></div>`;
   else if (!m) wxh = `<div class="card"><p class="muted">${wx.err ? 'No pude leer el clima ahora.' : 'Este aeropuerto no publica METAR.'}</p></div>`;
@@ -845,7 +891,7 @@ function renderApt() {
   const t = { 3: 'Aeropuerto grande', 2: 'Aeropuerto mediano', 1: 'Aeródromo' }[a.t] || '';
   const dia = rwyDiagram(a, m);
   $('#shBody').innerHTML = `
-   <div class="sh"><div class="sht"><h2 class="cs">${esc(aptNombre(a))}</h2><p class="al"><span class="b6">${[a.i, a.a].filter(Boolean).map(esc).join(' · ')}</span> · ${esc(aptCiudad(a))}</p><p class="ty">${[t, fmt(a.e * 0.3048) + ' m sobre el mar'].filter(Boolean).join(' · ')}</p></div>
+   <div class="sh"><div class="sht"><h2 class="cs">${esc(aptNombre(a))}</h2><p class="al"><span class="b6">${[a.i, a.a].filter(Boolean).map(esc).join(' · ')}</span> · ${esc(aptCiudad(a))}</p><p class="ty">${[t, fmt(a.e * 0.3048) + ' m sobre el mar', a.v != null ? `declinación ${Math.abs(a.v).toFixed(1)}° ${a.v >= 0 ? 'E' : 'O'}` : ''].filter(Boolean).join(' · ')}</p></div>
     <button class="x" data-close aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
    ${dia ? `<div class="card flush">${dia}</div>` : ''}
    <h3 class="sec">Clima ahora</h3>${wxh}
@@ -1396,6 +1442,7 @@ function modal(html) { $('#modalcard').innerHTML = html; $('#modal').hidden = fa
 function closeModal() { $('#modal').hidden = true; if (activeOverlay === 'overhead' || activeOverlay === 'modal') activeOverlay = null; }
 window.Cabina.modal = modal; window.Cabina.closeModal = closeModal;
 $('#modal').addEventListener('click', (e) => {
+  if (e.target.closest('#aj-nodo-ok')) { const v = ($('#aj-nodo')?.value || '').trim(); prefs.nodo = /^https:\/\/[^\s]+$/.test(v) ? v.replace(/\/$/, '') : ''; savePrefs(); toast(prefs.nodo ? 'Nodo guardado' : 'Sin nodo propio', prefs.nodo ? 'Se usa primero; si falla, la nube.' : 'Se usa solo la nube.'); return; }
   if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
   const h = e.target.closest('[data-h]'); if (h) { closeModal(); location.hash = '#radar'; select(h.dataset.h, true); return; }
   if (e.target.closest('[data-loc1]')) { closeModal(); startLoc(true); }
@@ -1492,7 +1539,7 @@ async function mexWx() {
     store.set('mexcat', { cat, t: m.obsTime || 0 });
   } catch (e) { diag('wx MMMX', null, String(e.message || e)); }
 }
-setTimeout(mexWx, 8000); setInterval(mexWx, 10 * 60e3);
+setTimeout(mexWx, 8000); setInterval(() => { if (!document.hidden) mexWx(); }, 10 * 60e3);
 // un solo barrido corto para marcar un cambio de estado, y queda fijo
 function pulso(selr) {
   const el = typeof selr === 'string' ? $(selr) : selr; if (!el || calmMQ.matches) return;
@@ -1630,6 +1677,7 @@ $('#aj').addEventListener('click', async (e) => {
     const med = lat.length ? lat.slice().sort((a, b) => a - b)[Math.floor(lat.length / 2)] : null;
     modal(`<div class="mh"><h3>Diagnóstico</h3><button class="link" data-x>Cerrar</button></div>
      <div class="kvgrid"><div><small>Última lectura ADS-B</small><b class="mono">${age == null ? '—' : N.edadTxt(age)}</b></div><div><small>Respuesta típica</small><b class="mono">${med == null ? '—' : med + ' ms'}</b></div><div><small>Fallas seguidas</small><b class="mono">${failCount}</b></div><div><small>Aviones en memoria</small><b class="mono">${planes.size}</b></div></div>
+     <div class="group"><div class="item"><span class="t"><b>Nodo propio (opcional)</b><small style="white-space:normal">Dirección https de un receptor propio con el mismo formato. Si falla, se usa la nube.</small></span></div><div class="item"><input class="inp mono" id="aj-nodo" type="url" inputmode="url" placeholder="https://" value="${esc(prefs.nodo || '')}"><button class="link" id="aj-nodo-ok" style="margin-left:8px">Guardar</button></div></div>
      <div class="group diag">${ev.length ? ev.map((x) => `<div class="item"><span class="t"><b class="mono">${esc(x.k)}${x.ms != null ? ' · ' + x.ms + ' ms' : ' · error'}</b><small class="mono">${esc(N.hora24(x.t))} ${esc(x.info)}</small></span></div>`).join('') : '<div class="item"><span class="t"><small>Sin eventos todavía.</small></span></div>'}</div>`);
     return;
   }

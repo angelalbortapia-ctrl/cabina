@@ -90,7 +90,7 @@ function rainToggle() {
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-rain="play"]')) rainToggle(); });
 document.addEventListener('input', (e) => { if (e.target.matches('[data-rain="seek"]')) { if (rPlay) { clearInterval(rPlay); rPlay = null; } rainShow(+e.target.value); } });
-setInterval(() => { if (prefs.rain && rv && !rPlay && Date.now() - rLoaded > 10 * 60e3) rain(true); }, 60e3);
+setInterval(() => { if (!document.hidden && prefs.rain && rv && !rPlay && Date.now() - rLoaded > 10 * 60e3) rain(true); }, 60e3);
 
 // --- SIGMET ---
 const HZ = {
