@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 16.0;
+const VER = 16.1;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -869,6 +869,17 @@ function cieloVacio() {
 }
 window.Cabina.cieloVacio = () => cieloVacio();
 window.Cabina.sel = () => sel;
+// datos para la vista de cámara: aviones en vivo, desde dónde miras y la declinación magnética del aeropuerto más cercano (WMM2025)
+window.Cabina.vista = {
+  planes: () => planes, sel: () => sel, elige: (h) => { sel = null; select(h, false); }, impreciso: (p) => impreciso(p), routeOf: (p) => routeOf(p), fmt: (v, d) => fmt(v, d),
+  obs() {
+    if (me) return { la: me.lat, lo: me.lng, hM: me.hM ?? prefs.homeElev ?? 2240, k: 'tu ubicación' };
+    if (prefs.home) return { la: prefs.home.lat, lo: prefs.home.lng, hM: prefs.homeElev ?? 2240, k: 'tu punto' };
+    return { la: 19.4363, lo: -99.0721, hM: 2230, k: 'MMMX', falta: true };
+  },
+  declinacion(la, lo) { let b = null, bd = 1e9; for (const a of window.AEROP || []) { if (a.v == null) continue; const d = distNm(la, lo, a.la, a.lo); if (d < bd) { bd = d; b = a; } } return b && bd < 250 ? { v: b.v, de: b.i } : null; },
+  ubicacion: () => startLoc(false), prefs: () => prefs, guarda: () => savePrefs(), idb: () => IDB,
+};
 // tira de la hoja: indicativo, ruta, altitud, velocidad, avance y botones rápidos
 function renderStrip() {
   const st = $('#strip'); if (!st) return;
@@ -900,6 +911,12 @@ function renderChip() {
 $('#chip').addEventListener('click', (e) => { if (e.target.closest('[data-chipx]')) return closeSheet(); if (e.target.closest('[data-chipup]')) ponHoja(prefs.hsPref || 'peek'); });
 $('#zenx').addEventListener('click', () => ponZen(false));
 $('#b-zen').addEventListener('click', () => ponZen(true));
+// vista de cámara: se carga solo cuando se pide
+async function abreVista() {
+  try { await cargarJs('geocielo.js'); await cargarJs('vista.js'); setOverlay(null); window.Vista.abrir(); }
+  catch { toast('No se pudo abrir la cámara', 'Revisa la conexión y vuelve a intentar.', 'var(--red)'); }
+}
+$('#b-cam').addEventListener('click', abreVista);
 $('#recentrar').addEventListener('click', () => { if (sel) { camSeg = sel; camT = 0; $('#recentrar').hidden = true; renderStrip(); } });
 // carrusel: deslizar la tira salta al avión más cercano siguiente o anterior (orden fijo durante 20 s para que ir y volver sea predecible)
 function saltaAvion(dir) {
@@ -1699,7 +1716,7 @@ function startLoc(fly) {
   if (watchId != null) { if (fly && me && mapReady) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) }); return; }
   watchId = navigator.geolocation.watchPosition((pos) => {
     const first = !me;
-    me = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    me = { lat: pos.coords.latitude, lng: pos.coords.longitude, hM: pos.coords.altitude ?? null };
     map?.getSource('me')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [me.lng, me.lat] } }] });
     $('#b-loc').classList.add('on');
     if (first && fly && mapReady) map.easeTo({ center: [me.lng, me.lat], zoom: Math.max(map.getZoom(), 10) });
@@ -1762,6 +1779,7 @@ function spotHtml() {
   return `<div class="mh"><h3>¿Qué va pasando?</h3><button class="link" data-x>Cerrar</button></div>
    <p class="msub">Desde ${esc(ref.k)}. Primero los que vas a ver pasar; el punto en el círculo es dónde está en tu cielo (centro = encima de ti).</p>
    <div class="group over">${ls.length ? ls.map(row).join('') : '<div class="item"><span class="t"><small>No hay aviones arriba del horizonte en 40 NM.</small></span></div>'}</div>
+   <button class="btn" data-vercam style="width:100%;margin-top:12px"><svg style="width:18px;height:18px;vertical-align:-3px;margin-right:6px"><use href="#i-cam"/></svg>Buscarlos con la cámara</button>
    ${ref.k === 'el centro del mapa' ? '<p class="msub">Para que sea desde donde estás, toca el botón de ubicación o mantén presionado el mapa en tu casa.</p>' : ''}`;
 }
 $('#b-over').addEventListener('click', () => {
@@ -1780,6 +1798,7 @@ $('#modal').addEventListener('click', (e) => {
   if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
   const h = e.target.closest('[data-h]'); if (h) { closeModal(); location.hash = '#radar'; select(h.dataset.h, true); return; }
   if (e.target.closest('[data-loc1]')) { closeModal(); startLoc(true); }
+  if (e.target.closest('[data-vercam]')) { closeModal(); abreVista(); return; }
   if (e.target.closest('[data-loc2]')) { closeModal(); prefs.useLoc = true; savePrefs(); startLoc(true); }
 });
 
@@ -2011,6 +2030,12 @@ function renderAj() {
     <div class="item"><span class="t"><b>Altura de tu punto sobre el mar</b><small>Para calcular el ángulo en el cielo</small></span><input class="inp" id="aj-elev" type="number" inputmode="numeric" value="${prefs.homeElev}" style="width:100px;text-align:right"> m</div>
    </div>
 
+   <div class="gt">Webcams públicas</div>
+   <div class="group">
+    <div class="item"><span class="t"><b>Tu llave de Windy Webcams</b><small style="white-space:normal">${(() => { try { return localStorage.getItem('cabina-windy'); } catch { return ''; } })() ? 'Guardada en este teléfono. No sale en los respaldos ni se sube a ningún lado.' : 'Sácala gratis en api.windy.com/keys y pégala aquí. Se guarda solo en este teléfono.'}</small></span></div>
+    <div class="item"><input class="inp mono" id="aj-windy" type="password" autocomplete="off" spellcheck="false" placeholder="Pega tu llave" style="flex:1"><button class="link" id="aj-windy-ok">Guardar</button>${(() => { try { return localStorage.getItem('cabina-windy'); } catch { return ''; } })() ? '<button class="link" id="aj-windy-x" style="color:var(--bad)">Borrar</button>' : ''}</div>
+   </div>
+
    <div class="gt">Tus datos</div>
    <div class="group">
     <button class="item" id="aj-bakf"><span class="t"><b>Descargar respaldo</b><small>Un archivo con bitácora, avisos, ajustes y escuela</small></span></button>
@@ -2073,8 +2098,10 @@ $('#aj').addEventListener('click', async (e) => {
   if (t.id === 'aj-home-x') { prefs.home = null; savePrefs(); drawHome(); renderAj(); }
   if (t.id === 'aj-del') { if (t.dataset.sure) { log.length = 0; saveLog(); renderAj(); toast('Bitácora borrada', '', 'var(--red)'); } else { t.dataset.sure = 1; t.querySelector('b').textContent = 'Toca otra vez para borrar todo'; } }
   if (t.id === 'aj-mute') { prefs.mute = prefs.mute && Date.now() < prefs.mute ? 0 : Date.now() + 864e5; savePrefs(); renderAj(); return; }
-  if (t.id === 'aj-bakf') { const data = { cabina: VER, fecha: new Date().toISOString() }; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'cabina-respaldo-' + new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }) + '.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
-  if (t.id === 'aj-bak') { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); try { await navigator.clipboard.writeText(JSON.stringify(data)); toast('Respaldo copiado', 'Pégalo en Notas para guardarlo.', 'var(--green)'); } catch { toast('No pude copiar', '', 'var(--red)'); } }
+  if (t.id === 'aj-windy-ok') { const v = ($('#aj-windy')?.value || '').trim(); if (!/^[A-Za-z0-9_-]{8,}$/.test(v)) return toast('Esa llave no parece de Windy', 'Cópiala completa desde api.windy.com/keys.', 'var(--red)'); try { localStorage.setItem('cabina-windy', v); } catch {} renderAj(); return toast('Llave guardada', 'Solo en este teléfono.', 'var(--good)'); }
+  if (t.id === 'aj-windy-x') { try { localStorage.removeItem('cabina-windy'); } catch {} renderAj(); return toast('Llave borrada', '', 'var(--ink2)'); }
+  if (t.id === 'aj-bakf') { const data = { cabina: VER, fecha: new Date().toISOString() }; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes' && k !== 'cabina-windy') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'cabina-respaldo-' + new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }) + '.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if (t.id === 'aj-bak') { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes' && k !== 'cabina-windy') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); try { await navigator.clipboard.writeText(JSON.stringify(data)); toast('Respaldo copiado', 'Pégalo en Notas para guardarlo.', 'var(--green)'); } catch { toast('No pude copiar', '', 'var(--red)'); } }
   if (t.id === 'aj-res') { modal(`<div class="mh"><h3>Restaurar respaldo</h3><button class="link" data-x>Cerrar</button></div><textarea class="inp" id="res-t" rows="6" placeholder="Pega aquí tu respaldo"></textarea><div style="height:10px"></div><button class="btn" id="res-go">Restaurar</button>`); $('#res-go').onclick = () => { try { const d = JSON.parse($('#res-t').value); for (const [k, v] of Object.entries(d)) if (k.startsWith('cabina-')) localStorage.setItem(k, v); location.reload(); } catch { toast('Ese texto no es un respaldo válido', '', 'var(--red)'); } }; }
 });
 

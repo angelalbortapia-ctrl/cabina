@@ -450,7 +450,7 @@ function mirar(ref, p, o = {}) {
   const alt = p.alt === 'g' ? 0 : (p.altg ?? p.alt ?? 0);
   const h = alt - (ref.elevFt ?? 0);
   const dft = Math.max(1, dNm * 6076.12);
-  const curv = dft * dft / (2 * 20902231) * 0.86; // curvatura con refracción
+  const curv = dft * dft / (2 * 20902231) * 0.75; // curvatura con refracción estándar (radio efectivo 4/3), igual que geocielo.js
   const el = deg(Math.atan2(h - curv, dft));
   // paso más cercano en plano local
   let cpa = null;
@@ -464,7 +464,7 @@ function mirar(ref, p, o = {}) {
       const cx = rx + vx * t, cy = ry + vy * t;
       cpa = { min: t, nm: Math.hypot(cx, cy), az: norm360(deg(Math.atan2(cx, cy))) };
       const dft2 = Math.max(1, cpa.nm * 6076.12);
-      cpa.el = deg(Math.atan2(h - dft2 * dft2 / (2 * 20902231) * 0.86, dft2));
+      cpa.el = deg(Math.atan2(h - dft2 * dft2 / (2 * 20902231) * 0.75, dft2));
     }
   }
   return { dNm, az, punto: punto16(az), el, visible: el > 0, acercandose: cpa != null, cpa };

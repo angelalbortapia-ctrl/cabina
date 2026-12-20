@@ -77,3 +77,12 @@ Apagado por defecto. Se enciende con la luna del buscador o en Ajustes. Cambia t
 - Tocar el cielo vacío: full/mid → tira → chip → pantalla limpia → chip. Jalón rápido hacia abajo: directo a chip.
 - Capas y la hoja nunca se enciman: abrir Capas baja la hoja a la tira; subir la hoja cierra Capas.
 - Nombres de clase nuevos con prefijo propio (`.tira`, `.chipav`, `.st-*`) porque `.strip` y `.chip` ya existían.
+
+## Vista de cámara y webcams (v16.1)
+
+- Una sola geometría (`geocielo.js`) para cámara, domo y predictor de webcams: acimut verdadero, caída por curvatura d²/(2·R·4/3), elevación, proyección estenopeica y orientación del teléfono como vectores (sin saltos en 359° → 0°). Pruebas en `tests/geocielo.test.js` (también en GitHub Actions).
+- Brújula: iOS usa `webkitCompassHeading` tras `requestPermission()` dentro del toque; Android usa `deviceorientationabsolute`. Se corrige con la declinación WMM2025 del aeropuerto más cercano y con el ajuste manual (±30°, deslizando de lado).
+- Degradación: cámara + brújula → cámara con rumbo a mano → domo de cielo (fondo carbón) → desde MMMX con aviso si no hay ubicación.
+- En el lente: el elegido y hasta 6 más cercanos (≥ 2°, ≤ 60 km); los demás, flechas en el borde. Más de 12 s sin dato o posición MLAT/TIS-B: retícula punteada y "pos. estimada".
+- Al cerrar o al salir de la app se apagan cámara, sensores y el bucle de dibujo.
+- Webcams: la llave de Windy la pega el usuario en Ajustes; vive solo en localStorage (`cabina-windy`) y no entra en los respaldos. Una imagen caducada pide los datos una sola vez. La geometría de cada cámara (rumbo, campo, inclinación) se guarda en IndexedDB.

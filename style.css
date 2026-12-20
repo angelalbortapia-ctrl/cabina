@@ -843,3 +843,52 @@ body.zen .recentrar{bottom:calc(var(--sab) + 14px)}
  body.con-avion .maplibregl-ctrl-bottom-right,body.con-avion .maplibregl-ctrl-bottom-left{bottom:calc(var(--hoja, 0px) + 4px)}
  body.zen .maplibregl-ctrl-bottom-right,body.zen .maplibregl-ctrl-bottom-left{bottom:calc(var(--sab) + 4px)}
 }
+
+/* ---------- vista de cámara y webcams (v16.1) ---------- */
+.vista{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overscroll-behavior:none}
+.vi-top{flex:none;display:flex;align-items:center;gap:var(--s2);padding:calc(var(--sat) + var(--s2)) var(--s3) var(--s2);background:var(--surface);border-bottom:1px solid var(--line)}
+.vi-x{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;background:var(--sunk);color:var(--ink)}
+.vi-x svg{width:20px;height:20px}
+.vi-tabs{display:flex;background:var(--sunk);border-radius:var(--r2);padding:3px}
+.vi-tabs button{height:34px;padding:0 14px;border-radius:6px;color:var(--ink2);font:600 var(--t2) var(--sans)}
+.vi-tabs button.on{background:var(--surface);color:var(--ink)}
+.vi-pill{margin-left:auto;font:500 var(--t1) var(--sans);color:var(--ink2);text-align:right;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vi-cielo{position:relative;flex:1;min-height:0;background:#14181E;overflow:hidden}
+.vi-cielo[hidden],.vi-web[hidden]{display:none}
+.vi-cielo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vi-cielo canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.vi-inicio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:var(--s4);pointer-events:none}
+.vi-inicio:empty{display:none}
+.vi-card{pointer-events:auto;max-width:360px;background:var(--surface);border-radius:var(--r3);padding:var(--s5) var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+.vi-card b{font-size:var(--t4);color:var(--ink)}
+.vi-card p{margin:0;color:var(--ink2);line-height:1.45}
+.vi-card .btn{width:100%}
+.vi-nota{font-size:var(--t1)}
+.vi-bar{position:absolute;left:var(--s3);right:var(--s3);bottom:calc(var(--sab) + var(--s3));display:flex;align-items:center;gap:var(--s2)}
+.vi-zoom{display:flex;background:rgba(20,24,30,.72);border-radius:20px;padding:3px}
+.vi-zoom button{height:34px;min-width:44px;border-radius:17px;color:#fff;font:600 13px var(--mono)}
+.vi-zoom button.on{background:#fff;color:#14181E}
+.vi-rumbo{flex:1;text-align:center;color:#fff;font-size:13px;text-shadow:0 0 3px #000}
+.vi-aj{height:36px;padding:0 12px;border-radius:18px;background:rgba(20,24,30,.72);color:#fff;font:600 13px var(--mono)}
+.vi-aj[hidden]{display:none}
+.vi-web{flex:1;min-height:0;overflow-y:auto;padding:var(--s3) var(--s4) calc(var(--sab) + var(--s5))}
+.vi-cam{padding:0;overflow:hidden;margin-bottom:var(--s3)}
+.vi-cam img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--sunk)}
+.vi-cam-h{padding:var(--s3) var(--s4) 0;display:flex;flex-direction:column}
+.vi-cam-h small{color:var(--ink2);font-size:var(--t1)}
+.vi-cam .muted,.vi-cam .vi-pred,.vi-cam .link{margin:var(--s2) var(--s4)}
+.vi-cam .link{display:inline-block;margin-bottom:var(--s3)}
+.vi-geo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);padding:var(--s3) var(--s4) 0}
+.vi-geo label{display:flex;flex-direction:column;gap:3px;font-size:var(--t1);color:var(--ink2);position:relative}
+.vi-geo input{width:100%;padding-right:18px}
+.vi-geo small{position:absolute;right:8px;bottom:10px}
+.vi-pred{display:flex;flex-direction:column;gap:6px}
+.vi-pred div{display:flex;flex-direction:column;font-size:var(--t1);color:var(--ink2)}
+.vi-pred b{color:var(--ink);font-size:var(--t2)}
+.vi-form{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.vi-form label{display:flex;flex-direction:column;gap:3px;font-size:var(--t1);color:var(--ink2)}
+.vi-form label:first-child,.vi-form label:nth-last-child(2),.vi-form .btn{grid-column:1/-1}
+@media (prefers-reduced-motion:reduce){.vi-tabs button{transition:none}}
+.vi-obs{position:absolute;left:var(--s3);top:var(--s3);display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:18px;background:rgba(20,24,30,.72);color:#fff;font:500 var(--t1) var(--sans)}
+.vi-obs[hidden]{display:none}
+.vi-obs .link{color:#fff;text-decoration:underline;font-weight:600}
