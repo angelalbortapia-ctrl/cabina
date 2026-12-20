@@ -67,9 +67,12 @@ function home() {
     <div><h2>${overall}% del curso de tierra</h2>
     <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}${sk > 1 ? `<br>${sk} días seguidos` : ''}</p></div></div>
   </div>
+  ${window.Practica?.mapa?.(S, M) || ''}
   ${(() => { const D = window.Cabina.datos || []; if (!D.length) return ''; const k = Math.floor(Date.now() / 864e5) % D.length; return `<div class="card fact"><small>Dato del día</small><p>${esc(D[k])}</p></div>`; })()}
   <div class="gt">Practicar</div>
   <div class="group">
+    ${row('#esc-gng', 'i-cloud', '¿Sales o no sales?', 'Decide con el METAR real de un aeropuerto', '')}
+    ${row('#esc-col', 'i-atis', 'Colación', 'Repite lo que dice la torre, en orden y por toques', '')}
     ${row('#esc-fc', 'i-layers', 'Tarjetas', 'Repaso espaciado', today ? String(today) : 'Al día')}
     ${row('#esc-ex', 'i-target', 'Simulacro de examen', '50 preguntas, se pasa con 80%', '')}
     ${row('#esc-wx', 'i-cloud', 'METAR en vivo', `${esc(S.icao)} y 17 aeropuertos más`, '')}
@@ -614,6 +617,7 @@ function show(h) {
   else if (h === 'esc-tools') tools();
   else if (h === 'esc-plan' && window.Cielo) { window.Cielo.plan(); top0(); return; }
   else if (h.startsWith('esc-panel') && window.Tablero) { window.Tablero.show(h); top0(); return; }
+  else if (window.Practica && window.Practica.show(h)) { top0(); return; }
   else home();
   if (!/^esc-(q|ex)/.test(h)) top0();
 }
