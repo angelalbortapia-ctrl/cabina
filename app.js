@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 15.3;
+const VER = 15.4;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -1392,8 +1392,18 @@ $('#b-loc').addEventListener('click', () => {
    <button class="btn" data-loc1>Usar ahora</button><div style="height:10px"></div>
    <button class="btn gray" data-loc2>Usar siempre que abra la app</button>`);
 });
+// retención local: días en que se abre la app (D1, D7, D30) y resumen de la sesión anterior; nada sale del teléfono
+const hoyK = () => new Date().toLocaleDateString('en-CA', { timeZone: N.TZ });
+(() => { const ap = store.get('aperturas', []); if (!ap.includes(hoyK())) { ap.push(hoyK()); store.set('aperturas', ap.slice(-400)); } })();
+function guardaSesion() { const nuevos = log.slice(0, Math.max(0, log.length - sesion.n0)); if (!nuevos.length) return; const tn = [...new Set(nuevos.map((x) => x.tipo || x.tn).filter((t) => t && !sesion.tipos0.has(t)))]; store.set('ultima-sesion', { fin: Date.now(), n: nuevos.length, nuevos: tn.slice(0, 5) }); }
+setTimeout(() => { const u = store.get('ultima-sesion', null); if (u && Date.now() - u.fin > 30 * 60e3) { store.set('ultima-sesion', null); toast('La última vez', `Viste ${u.n} ${u.n === 1 ? 'avión' : 'aviones'}${u.nuevos.length ? `, con ${u.nuevos.length} ${u.nuevos.length === 1 ? 'tipo nuevo' : 'tipos nuevos'}: ${u.nuevos.join(', ')}` : ''}.`); } }, 6000);
+function retencion() {
+  const ap = store.get('aperturas', []); if (!ap.length) return [];
+  const d0 = new Date(ap[0] + 'T12:00:00'), dif = (k) => Math.round((new Date(k + 'T12:00:00') - d0) / 864e5), hoy = dif(hoyK());
+  return [[1, 1, 1], [7, 7, 13], [30, 30, 59]].map(([n, a, b]) => [n, hoy < a ? 'aún no' : ap.some((k) => dif(k) >= a && dif(k) <= b) ? 'sí' : 'no']);
+}
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { stopLoc(); }
+  if (document.hidden) { stopLoc(); guardaSesion(); }
   else { if (prefs.useLoc && current === 'radar') startLoc(false); poll(); }
 });
 
@@ -1491,8 +1501,14 @@ function confirma(key, now) {
   return false;
 }
 function lanza(txt, sub, hex, rojo, p, k) {
-  toast._hex = hex || null; SND('chime'); toast(txt, sub, rojo ? 'var(--red)' : 'var(--orange)'); vibrate();
-  notify(txt, sub);
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: N.TZ });
+  const cupo = store.get('avisos-dia', { d: '', n: 0 }); if (cupo.d !== hoy) { cupo.d = hoy; cupo.n = 0; }
+  const urgente = k === 'em' || rojo, callado = (prefs.mute && Date.now() < prefs.mute) || cupo.n >= 3;
+  if (urgente || !callado) {
+    cupo.n++; store.set('avisos-dia', cupo);
+    toast._hex = hex || null; SND('chime'); toast(txt, sub, rojo ? 'var(--red)' : 'var(--ink)'); vibrate();
+    notify(txt, sub);
+  } else diag('aviso', null, 'callado: ' + txt);
   if (p && prefs.autolog && k !== 'ne') addLog(p, 'aviso', txt);
 }
 const MMMX = aptBy('MMMX');
@@ -1559,6 +1575,7 @@ async function notify(title, body) {
 
 // ---------- bitácora ----------
 const log = store.get('log', []);
+const sesion = { t0: Date.now(), n0: log.length, tipos0: new Set(log.map((x) => x.tipo || x.tn)) };
 function addLog(p, src, why) {
   const rt = routeOf(p); const ref = refPoint();
   const recent = log.find((x) => x.hex === p.hex && Date.now() - x.t < 30 * 60e3);
@@ -1570,22 +1587,23 @@ function addLog(p, src, why) {
 function renderBit() {
   const box = $('#bit');
   if (!log.length) { box.innerHTML = `<div class="empty"><svg><use href="#i-book"/></svg><b>Tu bitácora está vacía</b>Toca un avión en el radar y luego “Lo vi”. Los avisos también se guardan aquí solos.</div>`; return; }
+  if (!window.Hangar) { cargarJs('hangar.js').then(() => { if (current === 'bitacora') renderBit(); }).catch(() => {}); }
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
   const types = {}, als = {};
   for (const x of log) { types[x.tn] = (types[x.tn] || 0) + 1; if (x.al) als[x.al] = (als[x.al] || 0) + 1; }
   const top = Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 6); const max = top[0]?.[1] || 1;
   const days = {};
   for (const x of log.slice(0, 400)) { const k = new Date(x.t).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }); (days[k] = days[k] || []).push(x); }
-  box.innerHTML = `<div class="stats">
+  box.innerHTML = `${window.Hangar ? window.Hangar.render(log, store.get('practica-dias', [])) : ''}<div class="stats">
     <div class="stat"><small>Avistamientos</small><b>${fmt(log.length)}</b></div>
     <div class="stat"><small>Tipos distintos</small><b>${fmt(Object.keys(types).length)}</b></div>
     <div class="stat"><small>Aerolíneas</small><b>${fmt(Object.keys(als).length)}</b></div>
     <div class="stat"><small>Este mes</small><b>${fmt(log.filter((x) => x.t >= month.getTime()).length)}</b></div></div>
    <div class="gt">Los que más has visto</div>
    <div class="group bars">${top.map(([n, c]) => `<div class="bar"><b style="font-weight:500">${esc(n)}</b><span>${c}</span><i style="width:${(c / max * 100).toFixed(1)}%"></i></div>`).join('')}</div>
-   ${Object.entries(days).map(([d, xs]) => `<div class="gt">${esc(d.charAt(0).toUpperCase() + d.slice(1))}</div><div class="group">${xs.map((x) => `<div class="item"><span class="ico"><svg><use href="#${x.src === 'aviso' ? 'i-bell' : 'i-plane'}"/></svg></span><span class="t"><b>${esc(x.cs || x.reg || x.hex)} · ${esc(x.tn)}</b><small>${esc([x.al, x.o && x.d ? `${x.o} → ${x.d}` : '', x.why === x.tn ? 'Tipo que sigues' : x.why].filter(Boolean).join(' · ') || 'Sin ruta')}</small></span><span class="r">${new Date(x.t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}<br><button class="link" data-del="${esc(x.id)}" style="font-size:13px;padding:0;color:var(--ink3)">Borrar</button></span></div>`).join('')}</div>`).join('')}`;
+   ${Object.entries(days).map(([d, xs]) => `<div class="gt">${esc(d.charAt(0).toUpperCase() + d.slice(1))}</div><div class="group">${xs.map((x) => `<div class="item"><span class="ico"><svg><use href="#${x.src === 'aviso' ? 'i-bell' : 'i-plane'}"/></svg></span><span class="t"><b>${esc(x.cs || x.reg || x.hex)} · ${esc(x.tn)}</b><small>${esc([x.al, x.o && x.d ? `${x.o} → ${x.d}` : '', x.why === x.tn ? 'Tipo que sigues' : x.why].filter(Boolean).join(' · ') || 'Sin ruta')}</small></span><span class="r">${new Date(x.t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}<br><button class="link" data-share="${esc(x.id)}" style="font-size:13px;padding:0">Compartir</button> · <button class="link" data-del="${esc(x.id)}" style="font-size:13px;padding:0;color:var(--ink3)">Borrar</button></span></div>`).join('')}</div>`).join('')}`;
 }
-$('#bit').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; const i = log.findIndex((x) => x.id === b.dataset.del); if (i >= 0) { log.splice(i, 1); store.set('log', log); renderBit(); } });
+$('#bit').addEventListener('click', (e) => { const sh = e.target.closest('[data-share]'); if (sh) { const x = log.find((y) => y.id === sh.dataset.share); if (x) (window.Hangar ? Promise.resolve() : cargarJs('hangar.js')).then(() => window.Hangar.tarjeta(x)); return; } const b = e.target.closest('[data-del]'); if (!b) return; const i = log.findIndex((x) => x.id === b.dataset.del); if (i >= 0) { log.splice(i, 1); store.set('log', log); renderBit(); } });
 $('#b-csv').addEventListener('click', () => {
   const head = ['fecha', 'hora', 'vuelo', 'matricula', 'tipo', 'aerolinea', 'origen', 'destino', 'altitud_ft', 'velocidad_kt', 'distancia_km', 'motivo'];
   const rows = log.map((x) => { const d = new Date(x.t); return [d.toLocaleDateString('es-MX'), d.toLocaleTimeString('es-MX'), x.cs, x.reg, x.tn, x.al, x.o, x.d, x.alt ?? '', x.gs ?? '', x.km ?? '', x.why || x.src]; });
@@ -1607,6 +1625,7 @@ function renderAj() {
    </div>
    <div class="gt">Avisos mientras la app está abierta</div>
    <div class="group">
+    <button class="item" id="aj-mute"><span class="ico"><svg><use href="#i-bell"/></svg></span><span class="t"><b>${prefs.mute && Date.now() < prefs.mute ? 'Avisos en silencio' : 'Silenciar 24 horas'}</b><small style="white-space:normal">${prefs.mute && Date.now() < prefs.mute ? 'Hasta las ' + N.hora(prefs.mute) + ' de mañana. Toca para quitar el silencio. Las emergencias sí suenan.' : 'Máximo 3 avisos al día. Las emergencias siempre suenan.'}</small></span></button>
     <label class="item row"><span class="ico"><svg><use href="#i-bell"/></svg></span><span class="t"><b>Emergencias</b><small>Squawk 7500, 7600 o 7700, confirmado en dos lecturas</small></span><input type="checkbox" class="sw" data-r="emerg" ${r.emerg ? 'checked' : ''}></label>
     <label class="item row"><span class="t"><b>Avión raro aterrizando en MEX</b><small>A380, An-124, 747-8 y otros en final</small></span><input type="checkbox" class="sw" data-r="raroFinal" ${r.raroFinal ? 'checked' : ''}></label>
     <label class="item row"><span class="t"><b>MEX cambia de categoría</b><small>VFR, MVFR, IFR o LIFR según el METAR</small></span><input type="checkbox" class="sw" data-r="mmmxCat" ${r.mmmxCat ? 'checked' : ''}></label>
@@ -1643,6 +1662,7 @@ function renderAj() {
 
    <div class="gt">Tus datos</div>
    <div class="group">
+    <button class="item" id="aj-bakf"><span class="t"><b>Descargar respaldo</b><small>Un archivo con bitácora, avisos, ajustes y escuela</small></span></button>
     <button class="item" id="aj-bak"><span class="t"><b>Copiar respaldo</b><small>Bitácora, avisos y avance de la escuela</small></span></button>
     <button class="item" id="aj-res"><span class="t"><b>Restaurar respaldo</b></span></button>
     <button class="item" id="aj-del"><span class="t"><b style="color:var(--red)">Borrar la bitácora</b></span></button>
@@ -1678,6 +1698,7 @@ $('#aj').addEventListener('click', async (e) => {
     const med = lat.length ? lat.slice().sort((a, b) => a - b)[Math.floor(lat.length / 2)] : null;
     modal(`<div class="mh"><h3>Diagnóstico</h3><button class="link" data-x>Cerrar</button></div>
      <div class="kvgrid"><div><small>Última lectura ADS-B</small><b class="mono">${age == null ? '—' : N.edadTxt(age)}</b></div><div><small>Respuesta típica</small><b class="mono">${med == null ? '—' : med + ' ms'}</b></div><div><small>Fallas seguidas</small><b class="mono">${failCount}</b></div><div><small>Aviones en memoria</small><b class="mono">${planes.size}</b></div></div>
+     <div class="kvgrid">${retencion().map(([n, v]) => `<div><small>Volviste el día ${n}</small><b class="mono">${v}</b></div>`).join('')}</div>
      <div class="group"><div class="item"><span class="t"><b>Nodo propio (opcional)</b><small style="white-space:normal">Dirección https de un receptor propio con el mismo formato. Si falla, se usa la nube.</small></span></div><div class="item"><input class="inp mono" id="aj-nodo" type="url" inputmode="url" placeholder="https://" value="${esc(prefs.nodo || '')}"><button class="link" id="aj-nodo-ok" style="margin-left:8px">Guardar</button></div></div>
      <div class="group diag">${ev.length ? ev.map((x) => `<div class="item"><span class="t"><b class="mono">${esc(x.k)}${x.ms != null ? ' · ' + x.ms + ' ms' : ' · error'}</b><small class="mono">${esc(N.hora24(x.t))} ${esc(x.info)}</small></span></div>`).join('') : '<div class="item"><span class="t"><small>Sin eventos todavía.</small></span></div>'}</div>`);
     return;
@@ -1700,6 +1721,8 @@ $('#aj').addEventListener('click', async (e) => {
   if (t.dataset.unf) { const [k, x] = t.dataset.unf.split(':'); r[k] = r[k].filter((y) => y !== x); savePrefs(); renderAj(); }
   if (t.id === 'aj-home-x') { prefs.home = null; savePrefs(); drawHome(); renderAj(); }
   if (t.id === 'aj-del') { if (t.dataset.sure) { log.length = 0; store.set('log', log); renderAj(); toast('Bitácora borrada', '', 'var(--red)'); } else { t.dataset.sure = 1; t.querySelector('b').textContent = 'Toca otra vez para borrar todo'; } }
+  if (t.id === 'aj-mute') { prefs.mute = prefs.mute && Date.now() < prefs.mute ? 0 : Date.now() + 864e5; savePrefs(); renderAj(); return; }
+  if (t.id === 'aj-bakf') { const data = { cabina: VER, fecha: new Date().toISOString() }; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'cabina-respaldo-' + new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }) + '.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
   if (t.id === 'aj-bak') { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } try { await navigator.clipboard.writeText(JSON.stringify(data)); toast('Respaldo copiado', 'Pégalo en Notas para guardarlo.', 'var(--green)'); } catch { toast('No pude copiar', '', 'var(--red)'); } }
   if (t.id === 'aj-res') { modal(`<div class="mh"><h3>Restaurar respaldo</h3><button class="link" data-x>Cerrar</button></div><textarea class="inp" id="res-t" rows="6" placeholder="Pega aquí tu respaldo"></textarea><div style="height:10px"></div><button class="btn" id="res-go">Restaurar</button>`); $('#res-go').onclick = () => { try { const d = JSON.parse($('#res-t').value); for (const [k, v] of Object.entries(d)) if (k.startsWith('cabina-')) localStorage.setItem(k, v); location.reload(); } catch { toast('Ese texto no es un respaldo válido', '', 'var(--red)'); } }; }
 });

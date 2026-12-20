@@ -11,7 +11,7 @@ const AVISO = '<p class="src">Solo para estudio. Las decisiones reales dependen 
 // confianza antes de ver la respuesta: un error con «Seguro» va al banco de errores
 const confHtml = (sel) => `<div class="seg" role="group" aria-label="Qué tan seguro estás">${[['seguro', 'Seguro'], ['dudo', 'Lo dudo'], ['adivino', 'Adivino']].map(([k, t]) => `<button data-pact="conf" data-k="${k}" class="${sel === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function banco(item) { const b = store.get('practica-err', []); if (!b.some((x) => x.id === item.id)) { b.unshift(item); store.set('practica-err', b.slice(0, 60)); } }
-function stats(k, ok, conf) { const s = store.get('practica-st', {}); const x = s[k] || (s[k] = { n: 0, ok: 0, seguroMal: 0 }); x.n++; if (ok) x.ok++; if (!ok && conf === 'seguro') x.seguroMal++; store.set('practica-st', s); }
+function stats(k, ok, conf) { const dk = new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }); const ds = store.get('practica-dias', []); if (!ds.includes(dk)) { ds.push(dk); store.set('practica-dias', ds.slice(-400)); } const s = store.get('practica-st', {}); const x = s[k] || (s[k] = { n: 0, ok: 0, seguroMal: 0 }); x.n++; if (ok) x.ok++; if (!ok && conf === 'seguro') x.seguroMal++; store.set('practica-st', s); }
 
 // ---------- Go/No-Go con el METAR real ----------
 // Fuentes de los números: OACI Anexo 2, 4.2 (VFR en zona de control: techo 450 m / 1500 ft y visibilidad 5 km);
@@ -112,8 +112,46 @@ document.addEventListener('click', (e) => {
     case 'colquita': K.sel.splice(+k, 1); col(); break;
     case 'colrev': { K.done = true; const ok = K.sel.join('|') === K.it.ok.join('|'); stats('col', ok, K.conf); if (!ok && K.conf === 'seguro') banco({ id: K.it.id, t: 'Colación', atc: K.it.atc }); col(); break; }
     case 'colnew': col(true); break;
+    case 'retoans': { if (!R || R.done) break; const x = R.qs[R.i], o = x.ord[+k]; if (o.ok) R.ok++; else R.mal.push(x); R.i++; window.Cabina.snd?.(o.ok ? 'detent' : 'tick'); reto(); break; }
+    case 'retootra': retoNuevo(); R.libre = true; reto(); break;
   }
 });
+
+// ---------- reto diario de 60 segundos: preguntas mezcladas de todas las materias ----------
+let R = null, rT = 0;
+const hoyK = () => new Date().toLocaleDateString('en-CA', { timeZone: N.TZ });
+function retoNuevo() {
+  const M = (window.ESCUELA && window.ESCUELA.materias) || [];
+  const qs = shuffle(M.flatMap((m) => m.quiz.map((q, i) => ({ m: m.nombre, q, id: m.id + ':' + i })))).slice(0, 30)
+    .map((x) => { const ord = shuffle(x.q.o.map((t, i) => ({ t, ok: i === x.q.a }))); return { ...x, ord }; });
+  R = { qs, i: 0, ok: 0, mal: [], fin: Date.now() + 60000, done: false };
+}
+function reto() {
+  const prev = store.get('reto', null);
+  if (!R && prev && prev.d === hoyK()) {
+    box().innerHTML = `<a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a><h1 class="bigt" style="margin:8px 0 6px">Reto de hoy</h1><div class="score"><div class="big">${prev.ok}</div><p>respuestas buenas en 60 segundos hoy. Mañana hay otro.</p></div><button class="btn gray" data-pact="retootra">Practicar otra vez sin contar</button>`;
+    return;
+  }
+  if (!R) retoNuevo();
+  const left = Math.max(0, Math.ceil((R.fin - Date.now()) / 1000));
+  if (!R.done && (left <= 0 || R.i >= R.qs.length)) { R.done = true; clearInterval(rT); if (!R.libre) store.set('reto', { d: hoyK(), ok: R.ok }); stats('reto', R.ok >= 5, null); }
+  if (R.done) {
+    box().innerHTML = `<a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a><h1 class="bigt" style="margin:8px 0 6px">Reto de 60 segundos</h1>
+     <div class="score"><div class="big">${R.ok}</div><p>buenas de ${R.i} en 60 segundos</p></div>
+     ${R.mal.length ? `<div class="gt">Para repasar</div>${R.mal.map((x) => `<div class="expl" style="color:var(--ink)"><small style="color:var(--ink2)">${esc(x.m)}</small><p style="margin:4px 0 6px;font-weight:600">${esc(x.q.q)}</p><p style="margin:0" class="tx-good">${esc(x.q.o[x.q.a])}</p>${x.q.e ? `<p style="margin:4px 0 0;color:var(--ink2)">${esc(x.q.e)}</p>` : ''}</div>`).join('')}` : ''}
+     <button class="btn" data-go="#escuela">Listo</button>`;
+    R = null; return;
+  }
+  const x = R.qs[R.i];
+  box().innerHTML = `<a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a>
+   <div class="qhead" style="margin-top:12px"><span>${esc(x.m)}</span><span class="mono" id="retot">${left} s</span></div>
+   <div class="qbar"><i style="width:${(left / 60 * 100).toFixed(1)}%"></i></div>
+   <p class="qq">${esc(x.q.q)}</p>
+   ${x.ord.map((o, k) => `<button class="opt" data-pact="retoans" data-k="${k}">${esc(o.t)}</button>`).join('')}
+   <p class="muted mono" style="text-align:center">${R.ok} ${R.ok === 1 ? "buena" : "buenas"}</p>`;
+  clearInterval(rT); rT = setInterval(() => { if (!R || location.hash !== '#esc-reto') { clearInterval(rT); return; } const l = Math.max(0, Math.ceil((R.fin - Date.now()) / 1000)); const el = document.getElementById('retot'); if (el) el.textContent = l + ' s'; const bar = document.querySelector('#esc .qbar i'); if (bar) bar.style.width = (l / 60 * 100).toFixed(1) + '%'; if (l <= 0) reto(); }, 250);
+}
+function retoInfo() { const p = store.get('reto', null); return p && p.d === hoyK() ? `Hoy: ${p.ok} buenas` : 'Pendiente hoy'; }
 
 // mapa de competencias: conocimiento (quizzes), manejo de riesgo (Go/No-Go) y habilidad (colación)
 function mapa(S, M) {
@@ -127,10 +165,11 @@ function mapa(S, M) {
   return `<div class="gt">Tus competencias</div><div class="card bands" style="margin:0 0 24px">${filas.map(([t, v, sub, go]) => `<button data-go="${go}" style="display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 10px;width:100%;text-align:left;padding:8px 0"><span><b style="font-size:15px">${t}</b><small style="display:block;color:var(--ink2);font-size:13px">${esc(sub)}</small></span><em class="mono" style="font-style:normal;text-align:right;font-weight:600">${v == null ? '—' : v + '%'}</em><i style="grid-column:1/-1"><b style="width:${v || 0}%;background:var(--ink2)"></b></i></button>`).join('')}</div>`;
 }
 window.Practica = {
-  mapa,
+  mapa, retoInfo,
   show(h) {
     if (h === 'esc-gng') { if (!(G && G.load)) gng(!G || !!G.ans); return true; }
     if (h === 'esc-col') { col(!K || K.done); return true; }
+    if (h === 'esc-reto') { reto(); return true; }
     return false;
   },
 };
