@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 15.4;
+const VER = 15.6;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -320,11 +320,17 @@ function setupLayers() {
       id: 'ac', type: 'symbol', source: 'ac',
       layout: {
         'icon-image': ['concat', 'p-', ['get', 'f']], 'icon-rotate': ['get', 'rot'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-        'icon-size': ['interpolate', ['linear'], ['zoom'], 4, ['*', ['get', 's'], 0.42], 8, ['*', ['get', 's'], 0.62], 12, ['*', ['get', 's'], 0.82]],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 's'], 0.48], 9, ['*', ['get', 's'], 0.66], 12, ['*', ['get', 's'], 0.82], 16, ['*', ['get', 's'], 0.9]],
         'symbol-sort-key': ['get', 'sk'],
       },
       paint: { 'icon-color': acColor(), 'icon-halo-color': '#ffffff', 'icon-halo-width': 1.4, 'icon-halo-blur': 0.3, 'icon-opacity': ['case', ['==', ['get', 'old'], 1], 0.35, 1] },
     });
+    // efectos solo en el elegido y los más cercanos: sombra según el sol real, estela de condensación y luces
+    add('fx', { type: 'geojson', data: empty });
+    map.addLayer({ id: 'ac-sombra', type: 'symbol', source: 'fx', filter: ['==', ['get', 'k'], 'sombra'], layout: { 'icon-image': ['concat', 'p-', ['get', 'f']], 'icon-rotate': ['get', 'rot'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 's'], 0.48], 9, ['*', ['get', 's'], 0.66], 12, ['*', ['get', 's'], 0.82], 16, ['*', ['get', 's'], 0.9]] }, paint: { 'icon-color': '#0E1217', 'icon-opacity': ['get', 'o'] } }, 'ac');
+    map.addLayer({ id: 'estela', type: 'line', source: 'fx', filter: ['==', ['get', 'k'], 'estela'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.5, 12, 4], 'line-opacity': 0.55 } }, 'ac-sombra');
+    map.addLayer({ id: 'luz', type: 'circle', source: 'fx', filter: ['==', ['get', 'k'], 'luz'], paint: { 'circle-radius': 2.2, 'circle-color': ['get', 'c'], 'circle-opacity': 0.95 } });
+    map.addLayer({ id: 'luz-flash', type: 'circle', source: 'fx', filter: ['==', ['get', 'k'], 'flash'], paint: { 'circle-radius': 3, 'circle-color': ['get', 'c'], 'circle-opacity': 0 } });
     // posiciones por MLAT o TIS-B: anillo de incertidumbre, no la misma certeza que ADS-B
     map.addLayer({ id: 'ac-imp', type: 'circle', source: 'ac', filter: ['==', ['get', 'imp'], 1], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 6, 12, 16], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#5a6478', 'circle-stroke-width': 1, 'circle-stroke-opacity': 0.7 } }, 'ac');
     map.addLayer({
@@ -572,10 +578,57 @@ function visible(p) {
 function shown(p) {
   const t = predicted(p), d = p._d, now = performance.now();
   const dt = p._t ? Math.min(0.5, (now - p._t) / 1000) : 0; p._t = now;
-  if (!d || Math.abs(d[0] - t[0]) + Math.abs(d[1] - t[1]) > 0.3) { p._d = t.slice(); return t; }
+  const trk = p.trk || 0;
+  if (!d || Math.abs(d[0] - t[0]) + Math.abs(d[1] - t[1]) > 0.3) { p._d = t.slice(); p._r = trk; return t; }
   const a = 1 - Math.exp(-6 * dt);
   d[0] += (t[0] - d[0]) * a; d[1] += (t[1] - d[1]) * a;
+  p._r = p._r == null ? trk : (p._r + ((((trk - p._r) % 360) + 540) % 360 - 180) * (1 - Math.exp(-4 * dt)) + 360) % 360; // gira por el camino corto
   return [d[0], d[1]];
+}
+// sol: elevación y acimut desde un punto (sunPos da la declinación y la longitud subsolar)
+function solEn(lat, lon) {
+  const { dec, lon: sl } = sunPos(), H = rad(lon - sl), f = rad(lat), d = rad(dec);
+  const el = deg(Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H)));
+  return { el, az: bearing(lat, lon, dec, sl) };
+}
+let fxSet = new Set(), fxT = 0;
+function efectos(feats) {
+  const z = map.getZoom(), out = [];
+  if (performance.now() - fxT > 1000) { // cada segundo: el elegido y los 8 más cercanos al centro, desde zoom 8.5
+    fxT = performance.now(); const c = map.getCenter();
+    const cerca = z < 8.5 ? [] : feats.map((f) => [f.properties.id, Math.hypot(f.geometry.coordinates[0] - c.lng, f.geometry.coordinates[1] - c.lat)]).sort((a, b) => a[1] - b[1]).slice(0, 8).map((x) => x[0]);
+    fxSet = new Set(cerca); if (sel) fxSet.add(sel);
+  }
+  const sizeAt = (s) => s * (z <= 6 ? 0.48 : z <= 9 ? 0.48 + (z - 6) / 3 * 0.18 : z <= 12 ? 0.66 + (z - 9) / 3 * 0.16 : Math.min(0.9, 0.82 + (z - 12) / 4 * 0.08));
+  for (const f of feats) {
+    const pr = f.properties; if (!fxSet.has(pr.id)) continue;
+    const p = planes.get(pr.id); if (!p || pr.old) continue;
+    const [lo, la] = f.geometry.coordinates, px = map.project([lo, la]), r = rad(pr.rot), half = 32 * sizeAt(pr.s) * 0.46;
+    const at = (dx, dy) => { const q = map.unproject([px.x + dx * Math.cos(r) - dy * Math.sin(r), px.y + dx * Math.sin(r) + dy * Math.cos(r)]); return [q.lng, q.lat]; };
+    // sombra: hacia el lado contrario del sol, más lejos y más tenue cuanto más alto va; de noche no hay
+    const sol = solEn(la, lo);
+    if (sol.el > 5 && p.alt !== 'g') {
+      const h = typeof p.alt === 'number' ? p.alt : 0, dist = Math.min(22, 3 + h / 2200), a = rad(sol.az + 180);
+      const q = map.unproject([px.x + dist * Math.sin(a), px.y - dist * Math.cos(a)]);
+      out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [q.lng, q.lat] }, properties: { k: 'sombra', f: pr.f, s: pr.s, rot: pr.rot, o: +Math.max(0.06, 0.2 - h / 300000).toFixed(3) } });
+    }
+    // estela de condensación: solo en crucero frío (26,000 ft o más y −40 °C o menos), corta
+    const w = airCache[p.hex + ':' + Math.round((p.alt || 0) / 4000)];
+    if (typeof p.alt === 'number' && p.alt >= 26000 && w && w.t != null && w.t <= -40 && p.gs) out.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [at(0, half * 1.1), at(0, half * 1.1 + Math.min(90, 30 + z * 4))] }, properties: { k: 'estela' } });
+    // luces de navegación: roja en el ala izquierda y verde en la derecha; destellos solo en el elegido
+    if (z >= 11 || pr.sel) {
+      out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: at(-half, 0) }, properties: { k: 'luz', c: '#ff3b30' } }, { type: 'Feature', geometry: { type: 'Point', coordinates: at(half, 0) }, properties: { k: 'luz', c: '#30d158' } });
+      if (pr.sel) out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: at(-half, 0) }, properties: { k: 'flash', c: '#ffffff' } }, { type: 'Feature', geometry: { type: 'Point', coordinates: at(half, 0) }, properties: { k: 'flash', c: '#ffffff' } }, { type: 'Feature', geometry: { type: 'Point', coordinates: at(0, -half * 0.1) }, properties: { k: 'flash', c: '#ff453a', b: 1 } });
+    }
+  }
+  map.getSource('fx')?.setData({ type: 'FeatureCollection', features: out });
+}
+// destellos: dos por cada 1.2 s (menos de 3 por segundo) y el faro rojo una vez por segundo; nada con movimiento reducido
+function destellos(ts) {
+  if (!map.getLayer('luz-flash')) return;
+  if (calmMQ.matches || !sel) { map.setPaintProperty('luz-flash', 'circle-opacity', 0); return; }
+  const s = ts % 1200, b = ts % 1000, strobe = s < 90 || (s > 200 && s < 290), beacon = b < 150;
+  map.setPaintProperty('luz-flash', 'circle-opacity', ['case', ['has', 'b'], beacon ? 0.95 : 0, strobe ? 1 : 0]);
 }
 function render(anim) {
   if (!mapReady && !noMap) return;
@@ -587,9 +640,10 @@ function render(anim) {
     n++;
     const f = window.Siluetas.familia(p.t, p.cat, isMil(p));
     const lb = p.cs || p.r || p.hex.toUpperCase();
-    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: mapReady ? shown(p) : predicted(p) }, properties: { id: p.hex, rot: p.trk || 0, f, s: window.Siluetas.TAM[f] || 1, alt: p.alt === 'g' ? -1 : (p.alt ?? 0), sel: p.hex === sel ? 1 : 0, em: emerg(p) ? 1 : 0, old: Date.now() - p.ts > 15000 ? 1 : 0, imp: impreciso(p) ? 1 : 0, lb, sk: p.hex === sel ? 1e6 : (p.alt === 'g' ? 0 : (p.alt || 0)) } });
+    feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: mapReady ? shown(p) : predicted(p) }, properties: { id: p.hex, rot: mapReady && p._r != null ? p._r : (p.trk || 0), f, s: window.Siluetas.TAM[f] || 1, alt: p.alt === 'g' ? -1 : (p.alt ?? 0), sel: p.hex === sel ? 1 : 0, em: emerg(p) ? 1 : 0, old: Date.now() - p.ts > 15000 ? 1 : 0, imp: impreciso(p) ? 1 : 0, lb, sk: p.hex === sel ? 1e6 : (p.alt === 'g' ? 0 : (p.alt || 0)) } });
   }
   map?.getSource('ac')?.setData({ type: 'FeatureCollection', features: feats });
+  if (mapReady) efectos(feats);
   if (anim) return;
   if (noMap) renderNoMap();
   $('#count').textContent = n ? `${fmt(n)} aviones` : (lastFetch ? '0 aviones' : '…');
@@ -614,6 +668,7 @@ function frame(ts) {
   if (!mapReady || document.hidden || current !== 'radar' || ts - lastFrame < 80) return;
   lastFrame = ts;
   render(true);
+  destellos(ts);
 }
 requestAnimationFrame(frame);
 
@@ -967,11 +1022,20 @@ function profileSvg(s) {
    <path d="M0 ${(H / 2).toFixed(0)}H${W}" style="stroke:var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${area}" fill="url(#pfg)"/><path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.75" vector-effect="non-scaling-stroke"/>${gl ? `<path d="${gl}" fill="none" style="stroke:var(--ink3)" stroke-width="1.4" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>
    <div class="pt"><span>${hhmm(t0)}</span><span>${hhmm(t1)}</span></div></div>`;
 }
+// silueta propia del tipo cuando no hay foto con licencia: se dibuja una vez por familia y se tiñe con la tinta del tema
+const silCache = {};
+function siluetaImg(p) {
+  try {
+    const f = window.Siluetas.familia(p.t, p.cat, isMil(p));
+    if (!silCache[f]) { const d = window.Siluetas.draw(f, 96), c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d').putImageData(d, 0, 0); silCache[f] = c.toDataURL(); }
+    return `<span class="sil" style="-webkit-mask-image:url(${silCache[f]});mask-image:url(${silCache[f]})" aria-hidden="true"></span>`;
+  } catch { return '<svg viewBox="0 0 24 24"><use href="#i-plane"/></svg>'; }
+}
 function photoHtml(p, inf) {
   const ph = inf.photo;
   if (inf.loading) return `<div class="ph sk"></div>`;
   if (ph?.src) return `<figure class="ph"><img src="${esc(ph.src)}" alt="Foto de ${esc(p.r || 'este avión')}" referrerpolicy="no-referrer" onload="this.classList.add('in')"><figcaption><a href="${esc(ph.link)}" target="_blank" rel="noopener">© ${esc(ph.by || 'sin nombre')} · Planespotters</a></figcaption></figure>`;
-  return `<div class="ph none"><svg viewBox="0 0 24 24"><use href="#i-plane"/></svg><span>Todavía no hay foto de ${esc(p.r || 'este avión')}</span></div>`;
+  return `<div class="ph none">${siluetaImg(p)}<span>Todavía no hay foto de ${esc(p.r || 'este avión')}</span></div>`;
 }
 // ---------- instrumentos de la ficha ----------
 const P2 = (cx, cy, r, a) => [(cx + r * Math.cos(a)).toFixed(1), (cy + r * Math.sin(a)).toFixed(1)];

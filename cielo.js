@@ -379,13 +379,15 @@ function boardRows() {
       const sp = Math.max(gs || 0, dM < 30 ? 140 : 250);
       const eta = now + (dM / sp * 60 * (dM < 40 ? 1.2 : 1.08) + (dM > 40 ? 6 : 2)) * 60e3;
       const st = dM < 8 && alt < 9500 ? 'Aterrizando' : dM < 35 && alt < 13000 ? 'En aproximación' : 'En vuelo';
-      arr.push({ p, cs, from: o, eta, st, k: st === 'En vuelo' ? '' : 'go' });
+      const tot = o.la != null ? dist(o.la, o.lo, MEX.la, MEX.lo) : null;
+      arr.push({ p, cs, from: o, eta, st, k: st === 'En vuelo' ? '' : 'go', pct: tot ? Math.max(0, Math.min(100, (1 - dM / tot) * 100)) : null });
       const il = ilsFor({ ...p, alt: alt === 'g' ? 'g' : alt }, 'MMMX'); if (il) fin.push({ p, cs, from: o, il });
     } else if (o.i === 'MMMX' && dd.i !== 'MMMX') {
       if (alt === 'g') { if (dM < 3) dep.push({ p, cs, to: dd, sort: -1, st: gs > 6 ? 'Rodando' : 'En plataforma', k: gs > 6 ? 'go' : '' }); continue; }
       if (dM > 220) continue;
       const mins = dM / Math.max(gs || 200, 140) * 60 * 1.1 + 2;
-      dep.push({ p, cs, to: dd, sort: mins, tko: now - mins * 60e3, st: dM < 12 ? 'Despegando' : 'Despegó', k: 'ok' });
+      const tot = dd.la != null ? dist(MEX.la, MEX.lo, dd.la, dd.lo) : null;
+      dep.push({ p, cs, to: dd, sort: mins, tko: now - mins * 60e3, st: dM < 12 ? 'Despegando' : 'Despegó', k: 'ok', pct: tot ? Math.max(0, Math.min(100, dM / tot * 100)) : null });
     }
   }
   arr.sort((a, b) => a.eta - b.eta); dep.sort((a, b) => a.sort - b.sort); fin.sort((a, b) => a.il.d - b.il.d);
@@ -403,7 +405,7 @@ function boardPaint() {
     const ls = B.tab === 'arr' ? arr : dep;
     body = ls.length ? `<div class="brd-h"><span>${B.tab === 'arr' ? 'Hora est.' : 'Despegue'}</span><span>Vuelo</span><span>${B.tab === 'arr' ? 'Desde' : 'Hacia'}</span><span>Estado</span></div>` + ls.slice(0, 40).map((x) => {
       const tm = B.tab === 'arr' ? hm(x.eta) : x.tko ? hm(x.tko) : '--:--';
-      return `<button class="brd-r" data-bh="${esc(x.p.hex)}">${flap(tm, x.p.hex + 't')}<span class="b6 cs">${esc(x.cs)}</span>${flap(city(B.tab === 'arr' ? x.from : x.to).toUpperCase(), x.p.hex + 'c')}<span class="st ${x.k}">${flap(x.st.toUpperCase(), x.p.hex + 's')}</span></button>`;
+      return `<button class="brd-r" data-bh="${esc(x.p.hex)}">${flap(tm, x.p.hex + 't')}<span class="b6 cs">${esc(x.cs)}</span>${flap(city(B.tab === 'arr' ? x.from : x.to).toUpperCase(), x.p.hex + 'c')}<span class="st ${x.k}">${flap(x.st.toUpperCase(), x.p.hex + 's')}${x.pct != null ? `<i class="rbar" aria-hidden="true"><i style="width:${x.pct.toFixed(0)}%"></i></i>` : ''}</span></button>`;
     }).join('') : `<div class="brd-empty">${B.tab === 'arr' ? 'No encontré llegadas a MEX en el radar ahora.' : 'No encontré salidas de MEX en el radar ahora.'}</div>`;
   }
   box.innerHTML = `<div class="brd-tabs">${tabs.map(([k, t, n]) => `<button data-btab="${k}" class="${B.tab === k ? 'on' : ''}">${t}${B.data ? ` <small>${n}</small>` : ''}</button>`).join('')}</div>

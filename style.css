@@ -317,6 +317,7 @@ small.z{display:block;font:400 11px/1.3 var(--mono);color:var(--ink2);letter-spa
 .ph figcaption a{color:#fff;font-size:11px}
 .ph.none{aspect-ratio:auto;height:64px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink2);font-size:var(--t2);background:var(--surface)}
 .ph.none svg{width:22px;height:22px;color:var(--ink3)}
+.sil{display:block;width:40px;height:40px;background:var(--ink3);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;transform:rotate(90deg);flex:none}
 .sk,.ph.sk,.skl,.skb,.ltrbig.sk,.atr.wait .ltr .sk{background:linear-gradient(100deg,var(--sunk) 30%,var(--surface) 50%,var(--sunk) 70%);background-size:220% 100%;animation:shim 1.3s linear infinite}
 @keyframes shim{to{background-position:-220% 0}}
 .wxl .sk{display:block;height:14px;border-radius:var(--r1);margin:6px 0}

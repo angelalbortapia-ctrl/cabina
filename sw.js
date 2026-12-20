@@ -1,7 +1,7 @@
 // Cabina: guarda la app para abrir rápido. Los datos de vuelos y clima nunca se guardan aquí.
-const V = 15.4;
+const V = 15.6;
 const CACHE = 'cabina-v' + V;
-const SHELL = ['./', 'index.html', 'style.css?v=15.4', 'data.js?v=15.4', 'school.js?v=15.4', 'aeropuertos.js?v=15.4', 'mundo.js?v=15.4', 'siluetas.js?v=15.4', 'nucleo.js?v=15.4', 'app.js?v=15.4', 'atis.js?v=15.4', 'hangar.js?v=15.4', 'practica.js?v=15.4', 'escuela.js?v=15.4', 'panel.js?v=15.4', 'tablero.js?v=15.4', 'cielo.js?v=15.4', 'espacios.json',
+const SHELL = ['./', 'index.html', 'style.css?v=15.6', 'data.js?v=15.6', 'school.js?v=15.6', 'aeropuertos.js?v=15.6', 'mundo.js?v=15.6', 'siluetas.js?v=15.6', 'nucleo.js?v=15.6', 'app.js?v=15.6', 'atis.js?v=15.6', 'hangar.js?v=15.6', 'practica.js?v=15.6', 'escuela.js?v=15.6', 'panel.js?v=15.6', 'tablero.js?v=15.6', 'cielo.js?v=15.6', 'espacios.json',
   'fonts/Inter-400.woff2', 'fonts/Inter-600.woff2', 'fonts/JBM-Regular.woff2', 'fonts/JBM-Medium.woff2', 'fonts/JBM-Bold.woff2', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
