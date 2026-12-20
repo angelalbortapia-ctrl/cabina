@@ -330,6 +330,96 @@ function pistasActivas(planes, apt, min = 1) {
 // dirección del flujo: '05' o '23' para MMMX (primer número de la pista)
 const flujo = (rw) => String(rw || '').replace(/[LRC]$/, '');
 
+// ---------------- rutas ----------------
+// ¿la ruta del número de vuelo cuadra con dónde va el avión? (números reciclados, chárter, desvíos)
+// suma (pos→origen + pos→destino) contra origen→destino: arriba de 1.35× en crucero, no cuadra.
+function rutaCreible(p, o, d) {
+  if (!p || !o || !d || o.la == null || d.la == null || p.lat == null) return { ok: true, por: 'sin datos para validar' };
+  const total = distNm(o.la, o.lo, d.la, d.lo);
+  const a = distNm(o.la, o.lo, p.lat, p.lon), b = distNm(p.lat, p.lon, d.la, d.lo);
+  const r = total > 1 ? (a + b) / total : 1;
+  const cerca = a < 40 || b < 40; // en salida o llegada el avión puede ir para cualquier lado
+  if (!cerca && total > 60 && r > 1.35) return { ok: false, r, por: `su posición queda fuera del corredor (${r.toFixed(2)}×)` };
+  if (!cerca && p.trk != null && p.alt !== 'g' && p.gs > 120) {
+    const dev = Math.abs(adiff(p.trk, bearing(p.lat, p.lon, d.la, d.lo)));
+    if (dev > 120 && b > 150) return { ok: false, r, dev, por: `vuela en sentido contrario al destino (${Math.round(dev)}°)` };
+  }
+  return { ok: true, r, a, b, total };
+}
+// círculo máximo con puntos según la distancia y cortado en ±180°: devuelve una lista de tramos [[lon,lat],...]
+function circuloMaximo(la1, lo1, la2, lo2) {
+  const dNm = distNm(la1, lo1, la2, lo2);
+  const n = Math.max(16, Math.min(120, Math.round(dNm / 30)));
+  const p1 = rad(la1), l1 = rad(lo1), p2 = rad(la2), l2 = rad(lo2);
+  const dd = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2));
+  const pts = [];
+  if (!dd) return [[[lo1, la1], [lo2, la2]]];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n, A = Math.sin((1 - f) * dd) / Math.sin(dd), B = Math.sin(f * dd) / Math.sin(dd);
+    const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2);
+    pts.push([deg(Math.atan2(y, x)), deg(Math.atan2(z, Math.hypot(x, y)))]);
+  }
+  const out = [[pts[0]]];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (Math.abs(b[0] - a[0]) > 180) { // cruza el antimeridiano: cortar en ±180 con la latitud interpolada
+      const s = a[0] > 0 ? 1 : -1, bx = b[0] + 360 * s, f = (180 * s - a[0]) / (bx - a[0]), lat = a[1] + (b[1] - a[1]) * f;
+      out[out.length - 1].push([180 * s, lat]); out.push([[-180 * s, lat], b]);
+    } else out[out.length - 1].push(b);
+  }
+  return out;
+}
+// inicio de descenso: 3 NM por cada 1,000 ft a perder, +1 NM por cada 10 kt de viento de cola
+function tod(altFt, elevFt, colaKt = 0) {
+  if (altFt == null) return null;
+  const perder = altFt - (elevFt || 0);
+  if (perder < 3000) return 0;
+  return perder / 1000 * 3 + Math.max(0, colaKt) / 10;
+}
+// minutos a destino con un perfil de 3 tramos (ascenso, crucero, descenso) en vez de distancia/velocidad instantánea
+function eta3(p, faltaNm, elevDestFt = 0, colaKt = 0) {
+  if (faltaNm == null || !isFinite(faltaNm)) return null;
+  if (p.alt === 'g') return null;
+  const alt = p.alt || 0;
+  const gs = p.gs || 0;
+  const subiendo = (p.vs || 0) > 600 && alt < 24000;
+  // en ascenso la velocidad de ahora es baja: se usa una velocidad de crucero típica para el tramo restante
+  const crucero = subiendo ? Math.max(gs, Math.min(460, faltaNm > 250 ? 440 : 330)) : gs;
+  if (crucero < 60) return null;
+  const desc = Math.min(faltaNm, tod(alt, elevDestFt, colaKt) || 0);
+  const tCruc = (faltaNm - desc) / crucero * 60;
+  const tDesc = desc / Math.max(180, crucero * 0.72) * 60; // en descenso baja la velocidad
+  const aprox = faltaNm > 8 ? 4 : 1; // vectores y final
+  const m = tCruc + tDesc + aprox;
+  return m > 20 * 60 ? null : m;
+}
+// Douglas–Peucker sobre [lon, lat, ...]: tolerancia en NM, conserva curvas y quita puntos de línea recta
+function simplifica(pts, tolNm = 0.15) {
+  if (!pts || pts.length < 3) return pts || [];
+  const k = 60 * Math.cos(rad(pts[0][1] || 0));
+  const dseg = (p, a, b) => { const ax = a[0] * k, ay = a[1] * 60, bx = b[0] * k - ax, by = b[1] * 60 - ay, px = p[0] * k - ax, py = p[1] * 60 - ay; const l = bx * bx + by * by; const t = l ? Math.max(0, Math.min(1, (px * bx + py * by) / l)) : 0; return Math.hypot(px - t * bx, py - t * by); };
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const st = [[0, pts.length - 1]];
+  while (st.length) {
+    const [i, j] = st.pop(); let m = -1, md = 0;
+    for (let x = i + 1; x < j; x++) { const d = dseg(pts[x], pts[i], pts[j]); if (d > md) { md = d; m = x; } }
+    if (md > tolNm && m > 0) { keep[m] = 1; st.push([i, m], [m, j]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+// posible desvío o espera: desviación sostenida > 35° del rumbo al destino por más de 3 min, lejos de salida y llegada
+function desvio(muestras, now = Date.now()) {
+  const w = (muestras || []).filter((m) => now - m.t <= 6 * 60000);
+  if (w.length < 3) return null;
+  const desde = w.findIndex((m) => m.dev > 35 && !m.cerca);
+  if (desde < 0) return null;
+  const tramo = w.slice(desde);
+  if (tramo.some((m) => m.dev <= 35 || m.cerca)) return null;
+  if (tramo[tramo.length - 1].t - tramo[0].t < 3 * 60000) return null;
+  const giros = tramo.reduce((s, m, i) => i ? s + Math.abs(adiff(m.trk, tramo[i - 1].trk)) : 0, 0);
+  return { tipo: giros > 300 ? 'espera' : 'desvio', min: (tramo[tramo.length - 1].t - tramo[0].t) / 60000 };
+}
+
 // ---------------- NOTAM ----------------
 // Se queda solo con lo que cambia una decisión: pistas, ayudas a la navegación y cierres.
 function notamClase(txt) {
@@ -398,7 +488,8 @@ const N = { TZ, rad, deg, norm360, adiff, distNm, bearing,
   parseMetar, categoria, cambioCat, metarMs,
   cabeceras, pistaPorViento, aproximacion, pistasActivas, flujo,
   notamClase, notamFiltra,
-  punto16, mirar, SQ, RAROS, alertasDe };
+  punto16, mirar, SQ, RAROS, alertasDe,
+  rutaCreible, circuloMaximo, tod, eta3, simplifica, desvio };
 if (typeof module !== 'undefined' && module.exports) module.exports = N;
 else root.Nucleo = N;
 })(typeof self !== 'undefined' ? self : this);

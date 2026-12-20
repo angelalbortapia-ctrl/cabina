@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 14.1;
+const VER = 14.2;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -334,6 +334,16 @@ function ingest(d) {
     const last = p.trail[p.trail.length - 1];
     if (!last || Math.abs(last[0] - lon) + Math.abs(last[1] - lat) > 0.002) { p.trail.push([lon, lat, alt === 'g' ? 0 : alt, ts, gs, alt === 'g' ? 1 : 0]); if (p.trail.length > 400) p.trail.shift(); }
   }
+  // muestras para detectar desvío o espera del avión elegido y de los que tienen ruta
+  for (const p of planes.values()) {
+    if (p.alt === 'g' || p.trk == null || !p.cs) continue;
+    const r = routeCache[p.cs]?.v; if (!r || !r.ap || r.ap.length < 2) continue;
+    const d = r.ap[r.ap.length - 1], o = r.ap[0]; if (d.la == null || o.la == null) continue;
+    const h = p.devH || (p.devH = []); if (h.length && now - h[h.length - 1].t < 20000) continue;
+    const cerca = distNm(p.lat, p.lon, d.la, d.lo) < 40 || distNm(p.lat, p.lon, o.la, o.lo) < 40;
+    h.push({ t: now, dev: Math.abs(N.adiff(p.trk, bearing(p.lat, p.lon, d.la, d.lo))), trk: p.trk, cerca }); if (h.length > 30) h.shift();
+    p.desv = N.desvio(h, now);
+  }
   for (const [hex, p] of planes) if ((!seen.has(hex) && now - p.upd > 60000) || now - p.ts > 60000) planes.delete(hex);
   checkAlerts();
   askRoutes();
@@ -366,12 +376,19 @@ function askRoutes() {
     store.set('routes', routeCache); render(); if (sel || selApt) renderSheet();
   }).catch(() => {});
 }
-function routeOf(p) {
+// ruta por número de vuelo, validada contra dónde va el avión: si no cuadra, no se pinta (queda "por confirmar")
+function routeRaw(p) {
   const c = routeCache[p.cs]?.v;
-  if (c && c.ap && c.ap.length >= 2 && c.ok) return { o: c.ap[0], d: c.ap[c.ap.length - 1], db: 'adsb.lol' };
+  if (c && c.ap && c.ap.length >= 2 && c.ok) return { o: c.ap[0], d: c.ap[c.ap.length - 1], db: c.src || 'adsb.lol' };
   const i = infoCache[p.hex]?.route;
   if (i && i.origin && i.destination) return { o: { i: i.origin.icao_code, a: i.origin.iata_code, n: i.origin.name, c: i.origin.municipality, la: i.origin.latitude, lo: i.origin.longitude }, d: { i: i.destination.icao_code, a: i.destination.iata_code, n: i.destination.name, c: i.destination.municipality, la: i.destination.latitude, lo: i.destination.longitude }, db: 'adsbdb' };
   return null;
+}
+function routeOf(p) {
+  const r = routeRaw(p); if (!r) { p.rtNo = null; return null; }
+  const ck = N.rutaCreible(p, r.o, r.d);
+  if (!ck.ok) { p.rtNo = { ...r, por: ck.por }; return null; }
+  p.rtNo = null; return r;
 }
 // posición estimada entre lecturas
 // estima dónde va entre lecturas con su velocidad, rumbo y razón de viraje (máx. 20 s)
@@ -603,7 +620,7 @@ function drawTrail() {
   const p = planes.get(sel); if (!p) return;
   const tr = traceCache[p.hex]?.pts || [];
   const lastT = tr.length ? tr[tr.length - 1][0] : 0;
-  const pts = [...tr.map((x) => [x[2], x[1], x[3] === 'g' ? 0 : x[3]]), ...p.trail.filter((x) => !x[3] || x[3] > lastT), [...(p._d || predicted(p)), p.alt === 'g' ? 0 : p.alt]];
+  const pts = N.simplifica([...tr.map((x) => [x[2], x[1], x[3] === 'g' ? 0 : x[3]]), ...p.trail.filter((x) => !x[3] || x[3] > lastT), [...(p._d || predicted(p)), p.alt === 'g' ? 0 : p.alt]], 0.08);
   const feats = [];
   const n = pts.length;
   for (let i = 1; i < n; i++) feats.push({ type: 'Feature', properties: { c: altHex(pts[i][2]), o: +(0.35 + 0.6 * Math.pow(i / n, 0.6)).toFixed(2) }, geometry: { type: 'LineString', coordinates: [pts[i - 1].slice(0, 2), pts[i].slice(0, 2)] } });
@@ -611,7 +628,7 @@ function drawTrail() {
   const rt = routeOf(p);
   if (rt && rt.d.la != null) {
     const [lo, la] = predicted(p);
-    map.getSource('rt').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: gc(la, lo, rt.d.la, rt.d.lo) } }] });
+    map.getSource('rt').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'MultiLineString', coordinates: N.circuloMaximo(la, lo, rt.d.la, rt.d.lo) } }] });
   } else map.getSource('rt').setData({ type: 'FeatureCollection', features: [] });
 }
 function gc(a, b, c, d, n = 48) { const out = []; const p1 = rad(a), l1 = rad(b), p2 = rad(c), l2 = rad(d); const dd = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2)); if (!dd) return [[b, a], [d, c]]; for (let i = 0; i <= n; i++) { const f = i / n, A = Math.sin((1 - f) * dd) / Math.sin(dd), B = Math.sin(f * dd) / Math.sin(dd); const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2); out.push([deg(Math.atan2(y, x)), deg(Math.atan2(z, Math.sqrt(x * x + y * y)))]); } return out; }
@@ -874,13 +891,18 @@ function boardingPass(p, rt, tko0, inf) {
   const [lo, la] = predicted(p);
   if (!rt) {
     return `<div class="pass" style="--al:${color}"><div class="pass-hd"><span class="b6">${esc(cs)}</span><span>${esc(alName || 'Vuelo sin ruta publicada')}</span></div>
-    <div class="pass-none">${/^[A-Z]{3}\d/.test(p.cs) && !inf.loading ? 'Esta aerolínea no publicó la ruta de este vuelo.' : /^[A-Z]{3}\d/.test(p.cs) ? 'Buscando la ruta…' : 'Aviación general, privado o militar: no publica ruta.'}${tko ? ` Despegó a las ${hhmm(tko)}${N.zulu(tko) !== '—' && prefs.hora === 'ambas' ? ' (' + N.zulu(tko) + ')' : ''}.` : ''}</div></div>`;
+    <div class="pass-none">${p.rtNo ? `Ruta por confirmar: el número ${esc(p.cs)} aparece como ${esc((p.rtNo.o.a || p.rtNo.o.i) + '–' + (p.rtNo.d.a || p.rtNo.d.i))}, pero ${esc(p.rtNo.por)}. Puede ser un número reciclado, un chárter o un desvío.` : /^[A-Z]{3}\d/.test(p.cs) && !inf.loading ? 'Origen y destino no publicados para este vuelo.' : /^[A-Z]{3}\d/.test(p.cs) ? 'Buscando la ruta…' : 'Aviación general, privado o militar: no publica ruta.'}${tko ? ` Despegó a las ${hhmm(tko)}${N.zulu(tko) !== '—' && prefs.hora === 'ambas' ? ' (' + N.zulu(tko) + ')' : ''}.` : ''}</div></div>`;
   }
   let pct = null;
   if (rt.o.la != null && rt.d.la != null) { const a = distNm(rt.o.la, rt.o.lo, la, lo), b = distNm(la, lo, rt.d.la, rt.d.lo); pct = Math.max(0, Math.min(100, a / (a + b) * 100)); }
   const remain = rt.d.la != null ? distNm(la, lo, rt.d.la, rt.d.lo) : null;
   const total = rt.o.la != null && rt.d.la != null ? distNm(rt.o.la, rt.o.lo, rt.d.la, rt.d.lo) : null;
-  const eta = N.etaMin(remain, p.gs);
+  const dA = aptBy(rt.d.i) || aptBy(rt.d.a);
+  const wnd = airCache[p.hex + ':' + Math.round((p.alt || 0) / 4000)];
+  const cola = wnd && wnd.ws != null ? -N.compPista(wnd.wd, wnd.ws, p.trk || 0).frente : 0;
+  const eta = N.eta3(p, remain, dA ? dA.e : 0, cola);
+  const todNm = p.alt !== 'g' ? N.tod(p.alt, dA ? dA.e : 0, cola) : null;
+  const todPct = total && todNm != null && todNm > 0 && todNm < total ? Math.max(0, Math.min(100, (1 - todNm / total) * 100)) : null;
   const chk = N.revisaVuelo({ tko, llega: eta != null ? Date.now() + eta * 60000 : null, totalNm: total });
   tko = chk.tko;
   const apc = (x, end) => { const m = aptBy(x.i); const city = m ? cdmx(m.c) : cdmx(x.c || x.n || ''); const tag = m ? 'button' : 'div'; const chip = m && m.t >= 2 ? `<a class="atc-chip" href="#atis-${esc(m.i)}"><svg><use href="#i-atis"/></svg>Ver ATIS / ATC</a>` : ''; return `<div class="apw${end ? ' r' : ''}"><${tag} class="apc${end ? ' r' : ''}${m ? ' tap' : ''}"${m ? ` data-apt="${esc(m.i)}"` : ''}><small>${end ? 'Destino' : 'Origen'}</small><b class="b6">${esc(x.a || x.i || '—')}</b><span>${esc(city)}</span></${tag}>${chip}</div>`; };
@@ -889,7 +911,7 @@ function boardingPass(p, rt, tko0, inf) {
   return `<div class="pass" style="--al:${color}">
    <div class="pass-hd"><span class="b6">${esc(cs)}</span><span>${esc(alName)}</span></div>
    <div class="pass-rt">${apc(rt.o)}
-    <div class="pass-mid"><svg viewBox="0 0 120 24" preserveAspectRatio="none"><path d="M2 20Q60 -4 118 20" class="arc"/>${pct != null ? `<path d="M2 20Q60 -4 118 20" class="arc-on" pathLength="100" stroke-dasharray="${pct.toFixed(1)} 100"/>` : ''}</svg>${pct != null ? (() => { const t = pct / 100, y = (1 - t) ** 2 * 20 + 2 * (1 - t) * t * -4 + t * t * 20, ang = Math.atan2(48 * (2 * t - 1), 150) * 180 / Math.PI; return `<i style="left:${pct.toFixed(1)}%;top:${(6 + y).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${(90 + ang).toFixed(0)}deg)"><svg><use href="#i-plane"/></svg></i>`; })() : ''}${total ? `<em>${fmt(total * 1.852)} km</em>` : ''}</div>
+    <div class="pass-mid"><svg viewBox="0 0 120 24" preserveAspectRatio="none"><path d="M2 20Q60 -4 118 20" class="arc"/>${pct != null ? `<path d="M2 20Q60 -4 118 20" class="arc-on" pathLength="100" stroke-dasharray="${pct.toFixed(1)} 100"/>` : ''}</svg>${pct != null ? (() => { const t = pct / 100, y = (1 - t) ** 2 * 20 + 2 * (1 - t) * t * -4 + t * t * 20, ang = Math.atan2(48 * (2 * t - 1), 150) * 180 / Math.PI; return `<i style="left:${pct.toFixed(1)}%;top:${(6 + y).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${(90 + ang).toFixed(0)}deg)"><svg><use href="#i-plane"/></svg></i>`; })() : ''}${todPct != null && pct != null && todPct > pct ? `<b class="todm" style="left:${todPct.toFixed(1)}%" title="Inicio de descenso estimado"></b>` : ''}${total ? `<em>${fmt(total * 1.852)} km${pct != null ? ' · ' + Math.round(pct) + ' %' : ''}</em>` : ''}</div>
     ${apc(rt.d, 1)}</div>
    <div class="perf"></div>
    <div class="pass-ft">
@@ -897,7 +919,9 @@ function boardingPass(p, rt, tko0, inf) {
     ${cell('Llega aprox.', eta != null ? hhmmH(Date.now() + eta * 60000) : '—')}
     ${cell('Faltan', remain != null ? fmt(remain * 1.852) + ' km' : '—')}
     ${cell('Avión', esc(p.t || '—'))}
-   </div></div>`;
+   </div>
+   <div class="pass-note">${todNm && remain != null && remain > todNm ? `Inicio de descenso en unos <b class="mono">${fmt(Math.round((remain - todNm) * 1.852))} km</b> · ` : remain != null && todNm != null && remain <= todNm && p.alt !== 'g' ? 'En descenso al destino · ' : ''}${p.desv ? `<b>${p.desv.tipo === 'espera' ? 'Posible patrón de espera' : 'Posible desvío'}</b> · ` : ''}Ruta del número de vuelo (${esc(rt.db)}), coincide con su posición</div>
+   </div>`;
 }
 // ---------- afuera del avión (Open-Meteo) y qué avión es (Wikipedia) ----------
 const airCache = {}, wikiCache = {};

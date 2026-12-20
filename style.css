@@ -900,3 +900,5 @@ details.nore>summary{cursor:pointer;color:var(--ink2);font-size:14px;padding:8px
 .gt .ord{color:var(--ink2)}
 .mapveil{color:var(--ink2)}
 .pass-ft b{color:var(--ink)}
+.pass-note{padding:0 16px 14px;font-size:13px;line-height:1.4;color:var(--ink2)}
+.pass-mid .todm{position:absolute;top:10px;width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);background:var(--ink2);border-radius:1px}

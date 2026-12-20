@@ -208,3 +208,48 @@ test('alertas: squawk de emergencia y tipos raros', () => {
   assert.equal(N.alertasDe({ sq: '1200', t: 'A388' })[0].k, 'raro');
   assert.equal(N.alertasDe({ sq: '1200', t: 'B738' }).length, 0);
 });
+
+const MEX = { la: 19.436, lo: -99.072 }, ACA = { la: 16.757, lo: -99.753 }, CUN = { la: 21.036, lo: -86.877 };
+test('ruta: un número de vuelo reciclado que no cuadra con la posición se rechaza', () => {
+  // dice MEX–ACA pero va sobre Monterrey hacia el norte
+  const p = { lat: 25.7, lon: -100.3, alt: 35000, gs: 450, trk: 0 };
+  assert.equal(N.rutaCreible(p, MEX, ACA).ok, false);
+  // a mitad de camino MEX–CUN
+  const q = { lat: 20.3, lon: -93, alt: 37000, gs: 460, trk: 80 };
+  assert.equal(N.rutaCreible(q, MEX, CUN).ok, true);
+  // saliendo de MEX, aunque vire para otro lado, todavía no se juzga
+  assert.equal(N.rutaCreible({ lat: 19.5, lon: -99.0, alt: 9000, gs: 200, trk: 20 }, MEX, ACA).ok, true);
+});
+test('gran círculo: puntos según distancia y corte limpio en el antimeridiano', () => {
+  const corto = N.circuloMaximo(MEX.la, MEX.lo, 19.337, -99.566); // MEX–TLC
+  assert.equal(corto.length, 1); assert.equal(corto[0].length, 17);
+  const asia = N.circuloMaximo(MEX.la, MEX.lo, 35.55, 139.78); // MEX–HND
+  assert.equal(asia.length, 2);
+  for (const seg of asia) for (let i = 1; i < seg.length; i++) assert.ok(Math.abs(seg[i][0] - seg[i - 1][0]) < 180);
+  assert.equal(Math.abs(asia[0][asia[0].length - 1][0]), 180);
+});
+test('inicio de descenso (TOD): 3 NM por mil pies más viento de cola', () => {
+  assert.equal(N.tod(36000, 16), 107.952);
+  assert.equal(N.tod(36000, 16, 30), 110.952);
+  assert.equal(N.tod(9000, 7316), 0);
+});
+test('ETA de tres tramos: recién despegado no da horas absurdas', () => {
+  // saliendo de MEX a ACA subiendo a 180 kt sobre el suelo con 150 NM por delante
+  const m = N.eta3({ alt: 11000, gs: 180, vs: 2500 }, 150, 16);
+  assert.ok(m > 25 && m < 45, String(m));
+  // en crucero a 450 kt con 300 NM
+  const c = N.eta3({ alt: 36000, gs: 450, vs: 0 }, 300, 16);
+  assert.ok(c > 40 && c < 55, String(c));
+  assert.equal(N.eta3({ alt: 'g', gs: 10 }, 100), null);
+});
+test('Douglas–Peucker: quita puntos en línea recta y conserva el viraje', () => {
+  const pts = []; for (let i = 0; i <= 50; i++) pts.push([-99 + i * 0.01, 19]); pts.push([-98.5, 19.2]);
+  const s2 = N.simplifica(pts, 0.1);
+  assert.equal(s2.length, 3);
+});
+test('desvío o espera: solo si es sostenido más de 3 minutos', () => {
+  const now = 1e12, m = (k, dev, trk) => ({ t: now - k * 60000, dev, trk, cerca: false });
+  assert.equal(N.desvio([m(2, 50, 90), m(1, 50, 90), m(0, 50, 90)], now), null);
+  assert.equal(N.desvio([m(5, 50, 90), m(3, 55, 95), m(1, 60, 100), m(0, 50, 90)], now).tipo, 'desvio');
+  assert.equal(N.desvio([m(5, 50, 0), m(4, 120, 180), m(3, 60, 0), m(2, 130, 180), m(1, 60, 0), m(0, 120, 180)], now).tipo, 'espera');
+});
