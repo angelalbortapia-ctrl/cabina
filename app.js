@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 15.6;
+const VER = 15.7;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -1639,14 +1639,42 @@ async function notify(title, body) {
 
 // ---------- bitácora ----------
 const log = store.get('log', []);
+// bitácora en IndexedDB (más espacio que localStorage y sin bloquear la página). Migración con verificación:
+// solo se borra la copia vieja cuando la nueva se leyó completa; si algo falla, se queda en localStorage.
+const IDB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((ok, ko) => { const r = indexedDB.open('cabina', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }));
+  const tx = (mode, fn) => open().then((db) => new Promise((ok, ko) => { const t = db.transaction('kv', mode), req = fn(t.objectStore('kv')); t.oncomplete = () => ok(req && req.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error); }));
+  return { get: (k) => tx('readonly', (st) => st.get(k)), set: (k, v) => tx('readwrite', (st) => st.put(v, k)) };
+})();
+let logIdb = false, logT = 0;
+function saveLog() {
+  if (!logIdb) return store.set('log', log);
+  clearTimeout(logT); logT = setTimeout(() => IDB.set('log', log.slice()).catch(() => { logIdb = false; store.set('log', log); }), 300);
+}
+(async () => {
+  if (!window.indexedDB) return;
+  try {
+    const ls = localStorage.getItem('cabina-log');
+    if (ls != null) { // primera vez, o un respaldo restaurado: se pasa a IndexedDB y se verifica antes de borrar
+      const arr = JSON.parse(ls);
+      await IDB.set('log', arr); const back = await IDB.get('log');
+      if (!Array.isArray(back) || back.length !== arr.length) throw new Error('la copia no coincide');
+      localStorage.removeItem('cabina-log'); prefs.logIdb = 1; savePrefs(); logIdb = true; diag('migra', null, 'bitácora a IndexedDB: ' + arr.length);
+    } else if (prefs.logIdb) {
+      const arr = await IDB.get('log'); if (Array.isArray(arr)) log.splice(0, log.length, ...arr); logIdb = true;
+    }
+    if (current === 'bitacora') renderBit();
+  } catch (e) { logIdb = false; diag('migra', null, 'se queda en localStorage: ' + (e.message || e)); }
+})();
 const sesion = { t0: Date.now(), n0: log.length, tipos0: new Set(log.map((x) => x.tipo || x.tn)) };
 function addLog(p, src, why) {
   const rt = routeOf(p); const ref = refPoint();
   const recent = log.find((x) => x.hex === p.hex && Date.now() - x.t < 30 * 60e3);
-  if (recent) { if (src === 'manual') { recent.src = 'manual'; store.set('log', log); } return; }
+  if (recent) { if (src === 'manual') { recent.src = 'manual'; saveLog(); } return; }
   log.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: Date.now(), hex: p.hex, cs: p.cs, tipo: p.t || '', tn: tipoNombre(p.t, p.desc), reg: p.r || '', al: airline(p.cs) || infoCache[p.hex]?.route?.airline?.name || '', o: rt ? (rt.o.a || rt.o.i) : '', d: rt ? (rt.d.a || rt.d.i) : '', oc: rt?.o.c || '', dc: rt?.d.c || '', alt: p.alt === 'g' ? 0 : p.alt, gs: p.gs, km: ref ? +(distNm(ref.lat, ref.lng, p.lat, p.lon) * 1.852).toFixed(1) : null, src, why: why || '' });
   if (log.length > 3000) log.length = 3000;
-  store.set('log', log);
+  saveLog();
 }
 function renderBit() {
   const box = $('#bit');
@@ -1667,7 +1695,7 @@ function renderBit() {
    <div class="group bars">${top.map(([n, c]) => `<div class="bar"><b style="font-weight:500">${esc(n)}</b><span>${c}</span><i style="width:${(c / max * 100).toFixed(1)}%"></i></div>`).join('')}</div>
    ${Object.entries(days).map(([d, xs]) => `<div class="gt">${esc(d.charAt(0).toUpperCase() + d.slice(1))}</div><div class="group">${xs.map((x) => `<div class="item"><span class="ico"><svg><use href="#${x.src === 'aviso' ? 'i-bell' : 'i-plane'}"/></svg></span><span class="t"><b>${esc(x.cs || x.reg || x.hex)} · ${esc(x.tn)}</b><small>${esc([x.al, x.o && x.d ? `${x.o} → ${x.d}` : '', x.why === x.tn ? 'Tipo que sigues' : x.why].filter(Boolean).join(' · ') || 'Sin ruta')}</small></span><span class="r">${new Date(x.t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}<br><button class="link" data-share="${esc(x.id)}" style="font-size:13px;padding:0">Compartir</button> · <button class="link" data-del="${esc(x.id)}" style="font-size:13px;padding:0;color:var(--ink3)">Borrar</button></span></div>`).join('')}</div>`).join('')}`;
 }
-$('#bit').addEventListener('click', (e) => { const sh = e.target.closest('[data-share]'); if (sh) { const x = log.find((y) => y.id === sh.dataset.share); if (x) (window.Hangar ? Promise.resolve() : cargarJs('hangar.js')).then(() => window.Hangar.tarjeta(x)); return; } const b = e.target.closest('[data-del]'); if (!b) return; const i = log.findIndex((x) => x.id === b.dataset.del); if (i >= 0) { log.splice(i, 1); store.set('log', log); renderBit(); } });
+$('#bit').addEventListener('click', (e) => { const sh = e.target.closest('[data-share]'); if (sh) { const x = log.find((y) => y.id === sh.dataset.share); if (x) (window.Hangar ? Promise.resolve() : cargarJs('hangar.js')).then(() => window.Hangar.tarjeta(x)); return; } const b = e.target.closest('[data-del]'); if (!b) return; const i = log.findIndex((x) => x.id === b.dataset.del); if (i >= 0) { log.splice(i, 1); saveLog(); renderBit(); } });
 $('#b-csv').addEventListener('click', () => {
   const head = ['fecha', 'hora', 'vuelo', 'matricula', 'tipo', 'aerolinea', 'origen', 'destino', 'altitud_ft', 'velocidad_kt', 'distancia_km', 'motivo'];
   const rows = log.map((x) => { const d = new Date(x.t); return [d.toLocaleDateString('es-MX'), d.toLocaleTimeString('es-MX'), x.cs, x.reg, x.tn, x.al, x.o, x.d, x.alt ?? '', x.gs ?? '', x.km ?? '', x.why || x.src]; });
@@ -1784,10 +1812,10 @@ $('#aj').addEventListener('click', async (e) => {
   if (t.id === 'aj-f-add') { const v = $('#aj-f').value.trim().toUpperCase().replace(/\s/g, ''); if (v) { if (/^[A-Z]{3}\d/.test(v) && !v.includes('-')) { if (!r.cs.includes(v)) r.cs.push(v); } else if (!r.reg.includes(v)) r.reg.push(v); savePrefs(); renderAj(); askNotif(); } }
   if (t.dataset.unf) { const [k, x] = t.dataset.unf.split(':'); r[k] = r[k].filter((y) => y !== x); savePrefs(); renderAj(); }
   if (t.id === 'aj-home-x') { prefs.home = null; savePrefs(); drawHome(); renderAj(); }
-  if (t.id === 'aj-del') { if (t.dataset.sure) { log.length = 0; store.set('log', log); renderAj(); toast('Bitácora borrada', '', 'var(--red)'); } else { t.dataset.sure = 1; t.querySelector('b').textContent = 'Toca otra vez para borrar todo'; } }
+  if (t.id === 'aj-del') { if (t.dataset.sure) { log.length = 0; saveLog(); renderAj(); toast('Bitácora borrada', '', 'var(--red)'); } else { t.dataset.sure = 1; t.querySelector('b').textContent = 'Toca otra vez para borrar todo'; } }
   if (t.id === 'aj-mute') { prefs.mute = prefs.mute && Date.now() < prefs.mute ? 0 : Date.now() + 864e5; savePrefs(); renderAj(); return; }
-  if (t.id === 'aj-bakf') { const data = { cabina: VER, fecha: new Date().toISOString() }; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'cabina-respaldo-' + new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }) + '.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
-  if (t.id === 'aj-bak') { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } try { await navigator.clipboard.writeText(JSON.stringify(data)); toast('Respaldo copiado', 'Pégalo en Notas para guardarlo.', 'var(--green)'); } catch { toast('No pude copiar', '', 'var(--red)'); } }
+  if (t.id === 'aj-bakf') { const data = { cabina: VER, fecha: new Date().toISOString() }; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'cabina-respaldo-' + new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }) + '.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
+  if (t.id === 'aj-bak') { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); try { await navigator.clipboard.writeText(JSON.stringify(data)); toast('Respaldo copiado', 'Pégalo en Notas para guardarlo.', 'var(--green)'); } catch { toast('No pude copiar', '', 'var(--red)'); } }
   if (t.id === 'aj-res') { modal(`<div class="mh"><h3>Restaurar respaldo</h3><button class="link" data-x>Cerrar</button></div><textarea class="inp" id="res-t" rows="6" placeholder="Pega aquí tu respaldo"></textarea><div style="height:10px"></div><button class="btn" id="res-go">Restaurar</button>`); $('#res-go').onclick = () => { try { const d = JSON.parse($('#res-t').value); for (const [k, v] of Object.entries(d)) if (k.startsWith('cabina-')) localStorage.setItem(k, v); location.reload(); } catch { toast('Ese texto no es un respaldo válido', '', 'var(--red)'); } }; }
 });
 

@@ -74,6 +74,8 @@ function home() {
     ${row('#esc-reto', 'i-target', 'Reto de 60 segundos', 'Preguntas mezcladas de todas las materias', esc(window.Practica?.retoInfo?.() || ''))}
     ${row('#esc-gng', 'i-cloud', '¿Sales o no sales?', 'Decide con el METAR real de un aeropuerto', '')}
     ${row('#esc-col', 'i-atis', 'Colación', 'Repite lo que dice la torre, en orden y por toques', '')}
+    ${row('#esc-oral', 'i-book', 'Examen oral', 'Como con el inspector: si fallas, te repregunta', '')}
+    ${row('#esc-wb', 'i-gauge', 'Peso y balance', 'Carga el 172 y mira qué le pasa al avión', '')}
     ${row('#esc-fc', 'i-layers', 'Tarjetas', 'Repaso espaciado', today ? String(today) : 'Al día')}
     ${row('#esc-ex', 'i-target', 'Simulacro de examen', '50 preguntas, se pasa con 80%', '')}
     ${row('#esc-wx', 'i-cloud', 'METAR en vivo', `${esc(S.icao)} y 17 aeropuertos más`, '')}

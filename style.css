@@ -626,6 +626,7 @@ button.item:active,.results button:active{background:var(--sunk)}
 .plk i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:var(--s2);vertical-align:3px}
 .sigdot{display:inline-block;width:12px;height:12px;border-radius:var(--r1);margin-right:var(--s2);vertical-align:1px}
 .wxchips{display:flex;gap:var(--s2);overflow-x:auto}
+.wbt{font:500 10px var(--mono);fill:var(--ink2)}
 
 /* simulador de tablero: caras negras como las reales */
 .tblcard{background:var(--surface);border-radius:var(--r3);padding:var(--s3);margin-bottom:var(--s5)}
