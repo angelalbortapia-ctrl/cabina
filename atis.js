@@ -183,6 +183,7 @@ function activas(a, br) {
    <p class="muted">${choque ? `Los aviones aterrizan por la ${esc(fl)} aunque el viento del METAR favorece la ${esc(vw)}: con viento flojo la torre mantiene la pista por tránsito o ruido.` : 'Coincide con la pista que favorece el viento.'}</p></div>`;
 }
 function detail(a) {
+  window.Cabina.snd?.('squelch');
   const met = state.data[a.i];
   const fav = state.fav.includes(a.i);
   const fr = (a.f || []).filter((f) => /ATIS/.test(f[0]));

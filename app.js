@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 14.2;
+const VER = 15;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -17,13 +17,29 @@ const prefs = Object.assign({
   labels: true, ground: false, altColor: true, showHome: true, base: 'relieve', night: true,
   useLoc: false, home: null, homeElev: 2240, alertKm: 8,
   rules: { types: ['A388', 'B748', 'B744', 'B789', 'B77W'], emerg: true, mil: false, heli: false, cs: [], reg: [], near: false, raroFinal: true, mmmxCat: true, mmmxPista: true },
-  autolog: true, notif: false, units: 'ft', hora: 'ambas',
+  autolog: true, notif: false, units: 'ft', hora: 'ambas', sonidos: false,
   view: { lng: -99.072, lat: 19.436, z: 9.2 },
 }, store.get('prefs', {}));
 if (!prefs.v10) { prefs.altColor = true; prefs.base = prefs.base || 'relieve'; prefs.night = true; prefs.v10 = 1; }
 prefs.rules = Object.assign({ types: [], emerg: true, mil: false, heli: false, cs: [], reg: [], near: false, raroFinal: true, mmmxCat: true, mmmxPista: true }, prefs.rules || {});
 const savePrefs = () => store.set('prefs', prefs);
 window.Cabina.prefs = prefs; window.Cabina.savePrefs = savePrefs;
+// cuatro sonidos sintetizados (tope, campana, ruido de radio, tic); apagados por defecto y en modo ambiente,
+// así respetan el interruptor de silencio del iPhone. Envolventes con rampa para que no truenen.
+const SND = (() => {
+  let ctx = null;
+  const ac = () => { if (!ctx) { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {} ctx = new (window.AudioContext || window.webkitAudioContext)(); } if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  const tone = (c, t, f, type, peak, dur) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02); };
+  const play = {
+    detent: (c, t) => tone(c, t, 1750, 'triangle', 0.04, 0.03),
+    tick: (c, t) => tone(c, t, 2600, 'sine', 0.025, 0.02),
+    chime: (c, t) => { tone(c, t, 880, 'sine', 0.045, 0.45); tone(c, t + 0.09, 1320, 'sine', 0.035, 0.5); },
+    squelch: (c, t) => { const n = Math.floor(c.sampleRate * 0.12), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); src.connect(f).connect(g).connect(c.destination); src.start(t); },
+  };
+  return (k) => { if (!prefs.sonidos || document.hidden || !play[k]) return; try { const c = ac(); play[k](c, c.currentTime + 0.01); } catch {} };
+})();
+window.Cabina.snd = SND;
+document.addEventListener('change', (e) => { if (e.target.matches?.('input.sw')) SND('detent'); });
 
 // ---------- utilidades ----------
 const R_NM = 3440.065;
@@ -61,7 +77,7 @@ window.Cabina.tipoNombre = (t, d) => tipoNombre(t, d);
 function toast(title, sub, color) {
   if (document.getElementById('tour')) return;
   const t = $('#toast');
-  t.innerHTML = `<div class="tic" style="background:${color || 'var(--orange)'}"><svg><use href="#i-bell"/></svg></div><div><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>`;
+  t.innerHTML = `<div class="tic" style="background:${color || 'var(--ink)'}"><svg><use href="#i-bell"/></svg></div><div><b>${esc(title)}</b><small>${esc(sub || '')}</small></div>`;
   t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 6000);
   t.onclick = () => { t.hidden = true; if (toast._hex) select(toast._hex, true); };
 }
@@ -102,11 +118,12 @@ function makeIcon(path, size = 64) {
   x.fillStyle = '#000'; x.fill(new Path2D(path));
   return x.getImageData(0, 0, size, size);
 }
-const INK_COLOR = ['case', ['==', ['get', 'alt'], -1], '#8e8e93', '#16264a'];
-const acColor = () => ['case', ['==', ['get', 'em'], 1], '#e5383b', ['==', ['get', 'sel'], 1], '#1a6dff', prefs.altColor ? ALT_COLOR : INK_COLOR];
+const INK_COLOR = () => ['case', ['==', ['get', 'alt'], -1], '#8e8e93', noche() ? '#D5DDE5' : '#1B2330'];
+const acColor = () => ['case', ['==', ['get', 'em'], 1], noche() ? '#f07a72' : '#c4262b', ['==', ['get', 'sel'], 1], noche() ? '#ffffff' : '#0E1217', prefs.altColor ? ALT_COLOR() : INK_COLOR()];
 // paleta de altitud de Cabina: ámbar cerca del suelo, azul marino en crucero
 const ALT_STOPS = [[0, '#e8930c'], [6000, '#e0631d'], [14000, '#c93a5c'], [22000, '#8e3fb8'], [31000, '#3a5bd6'], [41000, '#14265a']];
-const ALT_COLOR = ['interpolate', ['linear'], ['get', 'alt'], -1, '#9aa0a6', ...ALT_STOPS.flat()];
+const ALT_STOPS_N = [[0, '#f0a640'], [6000, '#ee7a45'], [14000, '#e2687f'], [22000, '#b884e6'], [31000, '#7fa0f2'], [41000, '#c2d2f7']];
+const ALT_COLOR = () => ['interpolate', ['linear'], ['get', 'alt'], -1, '#9aa0a6', ...(noche() ? ALT_STOPS_N : ALT_STOPS).flat()];
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const FALLBACK_STYLE = {
   version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -146,19 +163,59 @@ function initMap() {
   for (const ev of ['touchend', 'touchmove', 'movestart']) map.on(ev, () => clearTimeout(lp));
   map.on('contextmenu', (e) => setHome(e.lngLat.lat, e.lngLat.lng));
 }
-// le da más vida al mapa claro: agua azul suave, parques en verde, tierra cálida
+// tema: día por defecto (hueso claro); la noche solo se activa a mano
+const noche = () => document.documentElement.dataset.tema === 'noche';
+const PAL = {
+  dia: { bg: '#f2f0eb', water: '#dfe6ec', wline: '#cfdae4', park: '#e5e9dd', aero: '#e6e5e8', bld: '#e7e4de', ink: '#1B2330', ink2: '#4a5260', halo: '#ffffff', home: '#4a5260' },
+  noche: { bg: '#10151B', water: '#0b1720', wline: '#11212c', park: '#111915', aero: '#1a2029', bld: '#161c23', road: '#28313c', road2: '#1e252e', bound: '#3A4552', txt: '#8F9AA7', ink: '#E6EDF3', ink2: '#A9B4C0', halo: '#10151B', home: '#A9B4C0' },
+};
+const pal = () => noche() ? PAL.noche : PAL.dia;
+const ORIG = new Map();
+function setP(id, prop, v) { const k = id + '|' + prop; try { if (!ORIG.has(k)) ORIG.set(k, map.getPaintProperty(id, prop)); map.setPaintProperty(id, prop, v); } catch {} }
+function resetP(id, prop) { const k = id + '|' + prop; if (ORIG.has(k)) try { map.setPaintProperty(id, prop, ORIG.get(k)); } catch {} }
+// mapa base apagado: agua, parques y edificios en tonos bajos; de noche también calles y nombres
 function tint() {
   try {
+    const n = noche(), P = pal();
     for (const l of map.getStyle().layers || []) {
-      const id = l.id.toLowerCase();
-      if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#f4f2ec');
-      else if (l.type === 'fill' && /water|ocean|lake|river/.test(id)) map.setPaintProperty(l.id, 'fill-color', '#cfe2f3');
-      else if (l.type === 'line' && /waterway|river/.test(id)) map.setPaintProperty(l.id, 'line-color', '#b9d5ee');
-      else if (l.type === 'fill' && /park|wood|forest|grass|green|landcover|nature|scrub/.test(id)) { map.setPaintProperty(l.id, 'fill-color', '#dcead3'); map.setPaintProperty(l.id, 'fill-opacity', 0.75); }
-      else if (l.type === 'fill' && /aeroway|airport/.test(id)) map.setPaintProperty(l.id, 'fill-color', '#e8e6f0');
-      else if (l.type === 'fill' && /building/.test(id)) map.setPaintProperty(l.id, 'fill-color', '#e9e6df');
+      const id = l.id.toLowerCase(), L = l.id;
+      if (l.type === 'background') { setP(L, 'background-color', P.bg); continue; }
+      if (l.type === 'raster' && L === 'osm') { if (n) { setP(L, 'raster-brightness-min', 0.86); setP(L, 'raster-brightness-max', 0.06); } else { resetP(L, 'raster-brightness-min'); resetP(L, 'raster-brightness-max'); } continue; }
+      if (l.source !== 'openmaptiles') continue;
+      if (l.type === 'fill' && /water|ocean|lake|river/.test(id)) setP(L, 'fill-color', P.water);
+      else if (l.type === 'line' && /waterway|river/.test(id)) setP(L, 'line-color', P.wline);
+      else if (l.type === 'fill' && /park|wood|forest|grass|green|landcover|nature|scrub/.test(id)) { setP(L, 'fill-color', P.park); setP(L, 'fill-opacity', 0.7); }
+      else if (l.type === 'fill' && /aeroway|airport/.test(id)) setP(L, 'fill-color', P.aero);
+      else if (l.type === 'fill' && /building/.test(id)) setP(L, 'fill-color', P.bld);
+      else if (l.type === 'fill') { if (n) setP(L, 'fill-color', P.bg); else resetP(L, 'fill-color'); }
+      else if (l.type === 'line') { if (n) setP(L, 'line-color', /boundary|admin/.test(id) ? P.bound : /motorway|trunk|primary|major/.test(id) ? P.road : P.road2); else resetP(L, 'line-color'); }
+      else if (l.type === 'symbol') { if (n) { setP(L, 'text-color', P.txt); setP(L, 'text-halo-color', P.halo); } else { resetP(L, 'text-color'); resetP(L, 'text-halo-color'); } }
     }
+    if (map.getLayer('relieve')) { setP('relieve', 'hillshade-shadow-color', n ? '#000000' : '#56688a'); setP('relieve', 'hillshade-highlight-color', n ? '#232c37' : '#ffffff'); setP('relieve', 'hillshade-accent-color', n ? '#0E1217' : '#56688a'); }
+    if (map.getLayer('night')) setP('night', 'fill-color', n ? '#000000' : '#0d1f4a');
+    ownColors();
   } catch {}
+}
+// capas propias: tinta y halo según el tema
+function ownColors() {
+  if (!map.getLayer('ac')) return;
+  const P = pal(), H = noche() ? 'rgba(16,21,27,.92)' : 'rgba(255,255,255,.95)';
+  for (const [id, pr, v] of [['home-fill', 'fill-color', P.home], ['home-line', 'line-color', P.home], ['home-pt', 'circle-color', P.halo], ['home-pt', 'circle-stroke-color', P.ink],
+    ['me-halo', 'circle-color', P.ink], ['me', 'circle-color', P.ink], ['me', 'circle-stroke-color', P.halo], ['ac-sel', 'circle-color', P.ink], ['ac-ring', 'circle-stroke-color', P.ink],
+    ['ac', 'icon-halo-color', P.halo], ['ac-lbl', 'text-color', P.ink2], ['ac-lbl', 'text-halo-color', H], ['ac-lbl-sel', 'text-color', P.ink], ['ac-lbl-sel', 'text-halo-color', H],
+    ['apt-dot', 'circle-color', P.halo], ['apt-dot', 'circle-stroke-color', P.ink], ['apt-lbl', 'text-color', P.ink], ['apt-lbl', 'text-halo-color', H], ['rwy', 'line-color', noche() ? '#8F9AA7' : '#3d4a63'],
+    ['iss', 'circle-stroke-color', P.halo], ['iss-lbl', 'text-halo-color', H], ['air-fir', 'line-color', P.ink2]]) if (map.getLayer(id)) setP(id, pr, v);
+  setP('ac', 'icon-color', acColor());
+}
+function setTema(on) {
+  document.documentElement.dataset.tema = on ? 'noche' : '';
+  if (!on) delete document.documentElement.dataset.tema;
+  try { localStorage.setItem('cabina-tema', on ? 'noche' : 'dia'); } catch {}
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0E1217' : '#f4f2ee');
+  const b = $('#b-tema'); if (b) { b.setAttribute('aria-pressed', String(!!on)); b.title = b.ariaLabel = on ? 'Volver al modo día' : 'Modo noche'; }
+  const sw = $('#aj-tema'); if (sw) sw.checked = !!on;
+  if (mapReady) tint();
+  drawR2d();
 }
 // relieve, satélite y noche bajo los aviones
 function firstTopLayer() {
@@ -211,22 +268,21 @@ function setupLayers() {
   tint(); add('rwy', { type: 'geojson', data: rwyGeo() });
   if (!map.getLayer('rwy')) {
     map.addLayer({ id: 'rwy', type: 'line', source: 'rwy', minzoom: 9, layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#3d4a63', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.9], 'line-width': ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'w'], 0.004], 15, ['*', ['get', 'w'], 0.26]] } });
-    map.addLayer({ id: 'apt-dot', type: 'circle', source: 'apt', filter: ['any', ['>=', ['get', 't'], 2], ['>=', ['zoom'], 7.5]], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['match', ['get', 't'], 3, 3.5, 2, 2.6, 2], 10, ['match', ['get', 't'], 3, 6, 2, 5, 4]], 'circle-color': '#ffffff', 'circle-stroke-color': '#16264a', 'circle-stroke-width': ['match', ['get', 't'], 3, 2, 1.5], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0] } });
-    map.addLayer({ id: 'apt-lbl', type: 'symbol', source: 'apt', filter: ['any', ['==', ['get', 't'], 3], ['>=', ['zoom'], 7.2]], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 11, 12], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-letter-spacing': 0.04, 'text-optional': true }, paint: { 'text-color': '#16264a', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6 } });
+    map.addLayer({ id: 'apt-dot', type: 'circle', source: 'apt', filter: ['any', ['>=', ['get', 't'], 2], ['>=', ['zoom'], 7.5]], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['match', ['get', 't'], 3, 3.5, 2, 2.6, 2], 10, ['match', ['get', 't'], 3, 6, 2, 5, 4]], 'circle-color': '#ffffff', 'circle-stroke-color': '#1B2330', 'circle-stroke-width': ['match', ['get', 't'], 3, 2, 1.5], 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 11, 1, 12.5, 0] } });
+    map.addLayer({ id: 'apt-lbl', type: 'symbol', source: 'apt', filter: ['any', ['==', ['get', 't'], 3], ['>=', ['zoom'], 7.2]], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 11, 12], 'text-offset': [0, 0.95], 'text-anchor': 'top', 'text-letter-spacing': 0.04, 'text-optional': true }, paint: { 'text-color': '#1B2330', 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.6 } });
   }
   if (!map.getLayer('home-fill')) {
-    map.addLayer({ id: 'home-fill', type: 'fill', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#007aff', 'fill-opacity': 0.06 } });
-    map.addLayer({ id: 'home-line', type: 'line', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': '#007aff', 'line-opacity': 0.45, 'line-width': 1.2, 'line-dasharray': [3, 2] } });
-    map.addLayer({ id: 'home-pt', type: 'circle', source: 'home', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#007aff', 'circle-stroke-width': 3 } });
+    map.addLayer({ id: 'home-fill', type: 'fill', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#1B2330', 'fill-opacity': 0.06 } });
+    map.addLayer({ id: 'home-line', type: 'line', source: 'home', filter: ['==', '$type', 'Polygon'], paint: { 'line-color': '#1B2330', 'line-opacity': 0.45, 'line-width': 1.2, 'line-dasharray': [3, 2] } });
+    map.addLayer({ id: 'home-pt', type: 'circle', source: 'home', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': '#1B2330', 'circle-stroke-width': 3 } });
     map.addLayer({ id: 'rt', type: 'line', source: 'rt', paint: { 'line-color': '#8e8e93', 'line-width': 1.4, 'line-opacity': 0.7, 'line-dasharray': [2, 2] } });
-    map.addLayer({ id: 'trail-glow', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 9, 'line-opacity': 0.16, 'line-blur': 4 } });
     map.addLayer({ id: 'trail', type: 'line', source: 'trail', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2, 10, 3.2], 'line-opacity': ['get', 'o'] } });
-    map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#007aff', 'circle-opacity': 0.15 } });
-    map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#007aff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
-    map.addLayer({ id: 'ac-sel', type: 'circle', source: 'ac', filter: ['==', ['get', 'sel'], 1], paint: { 'circle-radius': 18, 'circle-color': '#1a6dff', 'circle-opacity': 0.12, 'circle-blur': 0.2 } });
-    map.addLayer({ id: 'ac-ring', type: 'circle', source: 'ac', filter: ['==', ['get', 'sel'], 1], paint: { 'circle-radius': 17, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1a6dff', 'circle-stroke-width': 1.6, 'circle-stroke-opacity': 0.55 } });
-    map.addLayer({ id: 'iss-halo', type: 'circle', source: 'iss', paint: { 'circle-radius': 13, 'circle-color': '#ff9f0a', 'circle-opacity': 0.16 } });
-    map.addLayer({ id: 'iss', type: 'circle', source: 'iss', paint: { 'circle-radius': 5, 'circle-color': '#ff9f0a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+    map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#1B2330', 'circle-opacity': 0.15 } });
+    map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#1B2330', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
+    map.addLayer({ id: 'ac-sel', type: 'circle', source: 'ac', filter: ['==', ['get', 'sel'], 1], paint: { 'circle-radius': 18, 'circle-color': '#1B2330', 'circle-opacity': 0.12, 'circle-blur': 0.2 } });
+    map.addLayer({ id: 'ac-ring', type: 'circle', source: 'ac', filter: ['==', ['get', 'sel'], 1], paint: { 'circle-radius': 17, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1B2330', 'circle-stroke-width': 1.6, 'circle-stroke-opacity': 0.55 } });
+    map.addLayer({ id: 'iss-halo', type: 'circle', source: 'iss', paint: { 'circle-radius': 13, 'circle-color': '#e8930c', 'circle-opacity': 0.16 } });
+    map.addLayer({ id: 'iss', type: 'circle', source: 'iss', paint: { 'circle-radius': 5, 'circle-color': '#e8930c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
     map.addLayer({ id: 'iss-lbl', type: 'symbol', source: 'iss', layout: { 'text-field': 'Estación Espacial', 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-allow-overlap': true }, paint: { 'text-color': '#b25e00', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
     map.addLayer({
       id: 'ac', type: 'symbol', source: 'ac',
@@ -242,14 +298,15 @@ function setupLayers() {
     map.addLayer({
       id: 'ac-lbl', type: 'symbol', source: 'ac', minzoom: 8.5, filter: ['==', ['get', 'sel'], 0],
       layout: { 'text-field': ['get', 'lb'], 'text-font': ['Noto Sans Bold'], 'text-size': 10.5, 'text-offset': [0, 1.45], 'text-anchor': 'top', 'text-optional': true, 'text-padding': 4 },
-      paint: { 'text-color': '#16264a', 'text-halo-color': 'rgba(255,255,255,.96)', 'text-halo-width': 1.6 },
+      paint: { 'text-color': '#1B2330', 'text-halo-color': 'rgba(255,255,255,.96)', 'text-halo-width': 1.6 },
     });
     map.addLayer({
       id: 'ac-lbl-sel', type: 'symbol', source: 'ac', filter: ['==', ['get', 'sel'], 1],
       layout: { 'text-field': ['get', 'lb'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.6], 'text-anchor': 'top', 'text-allow-overlap': true },
-      paint: { 'text-color': '#007aff', 'text-halo-color': '#ffffff', 'text-halo-width': 2 },
+      paint: { 'text-color': '#1B2330', 'text-halo-color': '#ffffff', 'text-halo-width': 2 },
     });
   }
+  ownColors();
   mapReady = true; $('#mapveil').classList.add('off');
   if (wide()) { map.setPadding(viewPad(true)); openSheet(); } else $('#peek').hidden = false;
   setTimeout(() => { renderSheet(); renderPeek(); }, 2500);
@@ -405,11 +462,14 @@ const SIZE = { jet: 1, pesado: 1.22, cuatri: 1.32, ejecutivo: 0.82, helice: 0.8,
 let q = '';
 // radar polar 2D: anillos de 5, 15, 30 y 60 NM, ecos por marcación real, un barrido por cada lectura nueva
 let r2dHit = [], r2dSweep = 0;
+function cvCol() {}
 function drawR2d() {
   const cv = $('#r2d'); if (!cv) return;
   const W = cv.width, R = W / 2 - 28, cx = W / 2, cy = W / 2, ctx = cv.getContext('2d');
   const css = getComputedStyle(document.documentElement);
-  const ink = css.getPropertyValue('--ink').trim() || '#121a2c', ink2 = css.getPropertyValue('--ink2').trim() || '#6e6e73', line = css.getPropertyValue('--line').trim() || 'rgba(0,0,0,.15)', blue = css.getPropertyValue('--blue').trim() || '#1f56d6';
+  const probe = cvCol._c || (cvCol._c = document.createElement('canvas').getContext('2d'));
+  const tok = (k, fb) => { const v = css.getPropertyValue(k).trim(); probe.fillStyle = '#010203'; probe.fillStyle = v || fb; return probe.fillStyle === '#010203' ? fb : v; };
+  const n = noche(), ink = tok('--ink', n ? '#E6EDF3' : '#1B2330'), ink2 = tok('--ink2', n ? '#A9B4C0' : '#4a5260'), line = tok('--line', n ? '#27303B' : '#d9d6cf'), blue = tok('--acc', n ? '#b9c8e6' : '#2c3f63');
   const c = refPoint() ? { lat: refPoint().lat, lng: refPoint().lng } : prefs.view;
   const MAX = 60, rr = (nm) => R * Math.sqrt(Math.min(nm, MAX) / MAX); // escala raíz: cerca se ve con detalle
   ctx.clearRect(0, 0, W, W);
@@ -419,7 +479,7 @@ function drawR2d() {
   ctx.textAlign = 'center'; for (const [t, a] of [['N', 0], ['E', 90], ['S', 180], ['O', 270]]) ctx.fillText(t, cx + (R + 16) * Math.sin(rad(a)), cy - (R + 16) * Math.cos(rad(a)) + 7);
   // barrido sutil (6 %) que solo recorre una vez al llegar datos nuevos
   const sw = (performance.now() - r2dSweep) / 900;
-  if (sw < 1 && !calmMQ.matches) { const a0 = -Math.PI / 2 + sw * 2 * Math.PI; const g = ctx.createConicGradient ? ctx.createConicGradient(a0 - 0.6, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(31,86,214,0)'); g.addColorStop(0.095, 'rgba(31,86,214,.06)'); g.addColorStop(0.1, 'rgba(31,86,214,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); } requestAnimationFrame(drawR2d); }
+  if (sw < 1 && !calmMQ.matches) { const a0 = -Math.PI / 2 + sw * 2 * Math.PI; const g = ctx.createConicGradient ? ctx.createConicGradient(a0 - 0.6, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(128,138,152,0)'); g.addColorStop(0.095, 'rgba(128,138,152,.08)'); g.addColorStop(0.1, 'rgba(128,138,152,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); } requestAnimationFrame(drawR2d); }
   r2dHit = [];
   for (const p of planes.values()) {
     if (!visible(p)) continue;
@@ -428,7 +488,7 @@ function drawR2d() {
     const old = Date.now() - p.ts > 15000, selp = p.hex === sel;
     ctx.globalAlpha = old ? 0.35 : 1;
     ctx.save(); ctx.translate(x, y); ctx.rotate(rad(p.trk || 0));
-    ctx.fillStyle = emerg(p) ? '#c4262b' : selp ? blue : ink;
+    ctx.fillStyle = emerg(p) ? (n ? '#f07a72' : '#c4262b') : selp ? blue : ink;
     ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7, 8); ctx.lineTo(0, 4); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill();
     ctx.restore();
     if (impreciso(p)) { ctx.strokeStyle = ink2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
@@ -525,6 +585,7 @@ async function photoDirect(hex, reg) {
   } catch { return null; }
 }
 function select(hex, fly) {
+  if (hex && hex !== sel) SND('tick');
   if (window.Cabina.frozen) return window.Cielo?.pick?.(hex);
   const p = planes.get(hex); if (!p) return;
   if (sel !== hex) { photoKey = ''; sheetBig = false; }
@@ -574,17 +635,29 @@ const wideQ = matchMedia('(min-width: 900px)');
 const wide = () => wideQ.matches;
 let skyOpen = false;
 function openSheet() { const sh = $('#sheet'); if (sh.hidden) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); } $('#peek').hidden = true; }
-// hoja inferior deslizable: arriba la agranda, abajo la achica o la cierra
+// hoja inferior: se arrastra con el dedo; arriba la agranda, abajo la achica o la cierra; cuenta la velocidad del gesto
 (() => {
-  const sh = $('#sheet'), gb = $('#grab'); let y0 = null, dy = 0;
-  gb.addEventListener('touchstart', (e) => { if (wide()) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
-  gb.addEventListener('touchmove', (e) => { if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy > 0) sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
-  gb.addEventListener('touchend', () => {
-    if (y0 == null) return; y0 = null; sh.style.transition = ''; sh.style.transform = '';
-    if (dy < -40 && !sheetBig) { sheetBig = true; sh.classList.add('big'); }
-    else if (dy > 70) { if (sheetBig) { sheetBig = false; sh.classList.remove('big'); } else closeSheet(); }
-    gb._drag = Math.abs(dy) > 8; setTimeout(() => { gb._drag = false; }, 60);
+  const sh = $('#sheet'), gb = $('#grab'); let y0 = null, dy = 0, pts = [];
+  const vel = () => pts.length < 2 ? 0 : (pts[pts.length - 1].y - pts[0].y) / Math.max(1, pts[pts.length - 1].t - pts[0].t);
+  gb.addEventListener('pointerdown', (e) => { if (wide()) return; y0 = e.clientY; dy = 0; pts = [{ y: e.clientY, t: e.timeStamp }]; sh.classList.add('drag'); try { gb.setPointerCapture(e.pointerId); } catch {} });
+  gb.addEventListener('pointermove', (e) => {
+    if (y0 == null) return; dy = e.clientY - y0; pts.push({ y: e.clientY, t: e.timeStamp });
+    while (pts.length > 2 && e.timeStamp - pts[0].t > 100) pts.shift();
+    sh.style.transform = `translateY(${(dy > 0 ? dy : dy * 0.25).toFixed(1)}px)`;
   });
+  const end = () => {
+    if (y0 == null) return; y0 = null; const v = vel(); sh.classList.remove('drag');
+    const from = sh.style.transform || 'none'; sh.style.transform = '';
+    let close = false;
+    if ((v < -0.45 || dy < -40) && !sheetBig) { sheetBig = true; sh.classList.add('big'); }
+    else if (v > 0.45 || dy > 70) { if (sheetBig) { sheetBig = false; sh.classList.remove('big'); } else close = true; }
+    if (close) {
+      if (calmMQ.matches) closeSheet();
+      else { const a = sh.animate([{ transform: from }, { transform: 'translateY(100%)' }], { duration: 180, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }); a.finished.then(() => { closeSheet(); a.cancel(); }, () => closeSheet()); }
+    } else if (!calmMQ.matches && from !== 'none') sh.animate([{ transform: from }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    gb._drag = Math.abs(dy) > 8; setTimeout(() => { gb._drag = false; }, 60);
+  };
+  gb.addEventListener('pointerup', end); gb.addEventListener('pointercancel', end);
 })();
 function sideOff() { return wide() && !!prefs.sideOff; }
 function applySide(anim) {
@@ -594,6 +667,8 @@ function applySide(anim) {
   if (typeof mapReady !== 'undefined' && mapReady && wide()) map.easeTo({ padding: viewPad(), duration: anim ? 350 : 0 });
 }
 $('#b-side').addEventListener('click', () => { prefs.sideOff = !prefs.sideOff; savePrefs(); applySide(true); });
+$('#b-tema').addEventListener('click', () => setTema(!noche()));
+setTema(noche());
 function viewPad(closed) {
   if (wide()) return sideOff() ? { left: 76, top: 76, right: 70, bottom: 20 } : { left: 12 + 392 + 20, top: 20, right: 70, bottom: 20 };
   const sh = $('#sheet');
@@ -615,7 +690,7 @@ function focusOn(lng, lat, zoom) {
 }
 applySide(false);
 wideQ.addEventListener('change', () => { if (!mapReady) return; if (wide()) { openSheet(); renderSheet(); } else if (!sel && !selApt && !skyOpen) { $('#sheet').hidden = true; $('#peek').hidden = false; renderPeek(); } map.easeTo({ padding: viewPad(), duration: 0 }); });
-function altHex(a) { const stops = ALT_STOPS.map(([h, c]) => [h, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return ALT_STOPS[ALT_STOPS.length - 1][1]; }
+function altHex(a) { const AS = noche() ? ALT_STOPS_N : ALT_STOPS; const stops = AS.map(([h, c]) => [h, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]); if (a == null || a === 'g') return '#8e8e93'; for (let i = 1; i < stops.length; i++) if (a <= stops[i][0]) { const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], k = (a - a0) / (a1 - a0); return 'rgb(' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',') + ')'; } return AS[AS.length - 1][1]; }
 function drawTrail() {
   const p = planes.get(sel); if (!p) return;
   const tr = traceCache[p.hex]?.pts || [];
@@ -719,13 +794,13 @@ function rwyDiagram(a, m) {
     const [ax, ay] = T(p), [bx, by] = T(q);
     const len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len;
     const wpx = Math.max(5, Math.min(12, (w[3] || 100) * 0.3048 / 1000 * s * 2.2));
-    g += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#3a3f47" stroke-width="${wpx.toFixed(1)}"/>`;
-    g += `<line x1="${(ax + ux * 6).toFixed(1)}" y1="${(ay + uy * 6).toFixed(1)}" x2="${(bx - ux * 6).toFixed(1)}" y2="${(by - uy * 6).toFixed(1)}" stroke="#fff" stroke-width="1" stroke-dasharray="5 5" opacity=".8"/>`;
+    g += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" style="stroke:var(--ink)" stroke-width="${wpx.toFixed(1)}"/>`;
+    g += `<line x1="${(ax + ux * 6).toFixed(1)}" y1="${(ay + uy * 6).toFixed(1)}" x2="${(bx - ux * 6).toFixed(1)}" y2="${(by - uy * 6).toFixed(1)}" style="stroke:var(--bg)" stroke-width="1" stroke-dasharray="5 5" opacity=".8"/>`;
     g += `<text x="${(ax - ux * 15).toFixed(1)}" y="${(ay - uy * 15 + 4).toFixed(1)}" text-anchor="middle" class="rl">${esc(w[0])}</text><text x="${(bx + ux * 15).toFixed(1)}" y="${(by + uy * 15 + 4).toFixed(1)}" text-anchor="middle" class="rl">${esc(w[1])}</text>`;
   }
   let wind = '';
-  if (m && m.wspd > 0 && m.wdir !== 'VRB' && m.wdir != null) wind = `<text x="${W - 26}" y="${H - 52}" text-anchor="middle" class="rs">${m.wspd} kt</text><g transform="translate(${W - 26},${H - 26}) rotate(${m.wdir})"><circle r="17" fill="#fff" stroke="#d1d5db"/><path d="M0-12V10M-5 5L0 11 5 5" stroke="#007aff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-  return `<svg class="rwd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama de pistas"><g transform="translate(20,24)"><path d="M0-12L5 4 0 1-5 4z" fill="#3a3f47"/><text y="16" text-anchor="middle" class="rs">N</text></g>${g}${wind}</svg>`;
+  if (m && m.wspd > 0 && m.wdir !== 'VRB' && m.wdir != null) wind = `<text x="${W - 26}" y="${H - 52}" text-anchor="middle" class="rs">${m.wspd} kt</text><g transform="translate(${W - 26},${H - 26}) rotate(${m.wdir})"><circle r="17" style="fill:var(--surface);stroke:var(--line2)"/><path d="M0-12V10M-5 5L0 11 5 5" style="stroke:var(--ink)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  return `<svg class="rwd" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagrama de pistas"><g transform="translate(20,24)"><path d="M0-12L5 4 0 1-5 4z" style="fill:var(--ink)"/><text y="16" text-anchor="middle" class="rs">N</text></g>${g}${wind}</svg>`;
 }
 window.Cabina.apt = { nombre: (a) => aptNombre(a), ciudad: (a) => aptCiudad(a), hdg: (a, w, e) => rwyHdg(a, w, e), by: (c) => aptBy(c) };
 window.Cabina.openApt = (c, f) => openApt(c, f);
@@ -841,8 +916,8 @@ function profileSvg(s) {
   const line = pts.map((x, i) => `${i ? 'L' : 'M'}${X(x.t)} ${Ya(x.a)}`).join(' ');
   const gl = pts.filter((x) => x.g != null).map((x, i) => `${i ? 'L' : 'M'}${X(x.t)} ${Yg(x.g)}`).join(' ');
   return `<div class="card prof"><div class="pl"><span><i class="la"></i>Altitud · máx. ${fmt(amax)} ft</span><span><i class="lg"></i>Velocidad · máx. ${fmt(gmax)} kt</span></div>
-   <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#007aff" stop-opacity=".22"/><stop offset="1" stop-color="#007aff" stop-opacity="0"/></linearGradient></defs>
-   <path d="M0 ${(H / 2).toFixed(0)}H${W}" stroke="#e5e5ea" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${area}" fill="url(#pfg)"/><path d="${line}" fill="none" stroke="#007aff" stroke-width="1.8" vector-effect="non-scaling-stroke"/>${gl ? `<path d="${gl}" fill="none" stroke="#ff9500" stroke-width="1.4" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+   <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ink)" stop-opacity=".14"/><stop offset="1" style="stop-color:var(--ink)" stop-opacity="0"/></linearGradient></defs>
+   <path d="M0 ${(H / 2).toFixed(0)}H${W}" style="stroke:var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${area}" fill="url(#pfg)"/><path d="${line}" fill="none" style="stroke:var(--ink)" stroke-width="1.75" vector-effect="non-scaling-stroke"/>${gl ? `<path d="${gl}" fill="none" style="stroke:var(--ink3)" stroke-width="1.4" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>
    <div class="pt"><span>${hhmm(t0)}</span><span>${hhmm(t1)}</span></div></div>`;
 }
 function photoHtml(p, inf) {
@@ -854,35 +929,75 @@ function photoHtml(p, inf) {
 // ---------- instrumentos de la ficha ----------
 const P2 = (cx, cy, r, a) => [(cx + r * Math.cos(a)).toFixed(1), (cy + r * Math.sin(a)).toFixed(1)];
 function arcPath(cx, cy, r, a0, a1) { const [x0, y0] = P2(cx, cy, r, a0), [x1, y1] = P2(cx, cy, r, a1); return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`; }
-function dial(f, ticks) { // f de 0 a 1, arco de 270°
-  const a0 = 0.75 * Math.PI, span = 1.5 * Math.PI, a = a0 + span * Math.max(0, Math.min(1, f));
+// las agujas se dibujan una vez y luego se mueven con un resorte amortiguado (sin rebote visible)
+function dialSvg(ticks) {
+  const a0 = 0.75 * Math.PI, span = 1.5 * Math.PI;
   let t = ''; for (let i = 0; i <= ticks; i++) { const b = a0 + span * i / ticks; const [x0, y0] = P2(28, 28, 22, b), [x1, y1] = P2(28, 28, i % 2 ? 19.5 : 18, b); t += `M${x0} ${y0}L${x1} ${y1}`; }
-  const [nx, ny] = P2(28, 28, 17, a);
-  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${arcPath(28, 28, 24, a0, a0 + span)}" class="g-tr"/><path d="${arcPath(28, 28, 24, a0, a)}" class="g-on"/><path d="${t}" class="g-tk"/><path d="M28 28L${nx} ${ny}" class="g-nd"/><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
+  const [nx, ny] = P2(28, 28, 17, a0), arc = arcPath(28, 28, 24, a0, a0 + span);
+  return `<svg class="g" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${arc}" class="g-tr"/><path d="${arc}" class="g-on" pathLength="100" stroke-dasharray="0 100"/><path d="${t}" class="g-tk"/><g class="nd"><path d="M28 28L${nx} ${ny}" class="g-nd"/></g><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
 }
-function compass(h) {
+function compassSvg() {
   let t = ''; for (let i = 0; i < 36; i++) { const b = i * 10 * Math.PI / 180 - Math.PI / 2; const [x0, y0] = P2(28, 28, 24, b), [x1, y1] = P2(28, 28, i % 9 ? 21.5 : 19.5, b); t += `M${x0} ${y0}L${x1} ${y1}`; }
-  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${t}" class="g-tk"/><text x="28" y="14.5" class="g-n">N</text><g transform="rotate(${Math.round(h || 0)} 28 28)"><path d="M28 16.5c1 0 1.5 1 1.5 2.4v5.6l8 4.6v2.2l-8-2.3v5l2.6 2v1.6L28 36.5l-4.1 1.1V36l2.6-2v-5l-8 2.3v-2.2l8-4.6v-5.6c0-1.4.5-2.4 1.5-2.4z" class="g-pl"/></g></svg>`;
+  return `<svg class="g" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${t}" class="g-tk"/><text x="28" y="14.5" class="g-n">N</text><g class="nd"><path d="M28 16.5c1 0 1.5 1 1.5 2.4v5.6l8 4.6v2.2l-8-2.3v5l2.6 2v1.6L28 36.5l-4.1 1.1V36l2.6-2v-5l-8 2.3v-2.2l8-4.6v-5.6c0-1.4.5-2.4 1.5-2.4z" class="g-pl"/></g></svg>`;
 }
-function vsi(v) {
-  const f = Math.max(-1, Math.min(1, (v || 0) / 4000)), a = Math.PI + f * 0.92 * Math.PI;
+function vsiSvg() {
   let t = ''; for (let i = -4; i <= 4; i++) { const b = Math.PI + i / 4 * 0.92 * Math.PI; const [x0, y0] = P2(28, 28, 24, b), [x1, y1] = P2(28, 28, i % 2 ? 21.5 : 19.5, b); t += `M${x0} ${y0}L${x1} ${y1}`; }
-  const [nx, ny] = P2(28, 28, 18, a);
-  return `<svg class="g" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${t}" class="g-tk"/><text x="37" y="20" class="g-s">▲</text><text x="37" y="41" class="g-s">▼</text><path d="M28 28L${nx} ${ny}" class="g-nd"/><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
+  const [nx, ny] = P2(28, 28, 18, Math.PI);
+  return `<svg class="g" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27.5" class="g-face"/><path d="${t}" class="g-tk"/><text x="37" y="20" class="g-s">▲</text><text x="37" y="41" class="g-s">▼</text><g class="nd"><path d="M28 28L${nx} ${ny}" class="g-nd"/></g><circle cx="28" cy="28" r="2.6" class="g-hub"/></svg>`;
 }
+function instrumentsShell() {
+  const T = (k, svg) => `<div class="ins" data-i="${k}">${svg}<div><small></small><b class="b6"></b><em></em></div></div>`;
+  return `<div class="inst">${T('alt', dialSvg(9))}${T('gs', dialSvg(12))}${T('trk', compassSvg())}${T('vs', vsiSvg())}</div>`;
+}
+// resorte por aguja: k rigidez, c amortiguamiento (0.9 del crítico); se detiene solo y no corre con la app oculta
+const INS = (() => {
+  const st = {}, K = 70, C = 2 * Math.sqrt(70) * 0.9; let raf = 0, last = 0;
+  const angle = { alt: (x) => x * 270, gs: (x) => x * 270, trk: (x) => x, vs: (x) => x * 0.92 * 180 };
+  function draw(k) {
+    const el = document.querySelector(`.ins[data-i="${k}"]`); if (!el) return false;
+    const x = st[k].x; el.querySelector('.nd')?.setAttribute('transform', `rotate(${angle[k](x).toFixed(2)} 28 28)`);
+    const on = el.querySelector('.g-on'); if (on) on.setAttribute('stroke-dasharray', `${Math.max(0, Math.min(100, x * 100)).toFixed(2)} 100`);
+    return true;
+  }
+  function step(ts) {
+    raf = 0; const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016); last = ts; let moving = false;
+    for (const k in st) {
+      const s = st[k]; const a = K * (s.t - s.x) - C * s.v; s.v += a * dt; s.x += s.v * dt;
+      if (Math.abs(s.t - s.x) < 0.0005 * (k === 'trk' ? 360 : 1) && Math.abs(s.v) < 0.001 * (k === 'trk' ? 360 : 1)) { s.x = s.t; s.v = 0; } else moving = true;
+      if (!draw(k)) delete st[k];
+    }
+    if (moving && !document.hidden) raf = requestAnimationFrame(step); else last = 0;
+  }
+  function set(k, target) {
+    if (target == null || !isFinite(target)) return;
+    let s = st[k];
+    if (!s) { s = st[k] = { x: target, v: 0, t: target }; draw(k); return; }
+    s.t = k === 'trk' ? s.x + ((((target - s.x) % 360) + 540) % 360 - 180) : target; // compás por el camino corto
+    if (calmMQ.matches || document.hidden) { s.x = s.t; s.v = 0; draw(k); return; }
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  function reset() { for (const k in st) delete st[k]; if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; }
+  return { set, reset };
+})();
 function instruments(p) {
   const g = p.alt === 'g';
   const vs = p.vs == null ? null : Math.abs(p.vs) < 150 ? 0 : p.vs;
-  const tile = (svg, lbl, val, unit, sub) => `<div class="ins">${svg}<div><small>${lbl}</small><b class="b6">${val}</b><em>${unit}${sub ? ' · ' + sub : ''}</em></div></div>`;
-  return `<div class="inst">
-   ${tile(dial(g ? 0 : (p.alt || 0) / 45000, 9), p.alt >= TA ? 'Nivel de vuelo' : 'Altitud (QNH)', g ? 'Tierra' : p.alt == null ? '—' : p.alt >= TA ? 'FL' + String(Math.round(p.alt / 100)).padStart(3, '0') : fmt(p.alt), g || p.alt == null ? '' : p.alt >= TA ? fmt(p.alt) + ' ft std' : 'ft', '')}
-   ${tile(dial((p.gs || 0) / 600, 12), 'Velocidad', fmt(p.gs), 'kt', fmt((p.gs || 0) * 1.852) + ' km/h')}
-   ${tile(compass(p.trk), 'Rumbo', p.trk == null ? '—' : String(Math.round(p.trk)).padStart(3, '0') + '°', p.trk == null ? '' : 'al ' + card8(p.trk), '')}
-   ${tile(vsi(vs), 'Vertical', vs == null ? '—' : vs === 0 ? 'Nivel' : (vs > 0 ? '+' : '−') + fmt(Math.abs(vs)), vs ? 'ft/min' : '', vs > 0 ? 'subiendo' : vs < 0 ? 'bajando' : '')}
-  </div>`;
+  const txt = (k, lbl, val, unit, sub) => { const el = document.querySelector(`.ins[data-i="${k}"]`); if (!el) return; const [sm, b, em] = el.querySelectorAll('small,b,em'); if (sm.textContent !== lbl) sm.textContent = lbl; if (b.textContent !== val) b.textContent = val; const u = unit + (sub ? ' · ' + sub : ''); if (em.textContent !== u) em.textContent = u; };
+  txt('alt', p.alt >= TA ? 'Nivel de vuelo' : 'Altitud (QNH)', g ? 'Tierra' : p.alt == null ? '—' : p.alt >= TA ? 'FL' + String(Math.round(p.alt / 100)).padStart(3, '0') : fmt(p.alt), g || p.alt == null ? '' : p.alt >= TA ? fmt(p.alt) + ' ft std' : 'ft', '');
+  txt('gs', 'Velocidad', fmt(p.gs), 'kt', fmt((p.gs || 0) * 1.852) + ' km/h');
+  txt('trk', 'Rumbo', p.trk == null ? '—' : String(Math.round(p.trk)).padStart(3, '0') + '°', p.trk == null ? '' : 'al ' + card8(p.trk), '');
+  txt('vs', 'Vertical', vs == null ? '—' : vs === 0 ? 'Nivel' : (vs > 0 ? '+' : '−') + fmt(Math.abs(vs)), vs ? 'ft/min' : '', vs > 0 ? 'subiendo' : vs < 0 ? 'bajando' : '');
+  INS.set('alt', g ? 0 : Math.max(0, Math.min(1, (p.alt || 0) / 45000)));
+  INS.set('gs', Math.max(0, Math.min(1, (p.gs || 0) / 600)));
+  if (p.trk != null) INS.set('trk', p.trk);
+  INS.set('vs', Math.max(-1, Math.min(1, (vs || 0) / 4000)));
 }
 // colores de las aerolíneas (solo una franja en el pase)
 const ALC = { AMX: '#0b2343', SLI: '#0b2343', VIV: '#00a650', VOI: '#a3007d', AAL: '#0078d2', UAL: '#005daa', DAL: '#c8102e', SWA: '#304cb2', JBU: '#003876', ASA: '#01426a', IBE: '#d7192d', KLM: '#00a1de', AFR: '#002157', BAW: '#075aaa', DLH: '#05164d', UAE: '#c60c30', QTR: '#5c0632', THY: '#c70a0c', CMP: '#0b3a6e', AVA: '#e31837', LAN: '#1b0088', ACA: '#d22630', WJA: '#00aaa5', ANA: '#13448f', JAL: '#cc0000', CPA: '#006564', KAL: '#00256c', FDX: '#4d148c', UPS: '#351c15', DHL: '#d40511', ESF: '#003b7a', TAI: '#d71920', AEA: '#003f87', ARG: '#00a1de', AAY: '#1a3d6d', NKS: '#ffd200', FFT: '#20482e', CSG: '#1a5aa8', TAO: '#1d4f91', MXA: '#004b87' };
+function chipAl(p, color, name) {
+  const code = /^[A-Z]{3}\d/.test(p.cs || '') ? p.cs.slice(0, 3) : '';
+  return `<span class="airl" style="--al:${color}"${name ? ` title="${esc(name)}"` : ''}>${code ? `<i></i>${code} ` : ''}<span class="an">${esc(name)}</span></span>`;
+}
 function boardingPass(p, rt, tko0, inf) {
   let tko = tko0;
   const cs = p.cs || p.r || p.hex.toUpperCase();
@@ -890,7 +1005,8 @@ function boardingPass(p, rt, tko0, inf) {
   const color = ALC[(p.cs || '').slice(0, 3)] || '#1d2b44';
   const [lo, la] = predicted(p);
   if (!rt) {
-    return `<div class="pass" style="--al:${color}"><div class="pass-hd"><span class="b6">${esc(cs)}</span><span>${esc(alName || 'Vuelo sin ruta publicada')}</span></div>
+    const f0 = N.fase(p);
+    return `<div class="pass ph-${f0.ph}"><div class="pass-hd"><span><span class="b6">${esc(cs)}</span> · ${f0.txt}</span>${chipAl(p, color, alName || 'Vuelo sin ruta publicada')}</div>
     <div class="pass-none">${p.rtNo ? `Ruta por confirmar: el número ${esc(p.cs)} aparece como ${esc((p.rtNo.o.a || p.rtNo.o.i) + '–' + (p.rtNo.d.a || p.rtNo.d.i))}, pero ${esc(p.rtNo.por)}. Puede ser un número reciclado, un chárter o un desvío.` : /^[A-Z]{3}\d/.test(p.cs) && !inf.loading ? 'Origen y destino no publicados para este vuelo.' : /^[A-Z]{3}\d/.test(p.cs) ? 'Buscando la ruta…' : 'Aviación general, privado o militar: no publica ruta.'}${tko ? ` Despegó a las ${hhmm(tko)}${N.zulu(tko) !== '—' && prefs.hora === 'ambas' ? ' (' + N.zulu(tko) + ')' : ''}.` : ''}</div></div>`;
   }
   let pct = null;
@@ -908,8 +1024,9 @@ function boardingPass(p, rt, tko0, inf) {
   const apc = (x, end) => { const m = aptBy(x.i); const city = m ? cdmx(m.c) : cdmx(x.c || x.n || ''); const tag = m ? 'button' : 'div'; const chip = m && m.t >= 2 ? `<a class="atc-chip" href="#atis-${esc(m.i)}"><svg><use href="#i-atis"/></svg>Ver ATIS / ATC</a>` : ''; return `<div class="apw${end ? ' r' : ''}"><${tag} class="apc${end ? ' r' : ''}${m ? ' tap' : ''}"${m ? ` data-apt="${esc(m.i)}"` : ''}><small>${end ? 'Destino' : 'Origen'}</small><b class="b6">${esc(x.a || x.i || '—')}</b><span>${esc(city)}</span></${tag}>${chip}</div>`; };
   const stops = routeCache[p.cs]?.v?.ap?.length > 2 ? routeCache[p.cs].v.ap.slice(1, -1).map((x) => x.a || x.i).join(', ') : '';
   const cell = (k, v) => `<div><small>${k}</small><b class="b6">${v}</b></div>`;
-  return `<div class="pass" style="--al:${color}">
-   <div class="pass-hd"><span class="b6">${esc(cs)}</span><span>${esc(alName)}</span></div>
+  const fz = N.fase(p, { elevFt: dA ? dA.e : 0, faltaNm: remain });
+  return `<div class="pass ph-${fz.ph}">
+   <div class="pass-hd"><span><span class="b6">${esc(cs)}</span> · ${fz.txt}</span>${chipAl(p, color, alName)}</div>
    <div class="pass-rt">${apc(rt.o)}
     <div class="pass-mid"><svg viewBox="0 0 120 24" preserveAspectRatio="none"><path d="M2 20Q60 -4 118 20" class="arc"/>${pct != null ? `<path d="M2 20Q60 -4 118 20" class="arc-on" pathLength="100" stroke-dasharray="${pct.toFixed(1)} 100"/>` : ''}</svg>${pct != null ? (() => { const t = pct / 100, y = (1 - t) ** 2 * 20 + 2 * (1 - t) * t * -4 + t * t * 20, ang = Math.atan2(48 * (2 * t - 1), 150) * 180 / Math.PI; return `<i style="left:${pct.toFixed(1)}%;top:${(6 + y).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${(90 + ang).toFixed(0)}deg)"><svg><use href="#i-plane"/></svg></i>`; })() : ''}${todPct != null && pct != null && todPct > pct ? `<b class="todm" style="left:${todPct.toFixed(1)}%" title="Inicio de descenso estimado"></b>` : ''}${total ? `<em>${fmt(total * 1.852)} km${pct != null ? ' · ' + Math.round(pct) + ' %' : ''}</em>` : ''}</div>
     ${apc(rt.d, 1)}</div>
@@ -997,8 +1114,10 @@ function renderSheet() {
   $('#shTop').innerHTML = boardingPass(p, rt, tko, inf);
   const q = wikiQuery(p, inf); if (q && !wikiCache[q]) air(p);
   const ageP = (Date.now() - p.ts) / 1000, frP = N.frescura(ageP, 'adsb');
-  $('#shLive').innerHTML = `
-   ${instruments(p)}
+  const live = $('#shLive');
+  if (live.dataset.k !== p.hex) { live.dataset.k = p.hex; INS.reset(); live.innerHTML = instrumentsShell() + '<div id="shLive2"></div>'; }
+  instruments(p);
+  $('#shLive2').innerHTML = `
    ${outsideHtml(p)}
    <div class="liveage"><span class="fresh ${frP}">${frP === 'caduco' ? 'Posición vieja' : 'Posición'} ${esc(N.edadTxt(ageP))}</span>${p.malos && p.malos.length ? `<span class="fresh viejo">Dato descartado: ${p.malos.map((k) => ({ vs: 'vertical', alt: 'altitud', gs: 'velocidad', trk: 'rumbo', ias: 'indicada', mach: 'Mach' })[k] || k).join(', ')}</span>` : ''}</div>
    ${window.Cielo?.ilsCard?.(p) || ''}
@@ -1135,7 +1254,7 @@ function renderSky() {
    ${!mine ? `<button class="locchip" data-here><svg><use href="#i-loc"/></svg><span>Usa tu ubicación y te digo qué avión pasa sobre ti</span></button>` : ''}
    ${mirar.length ? `<h3 class="sec">Para mirar ahora</h3><div class="group">${mirar.slice(0, 4).join('')}</div>` : ''}
    <h3 class="sec">A qué altura van</h3>
-   <div class="card bands">${st.bands.map((v, i) => `<div><span>${bandN[i]}</span><i><b style="width:${(v / mx * 100).toFixed(0)}%;background:${i ? altHex([0, 5000, 15000, 25000, 36000][i]) : '#8e8e93'}"></b></i><em class="b6">${v}</em></div>`).join('')}</div>
+   <div class="card bands">${st.bands.map((v, i) => `<div><span>${bandN[i]}</span><i><b style="width:${(v / mx * 100).toFixed(0)}%;background:${i ? altHex([0, 5000, 15000, 25000, 36000][i]) : 'var(--ink3)'}"></b></i><em class="b6">${v}</em></div>`).join('')}</div>
    ${top.length ? `<h3 class="sec">Los más vistos</h3><div class="card chipsrow">${top.map(([t, n]) => `<span><b class="b6">${n}</b> ${esc(tipoNombre(t))}</span>`).join('')}</div>` : ''}
    <div class="card fact" data-fact><small>¿Sabías que…?</small><p>${esc(fact)}</p><span>Otro dato</span></div>
    ${issTxt}
@@ -1324,7 +1443,7 @@ function confirma(key, now) {
   return false;
 }
 function lanza(txt, sub, hex, rojo, p, k) {
-  toast._hex = hex || null; toast(txt, sub, rojo ? 'var(--red)' : 'var(--orange)'); vibrate();
+  toast._hex = hex || null; SND('chime'); toast(txt, sub, rojo ? 'var(--red)' : 'var(--orange)'); vibrate();
   notify(txt, sub);
   if (p && prefs.autolog && k !== 'ne') addLog(p, 'aviso', txt);
 }
@@ -1458,6 +1577,11 @@ function renderAj() {
     <div class="item"><input class="inp" id="aj-f" placeholder="Matrícula (XA-AMX) o vuelo (AMX405)" autocapitalize="characters"><button class="link" id="aj-f-add" style="margin-left:8px">Seguir</button></div></div>
    <p class="foot">Los avisos salen como banner y vibración. Si instalas Cabina en tu pantalla de inicio y das permiso, también como notificación mientras la app siga abierta en segundo plano.</p>
 
+   <div class="gt">Apariencia</div>
+   <div class="group">
+    <label class="item row"><span class="t"><b>Sonidos</b><small style="white-space:normal">Cuatro sonidos cortos de cabina. Vienen apagados y respetan el modo silencio.</small></span><input type="checkbox" class="sw" id="aj-snd" ${prefs.sonidos ? 'checked' : ''}></label>
+    <label class="item row"><span class="t"><b>Modo noche</b><small style="white-space:normal">Fondo carbón para usar de noche. Viene apagado.</small></span><input type="checkbox" class="sw" id="aj-tema" ${noche() ? 'checked' : ''}></label>
+   </div>
    <div class="gt">Horas</div>
    <div class="group">
     <div class="item"><span class="t"><b>Cómo ver las horas</b><small>Se calculan en UTC y se muestran en hora del centro de México</small></span><select class="inp" id="aj-hora" style="width:auto">${[['ambas', 'Local y Zulu'], ['local', 'Solo local'], ['zulu', 'Solo Zulu']].map(([k, n]) => `<option value="${k}" ${prefs.hora === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -1489,6 +1613,8 @@ $('#aj').addEventListener('change', (e) => {
   if (t.id === 'aj-km') { prefs.alertKm = +t.value; savePrefs(); drawHome(); renderAj(); }
   if (t.id === 'aj-auto') { prefs.autolog = t.checked; savePrefs(); }
   if (t.id === 'aj-loc') { prefs.useLoc = t.checked; savePrefs(); if (!t.checked) stopLoc(); }
+  if (t.id === 'aj-tema') setTema(t.checked);
+  if (t.id === 'aj-snd') { prefs.sonidos = t.checked; savePrefs(); SND('detent'); }
   if (t.id === 'aj-hora') { prefs.hora = t.value; savePrefs(); renderSheet(); }
   if (t.id === 'aj-elev') { prefs.homeElev = Math.max(-100, Math.min(6000, +t.value || 0)); savePrefs(); }
 });

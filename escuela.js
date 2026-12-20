@@ -57,13 +57,13 @@ function home() {
   const wrong = Object.keys(S.wrong).length;
   const C = 2 * Math.PI * 40;
   const sk = streak();
-  const mini = (v) => `<svg class="mini" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="none" stroke="#e5e5ea" stroke-width="3"/><circle cx="14" cy="14" r="11" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 11).toFixed(2)}" stroke-dashoffset="${(2 * Math.PI * 11 * (1 - v / 100)).toFixed(2)}" transform="rotate(-90 14 14)"/></svg>`;
+  const mini = (v) => `<svg class="mini" viewBox="0 0 28 28"><circle style="stroke:var(--line)" cx="14" cy="14" r="11" fill="none" stroke-width="3"/><circle cx="14" cy="14" r="11" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 11).toFixed(2)}" stroke-dashoffset="${(2 * Math.PI * 11 * (1 - v / 100)).toFixed(2)}" transform="rotate(-90 14 14)"/></svg>`;
   const row = (go, ic, t, sub, r) => `<button class="item" data-go="${go}"><span class="li"><svg><use href="#${ic}"/></svg></span><span class="t"><b>${t}</b><small>${sub}</small></span>${r ? `<span class="r">${r}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`;
   box().innerHTML = `
   <div class="pagehead"><h1>Escuela</h1></div>
   <div class="card hero lic">
     <div class="lic-hd"><span class="logo"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span><div><small>Camino a la licencia</small><b>Piloto privado · avión</b></div><span class="lic-no b6">PP-A</span></div>
-    <div class="lic-bd"><div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#e5e5ea" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
+    <div class="lic-bd"><div class="ring"><svg viewBox="0 0 92 92"><circle style="stroke:var(--line)" cx="46" cy="46" r="40" fill="none" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
     <div><h2>${overall}% del curso de tierra</h2>
     <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}${sk > 1 ? `<br>${sk} días seguidos` : ''}</p></div></div>
   </div>
@@ -82,7 +82,7 @@ function home() {
   <div class="group">${M.map((m, i) => `
     <button class="item" data-go="#esc-m-${m.id}">${mini(st[i].p)}<span class="t"><b>${esc(m.nombre)}</b><small>${st[i].read} de ${m.lecciones.length} lecciones${st[i].best ? ' · quiz ' + st[i].best + '%' : ''}</small></span><span class="r">${st[i].p}%</span><svg class="ch"><use href="#i-chev"/></svg></button>`).join('')}</div>
   ${S.exams.length ? `<div class="gt">Simulacros</div><div class="group">${S.exams.slice(0, 5).map((x) => `
-    <div class="item"><span class="lnum" style="background:${x.score >= 80 ? '#e7f8ec' : '#ffe5e3'};color:${x.score >= 80 ? '#1a7f37' : '#d70015'}">${x.score}</span><span class="t"><b>${x.score >= 80 ? 'Aprobado' : 'No aprobado'}</b><small>${new Date(x.t).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} · ${x.ok} de ${x.n} · ${Math.round(x.secs / 60)} min</small></span></div>`).join('')}</div>` : ''}
+    <div class="item"><span class="lnum" style="background:${x.score >= 80 ? 'var(--good-bg)' : 'var(--bad-bg)'};color:${x.score >= 80 ? 'var(--good)' : 'var(--bad)'}">${x.score}</span><span class="t"><b>${x.score >= 80 ? 'Aprobado' : 'No aprobado'}</b><small>${new Date(x.t).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} · ${x.ok} de ${x.n} · ${Math.round(x.secs / 60)} min</small></span></div>`).join('')}</div>` : ''}
   <div class="gt">${esc(E.ruta.titulo)}</div>
   <div class="group steps">${E.ruta.pasos.map(([t, p]) => `<div class="step"><div><b>${esc(t)}</b><p>${esc(p)}</p></div></div>`).join('')}</div>
   <p class="foot">${esc(E.ruta.fuente)} Los requisitos pueden cambiar: confírmalos con tu escuela y con la AFAC antes de inscribirte.</p>`;
@@ -97,9 +97,9 @@ function subject(mid) {
   <a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a>
   <div class="pagehead"><h1>${esc(m.nombre)}</h1></div>
   <div class="out" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:22px">
-    <div style="background:#fff"><small>Lecciones</small><b>${s.read}/${m.lecciones.length}</b></div>
-    <div style="background:#fff"><small>Tarjetas firmes</small><b>${s.learned}/${m.tarjetas.length}</b></div>
-    <div style="background:#fff"><small>Mejor quiz</small><b>${s.best ? s.best + '%' : '—'}</b></div>
+    <div style="background:var(--surface)"><small>Lecciones</small><b>${s.read}/${m.lecciones.length}</b></div>
+    <div style="background:var(--surface)"><small>Tarjetas firmes</small><b>${s.learned}/${m.tarjetas.length}</b></div>
+    <div style="background:var(--surface)"><small>Mejor quiz</small><b>${s.best ? s.best + '%' : '—'}</b></div>
   </div>
   <div class="gt">Lecciones</div>
   <div class="group">${m.lecciones.map((l, i) => `
@@ -169,7 +169,7 @@ function flash(mid) {
       <div class="fcf b"><small>Respuesta</small><p>${esc(c[1])}</p></div>
     </div>
   </div>
-  ${FC.flip ? `<div class="grade">${['Otra vez', 'Difícil', 'Bien', 'Fácil'].map((t, g) => `<button data-act="grade" data-g="${g}" style="color:${['#d70015', '#c25e00', '#0a7cff', '#1a7f37'][g]}">${t}<small>${ivText(nextIv(s, g).iv)}</small></button>`).join('')}</div>`
+  ${FC.flip ? `<div class="grade">${['Otra vez', 'Difícil', 'Bien', 'Fácil'].map((t, g) => `<button data-act="grade" data-g="${g}" style="color:${['var(--bad)', 'var(--warn)', 'var(--acc)', 'var(--good)'][g]}">${t}<small>${ivText(nextIv(s, g).iv)}</small></button>`).join('')}</div>`
     : `<button class="btn gray" data-act="flip">Mostrar respuesta</button>`}`;
 }
 function grade(g) {
@@ -245,13 +245,13 @@ function exam() {
     ${QZ.i + 1 < QZ.ids.length ? `<button class="btn" data-act="xnext">Siguiente</button>` : `<button class="btn" data-act="xend">Calificar</button>`}
   </div>
   <div class="dots">${QZ.ids.map((_, k) => `<button data-act="xgo" data-k="${k}" class="${k === QZ.i ? 'cur' : ''}${QZ.ans[k] != null ? ' on' : ''}">${k + 1}</button>`).join('')}</div>
-  <button class="link" style="display:block;margin:16px auto 0;color:#d70015" data-act="xquit">Abandonar simulacro</button>`;
+  <button class="link" style="display:block;margin:16px auto 0;color:var(--bad)" data-act="xquit">Abandonar simulacro</button>`;
 }
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function tick() {
   if (!QZ || QZ.kind !== 'x' || QZ.done) return;
   const left = QZ.limit - (Date.now() - QZ.t0) / 1000;
-  const el = $('#xtime'); if (el) { el.textContent = clock(Math.max(0, left)); el.style.color = left < 300 ? '#d70015' : ''; }
+  const el = $('#xtime'); if (el) { el.textContent = clock(Math.max(0, left)); el.style.color = left < 300 ? 'var(--bad)' : ''; }
   if (left <= 0 && (location.hash === '#esc-ex')) finishExam();
 }
 function finishExam() { QZ.done = true; QZ.i = QZ.ids.length; results(); }
@@ -274,16 +274,16 @@ function results() {
   let bySubj = '';
   if (isX) {
     const by = S.exams[0].by;
-    bySubj = `<div class="gt">Por materia</div><div class="group bars">${M.filter((m) => by[m.id]).map((m) => { const [a, b] = by[m.id]; const p = pct(a, b); return `<div class="bar"><b style="font-weight:500">${esc(m.nombre)}</b><span>${a}/${b}</span><i style="width:${Math.max(3, p)}%;background:${p >= 80 ? '#34c759' : p >= 60 ? '#ff9f0a' : '#ff3b30'}"></i></div>`; }).join('')}</div>`;
+    bySubj = `<div class="gt">Por materia</div><div class="group bars">${M.filter((m) => by[m.id]).map((m) => { const [a, b] = by[m.id]; const p = pct(a, b); return `<div class="bar"><b style="font-weight:500">${esc(m.nombre)}</b><span>${a}/${b}</span><i style="width:${Math.max(3, p)}%;background:${p >= 80 ? 'var(--good)' : p >= 60 ? 'var(--warn)' : 'var(--bad)'}"></i></div>`; }).join('')}</div>`;
   }
   const errs = ids.map((id, k) => ({ id, k })).filter((x) => !ok[x.k]);
   box().innerHTML = `
   <a class="back" href="${back}"><svg><use href="#i-back"/></svg>Volver</a>
-  <div class="score"><div class="big" style="color:${pass ? '#1a7f37' : '#d70015'}">${score}%</div>
+  <div class="score"><div class="big" style="color:${pass ? 'var(--good)' : 'var(--bad)'}">${score}%</div>
   <h2 style="margin-top:10px">${isX ? (pass ? 'Aprobado' : 'No aprobado') : pass ? 'Bien hecho' : 'Sigue practicando'}</h2>
   <p>${nOk} de ${ids.length} correctas · ${clock(secs)} min${isX ? ' · se necesita 80%' : ''}</p></div>
   ${bySubj}
-  ${errs.length ? `<div class="gt">Tus errores</div>${errs.map(({ id, k }) => { const { m, q } = ques(id), a = QZ.ans[k]; return `<div class="expl" style="color:var(--ink)"><small style="color:var(--ink2);font-weight:600">${esc(m.nombre)}</small><p style="margin:4px 0 8px;font-weight:600">${esc(q.q)}</p>${a != null ? `<p style="margin:0;color:#d70015">Tu respuesta: ${esc(QZ.opts[k][a].t)}</p>` : '<p style="margin:0;color:#d70015">Sin responder</p>'}<p style="margin:2px 0 6px;color:#1a7f37">Correcta: ${esc(q.o[q.a])}</p><p style="margin:0;color:var(--ink2)">${esc(q.e || '')}</p></div>`; }).join('')}` : ''}
+  ${errs.length ? `<div class="gt">Tus errores</div>${errs.map(({ id, k }) => { const { m, q } = ques(id), a = QZ.ans[k]; return `<div class="expl" style="color:var(--ink)"><small style="color:var(--ink2);font-weight:600">${esc(m.nombre)}</small><p style="margin:4px 0 8px;font-weight:600">${esc(q.q)}</p>${a != null ? `<p style="margin:0;color:var(--bad)">Tu respuesta: ${esc(QZ.opts[k][a].t)}</p>` : '<p style="margin:0;color:var(--bad)">Sin responder</p>'}<p style="margin:2px 0 6px;color:var(--good)">Correcta: ${esc(q.o[q.a])}</p><p style="margin:0;color:var(--ink2)">${esc(q.e || '')}</p></div>`; }).join('')}` : ''}
   <div class="row2" style="margin-top:8px"><button class="btn gray" data-act="qback" data-go="${back}">Listo</button><button class="btn" data-act="qagain">${isX ? 'Otro simulacro' : 'Otra ronda'}</button></div>`;
   top0();
 }
@@ -389,11 +389,11 @@ async function weather() {
   box().innerHTML = `
   <a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a>
   <div class="pagehead"><h1>METAR en vivo</h1></div>
-  <form class="row2" id="wxf" style="grid-template-columns:minmax(0,1fr) auto;margin-bottom:10px"><input class="inp" style="background:#fff" id="wxi" value="${esc(S.icao)}" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Código OACI, p. ej. MMMX"><button class="btn" style="width:auto;padding:0 18px">Ver</button></form>
+  <form class="row2" id="wxf" style="grid-template-columns:minmax(0,1fr) auto;margin-bottom:10px"><input class="inp" style="background:var(--surface)" id="wxi" value="${esc(S.icao)}" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Código OACI, p. ej. MMMX"><button class="btn" style="width:auto;padding:0 18px">Ver</button></form>
   <div class="chips wxchips" style="padding:0 0 14px;flex-wrap:nowrap;overflow-x:auto">${ap.map(([c, n]) => `<button class="chip${c === S.icao ? ' on' : ''}" data-act="wxap" data-c="${c}" title="${esc(n)}">${c}</button>`).join('')}</div>
   <div id="wxout"><div class="metar"><p style="margin:0;color:var(--ink2)">Cargando ${esc(S.icao)}${name ? ' · ' + esc(name) : ''}…</p></div></div>
   <div class="gt">Decodificar cualquier METAR</div>
-  <div class="tool"><textarea class="inp" id="wxraw" rows="3" style="font:14px ui-monospace,Menlo,monospace;resize:vertical" placeholder="Pega un METAR"></textarea>
+  <div class="tool"><textarea class="inp" id="wxraw" rows="3" style="font:14px var(--mono);resize:vertical" placeholder="Pega un METAR"></textarea>
   <div class="chips" style="padding:10px 0 0">${E.metarEjemplos.map((x, k) => `<button class="chip" data-act="wxex" data-k="${k}">Ejemplo ${k + 1}</button>`).join('')}</div>
   <button class="btn gray" style="margin-top:10px" data-act="wxdec">Decodificar</button><div id="wxdecout" style="margin-top:12px"></div></div>
   <p class="foot">Datos de aviationweather.gov (NOAA). Sirven para estudiar, no para planear un vuelo real: para eso usa los medios oficiales de SENEAM.</p>`;
@@ -410,7 +410,7 @@ async function weather() {
     const when = lastM.obsTime ? lastM.obsTime * 1000 : null;
     $('#wxout').innerHTML = decodeHTML(m, elev, name || (lastM.name || '').replace(/, MX$/, ''), when)
       + `<div class="row2" style="margin-bottom:22px"><button class="btn" data-act="wxquiz">Practicar con este METAR</button><button class="btn gray" data-act="wxwind">Viento cruzado</button></div>`
-      + (ms.length > 1 ? `<div class="gt">Horas anteriores</div><div class="group">${ms.slice(1, 6).map((x) => { const p = parseMetar(x.rawOb); return `<div class="item" style="display:block"><span class="cat ${p.cat}" style="font-size:11px;padding:2px 7px">${p.cat}</span> <small style="color:var(--ink2)">${x.obsTime ? localT(x.obsTime * 1000) : ''}</small><div style="font:13px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;margin-top:4px">${esc(x.rawOb)}</div></div>`; }).join('')}</div>` : '')
+      + (ms.length > 1 ? `<div class="gt">Horas anteriores</div><div class="group">${ms.slice(1, 6).map((x) => { const p = parseMetar(x.rawOb); return `<div class="item" style="display:block"><span class="cat ${p.cat}" style="font-size:11px;padding:2px 7px">${p.cat}</span> <small style="color:var(--ink2)">${x.obsTime ? localT(x.obsTime * 1000) : ''}</small><div style="font:13px/1.45 var(--mono);overflow-wrap:anywhere;margin-top:4px">${esc(x.rawOb)}</div></div>`; }).join('')}</div>` : '')
       + tafHTML(tf[0]?.rawTAF);
   } catch (e) {
     if (!$('#wxout')) return;
@@ -434,14 +434,14 @@ function mquiz() {
   const w = WQ;
   if (w.i >= w.qs.length) {
     const ok = w.ans.filter((a, k) => a === w.qs[k].a).length;
-    box().innerHTML = `<a class="back" href="#esc-wx"><svg><use href="#i-back"/></svg>METAR</a><div class="score"><div class="big">${ok}/${w.qs.length}</div><p>${ok === w.qs.length ? 'Lo leíste completo.' : 'Revisa el decodificado y vuelve a intentar con otro aeropuerto.'}</p></div><code style="display:block;font:14px/1.5 ui-monospace,Menlo,monospace;background:#fff;border-radius:12px;padding:12px;margin:10px 0 16px;overflow-wrap:anywhere">${esc(w.m.raw)}</code><button class="btn" data-go="#esc-wx">Volver al METAR</button>`;
+    box().innerHTML = `<a class="back" href="#esc-wx"><svg><use href="#i-back"/></svg>METAR</a><div class="score"><div class="big">${ok}/${w.qs.length}</div><p>${ok === w.qs.length ? 'Lo leíste completo.' : 'Revisa el decodificado y vuelve a intentar con otro aeropuerto.'}</p></div><code style="display:block;font:14px/1.5 var(--mono);background:var(--surface);border-radius:12px;padding:12px;margin:10px 0 16px;overflow-wrap:anywhere">${esc(w.m.raw)}</code><button class="btn" data-go="#esc-wx">Volver al METAR</button>`;
     touchDay(); save(); return;
   }
   const q = w.qs[w.i], a = w.ans[w.i];
   box().innerHTML = `<a class="back" href="#esc-wx"><svg><use href="#i-back"/></svg>METAR</a>
   <div class="qhead"><span>Lectura de METAR</span><span>${w.i + 1} de ${w.qs.length}</span></div>
   <div class="qbar"><i style="width:${pct(w.i, w.qs.length)}%;background:#30b0c7"></i></div>
-  <code style="display:block;font:14px/1.5 ui-monospace,Menlo,monospace;background:#fff;border-radius:12px;padding:12px;margin:0 0 14px;overflow-wrap:anywhere">${esc(w.m.raw)}</code>
+  <code style="display:block;font:14px/1.5 var(--mono);background:var(--surface);border-radius:12px;padding:12px;margin:0 0 14px;overflow-wrap:anywhere">${esc(w.m.raw)}</code>
   <p class="qq">${esc(q.q)}</p>
   ${q.o.map((o, k) => `<button class="opt${a == null ? '' : k === q.a ? ' ok' : a === k ? ' bad' : ''}" data-act="mans" data-k="${k}" ${a != null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}
   ${a != null ? `<div class="expl"><b>${a === q.a ? 'Correcto.' : 'Incorrecto.'}</b> ${esc(q.e)}</div><button class="btn" data-act="mnext">${w.i + 1 < w.qs.length ? 'Siguiente' : 'Ver resultado'}</button>` : ''}`;
@@ -484,14 +484,14 @@ function windSVG(rh, wd, xw, hw) {
   const cx = 100, cy = 100, R = 84;
   const pt = (a, r) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)];
   const [ax, ay] = pt(wd, R - 4), [bx, by] = pt(wd, 34);
-  const ticks = Array.from({ length: 36 }, (_, k) => { const [x1, y1] = pt(k * 10, R), [x2, y2] = pt(k * 10, k % 9 ? R - 5 : R - 10); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c7c7cc" stroke-width="${k % 9 ? 1 : 2}"/>`; }).join('');
+  const ticks = Array.from({ length: 36 }, (_, k) => { const [x1, y1] = pt(k * 10, R), [x2, y2] = pt(k * 10, k % 9 ? R - 5 : R - 10); return `<line style="stroke:var(--line2)" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${k % 9 ? 1 : 2}"/>`; }).join('');
   return `<svg class="wind" viewBox="0 0 200 200">
-    <circle cx="100" cy="100" r="${R}" fill="#f7f8fa" stroke="#e5e5ea"/>${ticks}
-    ${['N', 'E', 'S', 'O'].map((t, k) => { const [x, y] = pt(k * 90, R - 20); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#8e8e93">${t}</text>`; }).join('')}
-    <g transform="rotate(${rh} 100 100)"><rect x="91" y="40" width="18" height="120" rx="3" fill="#3a3a3c"/><line x1="100" y1="48" x2="100" y2="152" stroke="#fff" stroke-dasharray="7 6" stroke-width="1.6"/>
-    <text x="100" y="${153}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${String(Math.round(rh / 10) || 36).padStart(2, '0')}</text></g>
-    <defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="7" refY="7" orient="auto"><path d="M0,1 L14,7 L0,13 z" fill="#0a7cff"/></marker></defs>
-    <line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#0a7cff" stroke-width="3.5" stroke-linecap="round" marker-end="url(#ah)"/>
+    <circle style="fill:var(--sunk);stroke:var(--line)" cx="100" cy="100" r="${R}"/>${ticks}
+    ${['N', 'E', 'S', 'O'].map((t, k) => { const [x, y] = pt(k * 90, R - 20); return `<text style="fill:var(--ink3)" x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="600">${t}</text>`; }).join('')}
+    <g transform="rotate(${rh} 100 100)"><rect style="fill:var(--ink)" x="91" y="40" width="18" height="120" rx="3"/><line style="stroke:var(--bg)" x1="100" y1="48" x2="100" y2="152" stroke-dasharray="7 6" stroke-width="1.6"/>
+    <text style="fill:var(--bg)" x="100" y="${153}" text-anchor="middle" font-size="9" font-weight="700">${String(Math.round(rh / 10) || 36).padStart(2, '0')}</text></g>
+    <defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="7" refY="7" orient="auto"><path style="fill:var(--acc)" d="M0,1 L14,7 L0,13 z"/></marker></defs>
+    <line style="stroke:var(--acc)" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke-width="3.5" stroke-linecap="round" marker-end="url(#ah)"/>
   </svg>`;
 }
 function calc() {
@@ -504,7 +504,7 @@ function calc() {
     const opp = String((r + 18 - 1) % 36 + 1).padStart(2, '0');
     $('#xwout').innerHTML = windSVG(rh, wd, c.xw, c.hw) + `<div class="out">
       <div><small>Viento cruzado</small><b>${n0(Math.abs(c.xw))} kt</b><small>${side}${cg ? ` · con ráfaga ${n0(Math.abs(cg.xw))} kt` : ''}</small></div>
-      <div><small>${c.hw >= 0 ? 'Viento de frente' : 'Viento de cola'}</small><b style="color:${c.hw < 0 ? '#d70015' : ''}">${n0(Math.abs(c.hw))} kt</b>${cg ? `<small>con ráfaga ${n0(Math.abs(cg.hw))} kt</small>` : ''}</div></div>
+      <div><small>${c.hw >= 0 ? 'Viento de frente' : 'Viento de cola'}</small><b style="color:${c.hw < 0 ? 'var(--bad)' : ''}">${n0(Math.abs(c.hw))} kt</b>${cg ? `<small>con ráfaga ${n0(Math.abs(cg.hw))} kt</small>` : ''}</div></div>
       <p style="margin:12px 0 0;font-size:14px;color:var(--ink2)">${c.hw < -1 ? `Con viento de cola conviene la pista ${opp}. ` : ''}Compara el cruzado con la "componente de viento cruzado demostrada" del manual de tu avión (en un Cessna 172 son 15 kt).</p>`;
   }
   if (TOOL === 'da' && $('#daout')) {
@@ -516,7 +516,7 @@ function calc() {
     const tas = num(T.tas), tc = num(T.tc), wd = num(T.twd), ws = num(T.tws), dist = num(T.dist), burn = num(T.burn), vr = num(T.var) || 0;
     if (!tas || tc == null || wd == null || ws == null) { $('#e6bout').innerHTML = ''; return; }
     const a = (wd - tc) * Math.PI / 180, sw = ws * Math.sin(a) / tas;
-    if (Math.abs(sw) >= 1) { $('#e6bout').innerHTML = '<p style="color:#d70015;margin:0">El viento es más fuerte que tu velocidad: no hay solución.</p>'; return; }
+    if (Math.abs(sw) >= 1) { $('#e6bout').innerHTML = '<p style="color:var(--bad);margin:0">El viento es más fuerte que tu velocidad: no hay solución.</p>'; return; }
     const wca = Math.asin(sw) * 180 / Math.PI, th = (tc + wca + 360) % 360, gs = tas * Math.cos(Math.asin(sw)) - ws * Math.cos(a);
     const mh = (th - vr + 360) % 360, hrs = dist && gs > 0 ? dist / gs : null;
     $('#e6bout').innerHTML = `<div class="out">

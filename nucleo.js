@@ -480,6 +480,16 @@ function alertasDe(p) {
   return out;
 }
 
+// fase del vuelo a partir de altitud, régimen vertical y distancia al destino
+function fase(p, o = {}) {
+  const elev = o.elevFt || 0, vs = p.vs, gs = p.gs;
+  if (p.alt === 'g' || (gs != null && gs < 45 && (p.alt == null || p.alt - elev < 300))) return { k: 'tierra', txt: 'En tierra', ph: 'tierra' };
+  const agl = typeof p.alt === 'number' ? p.alt - elev : null;
+  if (vs != null && vs >= 300) return agl != null && agl < 3000 ? { k: 'despegue', txt: 'Despegando', ph: 'sube' } : { k: 'sube', txt: 'Subiendo', ph: 'sube' };
+  if (vs != null && vs <= -300) return (o.faltaNm != null && o.faltaNm < 30) || (agl != null && agl < 4000) ? { k: 'aproximacion', txt: 'En aproximación', ph: 'baja' } : { k: 'baja', txt: 'Bajando', ph: 'baja' };
+  return { k: 'crucero', txt: agl != null && agl < 4000 ? 'Nivelado bajo' : 'En crucero', ph: 'crucero' };
+}
+
 const N = { TZ, rad, deg, norm360, adiff, distNm, bearing,
   hora, hora24, zulu, dia, cuando, duracion, okMs,
   LIM, frescura, edadTxt,
@@ -489,7 +499,7 @@ const N = { TZ, rad, deg, norm360, adiff, distNm, bearing,
   cabeceras, pistaPorViento, aproximacion, pistasActivas, flujo,
   notamClase, notamFiltra,
   punto16, mirar, SQ, RAROS, alertasDe,
-  rutaCreible, circuloMaximo, tod, eta3, simplifica, desvio };
+  rutaCreible, circuloMaximo, tod, eta3, simplifica, desvio, fase };
 if (typeof module !== 'undefined' && module.exports) module.exports = N;
 else root.Nucleo = N;
 })(typeof self !== 'undefined' ? self : this);

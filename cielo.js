@@ -33,8 +33,8 @@ async function air(on) {
     const b = before(map);
     map.addLayer({ id: 'air-tma', type: 'fill', source: 'air', filter: ['==', ['get', 'k'], 'tma'], paint: { 'fill-color': '#5865f2', 'fill-opacity': 0.07 } }, b);
     map.addLayer({ id: 'air-tma-line', type: 'line', source: 'air', filter: ['==', ['get', 'k'], 'tma'], paint: { 'line-color': '#4450c8', 'line-opacity': 0.75, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.8, 9, 1.6] } }, b);
-    map.addLayer({ id: 'air-fir', type: 'line', source: 'air', filter: ['==', ['get', 'k'], 'fir'], paint: { 'line-color': '#16264a', 'line-opacity': 0.6, 'line-width': 1.4, 'line-dasharray': [5, 3] } }, b);
-    map.addLayer({ id: 'air-lbl', type: 'symbol', source: 'air', minzoom: 5, filter: ['any', ['==', ['get', 'k'], 'tma'], ['<', ['zoom'], 7]], layout: { 'text-field': ['get', 'lb'], 'text-font': ['Noto Sans Bold'], 'text-size': ['match', ['get', 'k'], 'fir', 12, 10.5], 'text-letter-spacing': 0.06, 'text-transform': 'uppercase', 'text-optional': true }, paint: { 'text-color': ['match', ['get', 'k'], 'fir', '#16264a', '#3a45b5'], 'text-opacity': 0.8, 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
+    map.addLayer({ id: 'air-fir', type: 'line', source: 'air', filter: ['==', ['get', 'k'], 'fir'], paint: { 'line-color': '#1B2330', 'line-opacity': 0.6, 'line-width': 1.4, 'line-dasharray': [5, 3] } }, b);
+    map.addLayer({ id: 'air-lbl', type: 'symbol', source: 'air', minzoom: 5, filter: ['any', ['==', ['get', 'k'], 'tma'], ['<', ['zoom'], 7]], layout: { 'text-field': ['get', 'lb'], 'text-font': ['Noto Sans Bold'], 'text-size': ['match', ['get', 'k'], 'fir', 12, 10.5], 'text-letter-spacing': 0.06, 'text-transform': 'uppercase', 'text-optional': true }, paint: { 'text-color': ['match', ['get', 'k'], 'fir', '#1B2330', '#3a45b5'], 'text-opacity': 0.8, 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.4 } });
   }
   for (const l of ids) map.setLayoutProperty(l, 'visibility', 'visible');
 }
@@ -95,9 +95,9 @@ setInterval(() => { if (prefs.rain && rv && !rPlay && Date.now() - rLoaded > 10 
 // --- SIGMET ---
 const HZ = {
   TS: ['Tormentas', '#e8590c'], CONVECTIVE: ['Tormentas', '#e8590c'], TSGR: ['Tormentas con granizo', '#e8590c'],
-  TURB: ['Turbulencia', '#7048e8'], ICE: ['Engelamiento', '#1c7ed6'], VA: ['Ceniza volcánica', '#495057'], ASH: ['Ceniza volcánica', '#495057'],
-  MTW: ['Ondas de montaña', '#2b8a3e'], TC: ['Ciclón tropical', '#c92a2a'], IFR: ['Visibilidad baja', '#868e96'], MTN: ['Montañas cubiertas', '#868e96'],
-  DS: ['Tormenta de polvo', '#a0781e'], SS: ['Tormenta de arena', '#a0781e'], RDOACT: ['Nube radiactiva', '#c92a2a'],
+  TURB: ['Turbulencia', '#7048e8'], ICE: ['Engelamiento', '#1B2330'], VA: ['Ceniza volcánica', '#495057'], ASH: ['Ceniza volcánica', '#495057'],
+  MTW: ['Ondas de montaña', '#2b8a3e'], TC: ['Ciclón tropical', '#c4262b'], IFR: ['Visibilidad baja', '#8e8e93'], MTN: ['Montañas cubiertas', '#8e8e93'],
+  DS: ['Tormenta de polvo', '#a0781e'], SS: ['Tormenta de arena', '#a0781e'], RDOACT: ['Nube radiactiva', '#c4262b'],
 };
 const hz = (h) => HZ[String(h || '').toUpperCase().replace(/\s+/g, '')] || HZ[String(h || '').toUpperCase().split(/\s/)[0]] || [String(h || 'Fenómeno'), '#e8590c'];
 const QL = { OCNL: 'Ocasionales', FRQ: 'Frecuentes', EMBD: 'Embebidas en nubes', OBSC: 'Ocultas por bruma o nubes', SQL: 'En línea', ISOL: 'Aisladas', SEV: 'Severa', MOD: 'Moderada' };
@@ -288,11 +288,11 @@ function planSvg(TC, TH, wd, ws) {
   const P = (a, r) => [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))];
   const tk = Array.from({ length: 36 }, (_, i) => { const a = i * 10, [x1, y1] = P(a, R), [x2, y2] = P(a, i % 3 ? R - 5 : R - 9); return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; }).join('');
   const lb = ['N', 'E', 'S', 'O'].map((t, i) => { const [x, y] = P(i * 90, R - 18); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${t}</text>`; }).join('');
-  const arr = (a, col, w, len) => { const [x, y] = P(a, len); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  const arr = (a, col, w, len) => { const [x, y] = P(a, len); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" style="stroke:${col}" stroke-width="${w}" stroke-linecap="round"/>`; };
   const [wx, wy] = P(wd, R + 4), [wx2, wy2] = P(wd, R - 20);
-  return `<div class="card plansvg"><svg viewBox="0 0 180 180" role="img" aria-label="Rosa de rumbos con el curso, el rumbo y el viento"><circle cx="${cx}" cy="${cy}" r="${R}" fill="#fff" stroke="#d8dde8"/><g stroke="#8a93a6" stroke-width="1">${tk}</g><g class="rl">${lb}</g>
-   ${arr(TC, '#8a93a6', 2, R - 12)}${arr(TH, '#1a6dff', 3.4, R - 6)}${ws ? `<line x1="${wx.toFixed(1)}" y1="${wy.toFixed(1)}" x2="${wx2.toFixed(1)}" y2="${wy2.toFixed(1)}" stroke="#e8590c" stroke-width="3" stroke-linecap="round" marker-end="url(#pw)"/>` : ''}
-   <defs><marker id="pw" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8590c"/></marker></defs><circle cx="${cx}" cy="${cy}" r="3.5" fill="#16264a"/></svg>
+  return `<div class="card plansvg"><svg viewBox="0 0 180 180" role="img" aria-label="Rosa de rumbos con el curso, el rumbo y el viento"><circle style="fill:var(--bg);stroke:var(--line)" cx="${cx}" cy="${cy}" r="${R}"/><g style="stroke:var(--ink3)" stroke-width="1">${tk}</g><g class="rl">${lb}</g>
+   ${arr(TC, 'var(--ink3)', 2, R - 12)}${arr(TH, 'var(--acc)', 3.4, R - 6)}${ws ? `<line x1="${wx.toFixed(1)}" y1="${wy.toFixed(1)}" x2="${wx2.toFixed(1)}" y2="${wy2.toFixed(1)}" stroke="#e8590c" stroke-width="3" stroke-linecap="round" marker-end="url(#pw)"/>` : ''}
+   <defs><marker id="pw" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8590c"/></marker></defs><circle style="fill:var(--ink)" cx="${cx}" cy="${cy}" r="3.5"/></svg>
    <div class="plk"><span><i style="background:#8a93a6"></i>Curso</span><span><i style="background:#1a6dff"></i>Rumbo</span><span><i style="background:#e8590c"></i>Viento</span></div></div>`;
 }
 function drawPlan() {
@@ -301,7 +301,7 @@ function drawPlan() {
   else map.addSource('plan', { type: 'geojson', data: plan.geo });
   if (!map.getLayer('plan')) {
     map.addLayer({ id: 'plan', type: 'line', source: 'plan', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#e8590c', 'line-width': 3, 'line-dasharray': [2, 1.5], 'line-opacity': 0.9 } });
-    map.addLayer({ id: 'plan-lbl', type: 'symbol', source: 'plan', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -1.4], 'text-allow-overlap': true }, paint: { 'text-color': '#b34700', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+    map.addLayer({ id: 'plan-lbl', type: 'symbol', source: 'plan', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -1.4], 'text-allow-overlap': true }, paint: { 'text-color': '#e8930c', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
   }
 }
 document.addEventListener('change', (e) => { const s = e.target.closest('#esc select[data-p]'); if (s) { plan[s.dataset.p] = s.value; planWx = null; planCalc(true); } });
@@ -337,7 +337,7 @@ function ilsSvg(r, size = 132) {
   const lx = c + Math.max(-2.3, Math.min(2.3, -r.loc / 1.25)) * k; // aguja del localizador: indica hacia dónde corregir
   const gy = c + Math.max(-2.3, Math.min(2.3, r.gs / 0.35)) * k; // senda: avión alto = aguja abajo
   const dots = [-2, -1, 1, 2].map((i) => `<circle cx="${c + i * k}" cy="${c}" r="2.6"/><circle cx="${c}" cy="${c + i * k}" r="2.6"/>`).join('');
-  return `<svg class="ils-ind" viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" aria-hidden="true"><rect x="1" y="1" width="${s - 2}" height="${s - 2}" rx="${s / 2 - 1}" fill="#0f1b33"/><g fill="none" stroke="#fff" stroke-width="1.4" opacity=".85">${dots}</g><rect x="${c - 9}" y="${c - 1.5}" width="18" height="3" fill="#ffb020"/><line x1="${lx.toFixed(1)}" y1="14" x2="${lx.toFixed(1)}" y2="${s - 14}" stroke="#3ee07a" stroke-width="3" stroke-linecap="round"/><line x1="14" y1="${gy.toFixed(1)}" x2="${s - 14}" y2="${gy.toFixed(1)}" stroke="#3ee07a" stroke-width="3" stroke-linecap="round"/></svg>`;
+  return `<svg class="ils-ind" viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" aria-hidden="true"><rect x="1" y="1" width="${s - 2}" height="${s - 2}" rx="${s / 2 - 1}" fill="#0f1b33"/><g style="stroke:var(--bg)" fill="none" stroke-width="1.4" opacity=".85">${dots}</g><rect x="${c - 9}" y="${c - 1.5}" width="18" height="3" fill="#ffb020"/><line x1="${lx.toFixed(1)}" y1="14" x2="${lx.toFixed(1)}" y2="${s - 14}" stroke="#3ee07a" stroke-width="3" stroke-linecap="round"/><line x1="14" y1="${gy.toFixed(1)}" x2="${s - 14}" y2="${gy.toFixed(1)}" stroke="#3ee07a" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
 function ilsCard(p) {
   const r = ilsFor(p); if (!r) return '';

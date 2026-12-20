@@ -253,3 +253,12 @@ test('desvío o espera: solo si es sostenido más de 3 minutos', () => {
   assert.equal(N.desvio([m(5, 50, 90), m(3, 55, 95), m(1, 60, 100), m(0, 50, 90)], now).tipo, 'desvio');
   assert.equal(N.desvio([m(5, 50, 0), m(4, 120, 180), m(3, 60, 0), m(2, 130, 180), m(1, 60, 0), m(0, 120, 180)], now).tipo, 'espera');
 });
+
+test('fase del vuelo', () => {
+  assert.equal(N.fase({ alt: 'g', gs: 10 }).k, 'tierra');
+  assert.equal(N.fase({ alt: 8500, vs: 1800, gs: 160 }, { elevFt: 7316 }).k, 'despegue');
+  assert.equal(N.fase({ alt: 24000, vs: 1500, gs: 380 }).k, 'sube');
+  assert.equal(N.fase({ alt: 36000, vs: 0, gs: 460 }).txt, 'En crucero');
+  assert.equal(N.fase({ alt: 9800, vs: -900, gs: 170 }, { elevFt: 7316, faltaNm: 12 }).k, 'aproximacion');
+  assert.equal(N.fase({ alt: 30000, vs: -1500, gs: 430 }, { faltaNm: 120 }).ph, 'baja');
+});
