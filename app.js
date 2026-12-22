@@ -392,9 +392,11 @@ function radiusNm() {
   return Math.max(25, Math.min(250, Math.ceil(distNm(c.lat, c.lng, b.getNorth(), b.getEast()))));
 }
 function schedulePoll(ms) { clearTimeout(pollT); pollT = setTimeout(poll, ms); }
+// con la app atrás solo se sigue leyendo (una vez por minuto) si diste permiso de notificaciones
+const avisaAtras = () => 'Notification' in window && Notification.permission === 'granted' && Object.values(prefs.rules || {}).some((v) => v === true || (Array.isArray(v) && v.length));
 async function poll() {
   clearTimeout(pollT);
-  if (!(mapReady || noMap) || document.hidden) return;
+  if (!(mapReady || noMap) || (document.hidden && !avisaAtras())) return;
   if (inflight) return schedulePoll(1000);
   const wait = 2500 - (Date.now() - lastFetch);
   if (wait > 0) return schedulePoll(wait);
@@ -410,7 +412,7 @@ async function poll() {
   } catch (e) {
     failCount++; diag('near', null, String(e.message || e));
     setStatus(failCount > 1 ? 'Sin datos de vuelos por ahora. Reintento en unos segundos.' : '');
-  } finally { inflight = false; schedulePoll(failCount ? Math.min(30000, 5000 * failCount) : 5000); }
+  } finally { inflight = false; schedulePoll(document.hidden ? 60000 : failCount ? Math.min(30000, 5000 * failCount) : 5000); }
 }
 function setStatus(t) { const s = $('#status'); s.textContent = t; s.hidden = !t; }
 // conos de 10 NM en la pista que usan los aviones en final (se deduce del tráfico, no es información oficial)
@@ -1836,7 +1838,8 @@ const ALS = {}; // clave -> { st, t0, n, t }
 const ENFRIA = 45 * 60e3;
 function confirma(key, now) {
   const a = ALS[key] || (ALS[key] = { st: 'idle', n: 0, t0: 0, t: 0 });
-  a.seen = now;
+  const antes = a.seen || now; a.seen = now;
+  if (a.st === 'cand' && now - antes > 150e3) a.st = 'idle'; // una lectura vieja suelta no cuenta como la primera de dos
   if (a.st === 'cool') { if (now - a.t < ENFRIA) return false; a.st = 'idle'; }
   if (a.st === 'idle') { a.st = 'cand'; a.t0 = now; a.n = 1; return false; }
   if (a.st === 'cand') { a.n++; if (a.n >= 2 && now - a.t0 >= 6000) { a.st = 'cool'; a.t = now; return true; } }
@@ -1845,7 +1848,7 @@ function confirma(key, now) {
 function lanza(txt, sub, hex, rojo, p, k) {
   const hoy = new Date().toLocaleDateString('en-CA', { timeZone: N.TZ });
   const cupo = store.get('avisos-dia', { d: '', n: 0 }); if (cupo.d !== hoy) { cupo.d = hoy; cupo.n = 0; }
-  const urgente = k === 'em' || rojo, callado = (prefs.mute && Date.now() < prefs.mute) || cupo.n >= 3;
+  const urgente = k === 'em', callado = (prefs.mute && Date.now() < prefs.mute) || cupo.n >= 3;
   if (urgente || !callado) {
     cupo.n++; store.set('avisos-dia', cupo);
     toast._hex = hex || null; SND('chime'); toast(txt, sub, rojo ? 'var(--red)' : 'var(--ink)'); vibrate();
@@ -1884,7 +1887,7 @@ function checkAlerts() {
 }
 // categoría de MMMX (VFR/MVFR/IFR/LIFR): revisa cada 10 min y avisa solo cuando cambia
 async function mexWx() {
-  if (!prefs.rules.mmmxCat || document.hidden) return;
+  if (!prefs.rules.mmmxCat || (document.hidden && !avisaAtras())) return;
   try {
     const j = await api({ a: 'wx', ids: 'MMMX' }, null, 9000);
     const m = (Array.isArray(j.metar) ? j.metar : []).sort((a, b) => (b.obsTime || 0) - (a.obsTime || 0))[0];
@@ -1898,7 +1901,7 @@ async function mexWx() {
     store.set('mexcat', { cat, t: m.obsTime || 0 });
   } catch (e) { diag('wx MMMX', null, String(e.message || e)); }
 }
-setTimeout(mexWx, 8000); setInterval(() => { if (!document.hidden) mexWx(); }, 10 * 60e3);
+setTimeout(mexWx, 8000); setInterval(mexWx, 10 * 60e3);
 // un solo barrido corto para marcar un cambio de estado, y queda fijo
 function pulso(selr) {
   const el = typeof selr === 'string' ? $(selr) : selr; if (!el || calmMQ.matches) return;
@@ -1995,7 +1998,7 @@ function renderAj() {
    </div>
    <div class="gt">Avisos mientras la app está abierta</div>
    <div class="group">
-    <button class="item" id="aj-mute"><span class="ico"><svg><use href="#i-bell"/></svg></span><span class="t"><b>${prefs.mute && Date.now() < prefs.mute ? 'Avisos en silencio' : 'Silenciar 24 horas'}</b><small style="white-space:normal">${prefs.mute && Date.now() < prefs.mute ? 'Hasta las ' + N.hora(prefs.mute) + ' de mañana. Toca para quitar el silencio. Las emergencias sí suenan.' : 'Máximo 3 avisos al día. Las emergencias siempre suenan.'}</small></span></button>
+    <button class="item" id="aj-mute"><span class="ico"><svg><use href="#i-bell"/></svg></span><span class="t"><b>${prefs.mute && Date.now() < prefs.mute ? 'Avisos en silencio' : 'Silenciar 24 horas'}</b><small style="white-space:normal">${prefs.mute && Date.now() < prefs.mute ? 'Hasta las ' + N.hora(prefs.mute) + (new Date(prefs.mute).toLocaleDateString('en-CA', { timeZone: N.TZ }) === new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }) ? ' de hoy' : ' de mañana') + '. Toca para quitar el silencio. Las emergencias sí suenan.' : 'Máximo 3 avisos al día. Las emergencias siempre suenan.'}</small></span></button>
     <label class="item row"><span class="ico"><svg><use href="#i-bell"/></svg></span><span class="t"><b>Emergencias</b><small>Squawk 7500, 7600 o 7700, confirmado en dos lecturas</small></span><input type="checkbox" class="sw" data-r="emerg" ${r.emerg ? 'checked' : ''}></label>
     <label class="item row"><span class="t"><b>Avión raro aterrizando en MEX</b><small>A380, An-124, 747-8 y otros en final</small></span><input type="checkbox" class="sw" data-r="raroFinal" ${r.raroFinal ? 'checked' : ''}></label>
     <label class="item row"><span class="t"><b>MEX cambia de categoría</b><small>VFR, MVFR, IFR o LIFR según el METAR</small></span><input type="checkbox" class="sw" data-r="mmmxCat" ${r.mmmxCat ? 'checked' : ''}></label>
@@ -2012,7 +2015,7 @@ function renderAj() {
    <div class="gt">Aviones y vuelos que sigues</div>
    <div class="group">${[...r.reg.map((x) => ['reg', x]), ...r.cs.map((x) => ['cs', x])].map(([k, x]) => `<div class="item"><span class="t"><b>${esc(x)}</b><small>${k === 'reg' ? 'Matrícula' : 'Número de vuelo'}</small></span><button class="link" data-unf="${k}:${esc(x)}" style="color:var(--red)">Quitar</button></div>`).join('')}
     <div class="item"><input class="inp" id="aj-f" placeholder="Matrícula (XA-AMX) o vuelo (AMX405)" autocapitalize="characters"><button class="link" id="aj-f-add" style="margin-left:8px">Seguir</button></div></div>
-   <p class="foot">Los avisos salen como banner y vibración. Si instalas Cabina en tu pantalla de inicio y das permiso, también como notificación mientras la app siga abierta en segundo plano.</p>
+   <p class="foot">Los avisos salen como banner y vibración. Si instalas Cabina en tu pantalla de inicio y das permiso, también como notificación mientras la app siga abierta en segundo plano. En iPhone el sistema detiene la app al salir, así que ahí solo avisan con Cabina a la vista.</p>
 
    <div class="gt">Apariencia</div>
    <div class="group">
