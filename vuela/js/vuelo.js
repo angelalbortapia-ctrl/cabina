@@ -144,7 +144,7 @@ export class Apoyo {
     if (Math.abs(px) > 0.03) this.ala = cl(this.ala + px * 0.5 * dt, -0.72, 0.72);
     else if (Math.abs(this.ala) < 0.07) this.ala *= Math.exp(-dt * 1.5);
     // no deja jalar hasta la pérdida: la nariz cede cuando suena la bocina
-    if (o.aviso > 0.4 || o.perdida > 0.1) this.cab = Math.min(this.cab, o.cab - 0.05);
+    if (!this.libre && (o.aviso > 0.4 || o.perdida > 0.1)) this.cab = Math.min(this.cab, o.cab - 0.05);
     if (Math.abs(py) <= 0.03) this.cab += (cl(this.cab, -0.055, 0.17) - this.cab) * Math.min(1, dt * 0.5);
     const ep = this.cab - o.cab; this.iE = cl(this.iE + 1.1 * ep * dt, -0.9, 0.9);
     c.comp = this.iE; c.cabeceo = cl(3.4 * ep - 0.75 * w[1], -1, 1);

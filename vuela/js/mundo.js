@@ -89,7 +89,7 @@ void main(){
   vec3 cf = cb; if(wF > 0.0){ wF *= texelFetch(uFotoM, ivec2(mod(floor(q),uG)), 0).r; cf = mix(cb, textureGrad(uFoto, q/uG, vec2(dx.x,-dx.y)/${LOSA}.0/uG, vec2(dy.x,-dy.y)/${LOSA}.0/uG).rgb, wF); }
   vec3 cap = texture2D(uCapas, uv).rgb*din; float urb = cap.r, ndvi = cap.g*0.9;
   vec3 col = mix(texture2D(uSueloL, uvL).rgb, cf, din); float verde = smoothstep(0.012, 0.075, cf.g - max(cf.r, cf.b)*1.0);
-  col *= col*0.56;
+  col *= col*0.76;
   vec2 nx = texture2D(uNorm, uv).rg*2.0-1.0; vec3 n = vec3(nx.x, sqrt(max(1.0-dot(nx,nx),0.05)), nx.y); n = normalize(mix(vec3(0,1,0), n, 0.85*din)); vec3 luz = vec3(0.0);
   // grano fino: copas, pasto, tierra y azoteas, para que de cerca no se vea la foto estirada
   if(cerca > 0.0){ float g1 = ru(vEN*0.23), g2 = ru(vEN*0.71+9.0), g3 = ru(vEN*2.3+3.0), g4 = ru(vEN*7.0); float copa = smoothstep(0.35,0.75,g1*0.6+g2*0.5); float suelto = 0.45*g1+0.3*g2+0.17*g3+0.08*g4;
