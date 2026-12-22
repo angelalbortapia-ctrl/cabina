@@ -296,45 +296,8 @@ function results() {
 
 // ---------- METAR / TAF ----------
 const ELEV = { MMMX: 7316, MMSM: 7369, MMTO: 8466, MMPB: 7361, MMQT: 6296, MMCB: 4277, MMGL: 5016, MMMY: 1278, MMUN: 22, MMTJ: 489, MMPR: 23, MMSD: 358, MMMD: 38, MMAA: 16, MMOX: 4987, MMLO: 5956, MMHO: 627, MMCU: 4462 };
-const WX = { MI: 'baja', BC: 'en bancos', PR: 'parcial', DR: 'levantado', BL: 'soplado', SH: 'chubascos de', TS: 'tormenta', FZ: 'engelante', DZ: 'llovizna', RA: 'lluvia', SN: 'nieve', SG: 'cinarra', IC: 'cristales de hielo', PL: 'hielo granulado', GR: 'granizo', GS: 'granizo pequeño', UP: 'precipitación desconocida', BR: 'neblina', FG: 'niebla', FU: 'humo', VA: 'ceniza volcánica', DU: 'polvo', SA: 'arena', HZ: 'calima', PY: 'rocío', PO: 'remolinos de polvo', SQ: 'turbonada', FC: 'nube embudo', SS: 'tormenta de arena', DS: 'tormenta de polvo' };
 const COVER = { FEW: 'Pocas', SCT: 'Dispersas', BKN: 'Fragmentadas', OVC: 'Cubierto', VV: 'Cielo oculto' };
-function frac(s) { if (s.includes('/')) { const [a, b] = s.split('/'); return +a / +b; } return +s; }
-function parseMetar(raw) {
-  const t = raw.trim().replace(/\s+/g, ' ').replace(/=$/, '').split(' ');
-  const m = { raw: raw.trim(), clouds: [], wx: [] };
-  let i = 0;
-  if (/^(METAR|SPECI)$/.test(t[i])) i++;
-  m.icao = t[i++];
-  if (/^\d{6}Z$/.test(t[i])) { m.time = t[i++]; }
-  while (/^(AUTO|COR|NIL)$/.test(t[i])) i++;
-  let w;
-  if (t[i] && (w = t[i].match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/))) { m.wdir = w[1] === 'VRB' ? 'VRB' : +w[1]; m.wspd = +w[2]; m.wgst = w[3] ? +w[3] : null; if (w[4] === 'MPS') { m.wspd = Math.round(m.wspd * 1.944); if (m.wgst) m.wgst = Math.round(m.wgst * 1.944); } i++; }
-  if (t[i] && (w = t[i].match(/^(\d{3})V(\d{3})$/))) { m.wvar = [+w[1], +w[2]]; i++; }
-  if (t[i] === 'CAVOK') { m.cavok = true; m.vis = 6.2; i++; }
-  else if (t[i] && /^\d$/.test(t[i]) && /^\d\/\d+SM$/.test(t[i + 1] || '')) { m.vis = +t[i] + frac(t[i + 1].replace('SM', '')); i += 2; }
-  else if (t[i] && (w = t[i].match(/^(P|M)?(\d+(?:\/\d+)?)SM$/))) { m.vis = frac(w[2]); m.visPlus = w[1] === 'P'; i++; }
-  else if (t[i] && /^\d{4}(NDV)?$/.test(t[i])) { const v = +t[i].slice(0, 4); m.vis = v >= 9999 ? 6.2 : v / 1609.34; m.visM = v; i++; }
-  while (t[i] && /^R\d{2}/.test(t[i])) i++;
-  for (; i < t.length; i++) {
-    const x = t[i];
-    if (x === 'RMK') { m.rmk = t.slice(i + 1).join(' '); break; }
-    if ((w = x.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)(CB|TCU)?$/))) { m.clouds.push({ c: w[1], b: w[2] === '///' ? null : +w[2] * 100, t: w[3] || '' }); continue; }
-    if (/^(SKC|CLR|NSC|NCD)$/.test(x)) { m.clear = true; continue; }
-    if ((w = x.match(/^(M?\d{2})\/(M?\d{2})?$/))) { m.temp = +w[1].replace('M', '-'); if (w[2]) m.dew = +w[2].replace('M', '-'); continue; }
-    if ((w = x.match(/^A(\d{4})$/))) { m.inhg = +w[1] / 100; m.hpa = Math.round(m.inhg * 33.8639); continue; }
-    if ((w = x.match(/^Q(\d{4})$/))) { m.hpa = +w[1]; m.inhg = +(m.hpa / 33.8639).toFixed(2); continue; }
-    if ((w = x.match(/^(\+|-|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ)?)((?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS)*)$/)) && (w[2] || w[3])) {
-      const parts = [w[2], ...(w[3].match(/../g) || [])].filter(Boolean).map((c) => WX[c] || c);
-      let s = parts.join(' ').replace(/^tormenta (?=\S)/, 'tormenta con '); if (w[1] === '-') s += ' ligera'; if (w[1] === '+') s += ' fuerte'; if (w[1] === 'VC') s += ' en las cercanías';
-      m.wx.push(s.charAt(0).toUpperCase() + s.slice(1)); continue;
-    }
-  }
-  const ceil = m.clouds.filter((c) => /BKN|OVC|VV/.test(c.c) && c.b != null).map((c) => c.b);
-  m.ceil = ceil.length ? Math.min(...ceil) : null;
-  const v = m.vis ?? 10, c = m.ceil ?? 99999;
-  m.cat = c < 500 || v < 1 ? 'LIFR' : c < 1000 || v < 3 ? 'IFR' : c <= 3000 || v <= 5 ? 'MVFR' : 'VFR';
-  return m;
-}
+const parseMetar = window.Nucleo.parseMetar; // el mismo lector para radar, ATIS y escuela
 function obsDate(m) {
   if (!m.time) return null;
   const d = new Date(); const dd = +m.time.slice(0, 2), hh = +m.time.slice(2, 4), mm = +m.time.slice(4, 6);
@@ -361,7 +324,7 @@ function decodeHTML(m, elev, name, when) {
       <div><b style="font-size:18px">${esc(m.icao || '')}</b>${name ? `<small style="display:block;color:var(--ink2)">${esc(name)}</small>` : ''}</div>
       <span class="cat ${m.cat}">${m.cat}</span></div>
     <code>${esc(m.raw)}</code>
-    <p style="margin:0 0 10px;font-size:14px;color:var(--ink2)">${esc(CATTXT[m.cat])}${obs ? ` · observado a las ${localT(obs)}` : ''}</p>
+    <p style="margin:0 0 10px;font-size:14px;color:var(--ink2)">${esc(m.nil ? 'La estación no mandó reporte esta hora' : CATTXT[m.cat] || 'Faltan datos para clasificarlo')}${obs ? ` · observado a las ${localT(obs)}` : ''}</p>
     <div class="dec">
       <div><small>Viento</small><b>${esc(windTxt(m))}</b>${m.wvar ? `<small>varía de ${m.wvar[0]}° a ${m.wvar[1]}°</small>` : ''}</div>
       <div><small>Visibilidad</small><b>${esc(visTxt(m))}</b></div>
@@ -431,7 +394,7 @@ function buildMQ(m) {
   if (m.wspd > 0 && m.wdir !== 'VRB') add(`En ${m.icao}, ¿de dónde sopla el viento y con qué fuerza?`, windTxt(m), [windTxt({ ...m, wdir: (m.wdir + 180) % 360 || 360 }), windTxt({ ...m, wspd: m.wspd + 10 }), windTxt({ ...m, wdir: (m.wdir + 90) % 360 || 360 }), windTxt({ ...m, wdir: (m.wdir + 270) % 360 || 360 })], 'Los tres primeros dígitos dicen de dónde viene, en grados verdaderos; los siguientes son nudos. G marca ráfagas.');
   if (m.vis != null) add('¿Qué visibilidad reporta?', visTxt(m), ['1/4 SM (0.4 km)', '3 SM (4.8 km)', '10 SM o más', '800 m', '5 SM (8 km)', '10 km o más'], 'SM son millas terrestres. 9999 quiere decir 10 km o más.');
   add('¿Dónde está el techo?', m.ceil != null ? n0(m.ceil) + ' ft' : 'Sin techo', ['Sin techo', ...[300, 1000, 2500, 3000, 8000].map((x) => n0(x) + ' ft')], 'El techo es la capa más baja reportada como BKN, OVC o VV. FEW y SCT no cuentan.');
-  add('¿Qué categoría de vuelo es?', m.cat, ['VFR', 'MVFR', 'IFR', 'LIFR'], CATTXT[m.cat] + '.');
+  if (CATTXT[m.cat]) add('¿Qué categoría de vuelo es?', m.cat, ['VFR', 'MVFR', 'IFR', 'LIFR'], CATTXT[m.cat] + '.');
   if (m.inhg) add('¿Qué ajuste altimétrico pones?', `${m.inhg.toFixed(2)} inHg`, [`${(m.inhg + 0.1).toFixed(2)} inHg`, '29.92 inHg', `${(m.inhg - 0.05).toFixed(2)} inHg`, `${(m.inhg + 0.3).toFixed(2)} inHg`], 'Abajo de la altitud de transición (18,500 ft en México) usas el QNH que da el METAR.');
   if (m.temp != null && m.dew != null) { const s = m.temp - m.dew; add('¿Cuántos grados separan la temperatura del punto de rocío?', `${s}°`, [`${s + 3}°`, `${Math.max(0, s - 2)}°`, `${m.temp}°`, `${s + 8}°`, `${s + 5}°`], s <= 3 ? 'Con 3° o menos, vigila niebla o nubes bajas.' : 'Con esta diferencia no se espera niebla pronto.'); }
   return out;

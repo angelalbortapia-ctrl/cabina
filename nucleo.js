@@ -217,40 +217,52 @@ function densAlt(elev, inhg, T) {
 }
 
 // ---------------- METAR ----------------
-const WX = { MI: 'baja', BC: 'en bancos', PR: 'parcial', DR: 'levantado', BL: 'soplado', SH: 'chubascos de', TS: 'tormenta', FZ: 'engelante', DZ: 'llovizna', RA: 'lluvia', SN: 'nieve', SG: 'cinarra', IC: 'cristales de hielo', PL: 'hielo granulado', GR: 'granizo', GS: 'granizo pequeño', UP: 'precipitación desconocida', BR: 'neblina', FG: 'niebla', FU: 'humo', VA: 'ceniza volcánica', DU: 'polvo', SA: 'arena', HZ: 'calima', PY: 'rocío', PO: 'remolinos de polvo', SQ: 'turbonada', FC: 'nube embudo', SS: 'tormenta de arena', DS: 'tormenta de polvo' };
+// el descriptor va después del fenómeno («niebla en bancos», «lluvia engelante»), salvo chubascos y tormenta
+const WX = { MI: 'baja', BC: 'en bancos', PR: 'parcial', DR: 'levantado', BL: 'soplado', SH: 'chubascos', TS: 'tormenta', FZ: 'engelante', DZ: 'llovizna', RA: 'lluvia', SN: 'nieve', SG: 'cinarra', IC: 'cristales de hielo', PL: 'hielo granulado', GR: 'granizo', GS: 'granizo pequeño', UP: 'precipitación desconocida', BR: 'neblina', FG: 'niebla', FU: 'humo', VA: 'ceniza volcánica', DU: 'polvo', SA: 'arena', HZ: 'calima', PY: 'rocío', PO: 'remolinos de polvo', SQ: 'turbonada', FC: 'nube embudo', SS: 'tormenta de arena', DS: 'tormenta de polvo' };
+function wxTxt(sig, desc, fen) {
+  const cs = (fen.match(/../g) || []), n = cs.map((c) => WX[c] || c).join(' y '), d = WX[desc] || '';
+  // baja y levantado concuerdan con el fenómeno
+  const fem = /^(FG|VA|SA|SN|HZ|BR)$/.test(cs[0] || ''), adj = desc === 'DR' ? (fem ? 'levantada a baja altura' : 'levantado a baja altura') : desc === 'BL' ? (fem ? 'levantada por el viento' : 'levantado por el viento') : desc === 'MI' ? (fem ? 'baja' : 'bajo') : d;
+  let s = desc === 'TS' ? 'tormenta' + (n ? ' con ' + n : '') : desc === 'SH' ? 'chubascos' + (n ? ' de ' + n : '') : [n, adj].filter(Boolean).join(' ');
+  if (sig === '-') s += ' ligera'; if (sig === '+') s += ' fuerte'; if (sig === 'VC') s += ' en las cercanías';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 function frac(s) { if (s.includes('/')) { const [a, b] = s.split('/'); return +a / +b; } return +s; }
 function parseMetar(raw) {
   const t = String(raw || '').trim().replace(/\s+/g, ' ').replace(/=$/, '').split(' ');
-  const m = { raw: String(raw || '').trim(), clouds: [], wx: [] };
+  const m = { raw: String(raw || '').trim(), clouds: [], wx: [], wxr: [] };
   let i = 0, w;
-  if (/^(METAR|SPECI)$/.test(t[i])) i++;
+  while (/^(METAR|SPECI|COR|AMD)$/.test(t[i])) i++;
   m.icao = t[i++];
   if (/^\d{6}Z$/.test(t[i])) m.time = t[i++];
-  while (/^(AUTO|COR|NIL)$/.test(t[i])) i++;
+  while (/^(AUTO|COR|NIL)$/.test(t[i])) { if (t[i] === 'NIL') m.nil = true; i++; }
   if (t[i] && (w = t[i].match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/))) { m.wdir = w[1] === 'VRB' ? 'VRB' : +w[1]; m.wspd = +w[2]; m.wgst = w[3] ? +w[3] : null; if (w[4] === 'MPS') { m.wspd = Math.round(m.wspd * 1.944); if (m.wgst) m.wgst = Math.round(m.wgst * 1.944); } i++; }
+  else if (/^\/{3,5}(G\/\/)?(KT|MPS)$/.test(t[i] || '')) i++; // la estación no midió el viento
   if (t[i] && (w = t[i].match(/^(\d{3})V(\d{3})$/))) { m.wvar = [+w[1], +w[2]]; i++; }
   if (t[i] === 'CAVOK') { m.cavok = true; m.vis = 6.2; i++; }
   else if (t[i] && /^\d$/.test(t[i]) && /^\d\/\d+SM$/.test(t[i + 1] || '')) { m.vis = +t[i] + frac(t[i + 1].replace('SM', '')); i += 2; }
   else if (t[i] && (w = t[i].match(/^(P|M)?(\d+(?:\/\d+)?)SM$/))) { m.vis = frac(w[2]); m.visPlus = w[1] === 'P'; i++; }
   else if (t[i] && /^\d{4}(NDV)?$/.test(t[i])) { const v = +t[i].slice(0, 4); m.vis = v >= 9999 ? 6.2 : v / 1609.34; m.visM = v; i++; }
+  else if (/^\/{2,4}(SM)?$/.test(t[i] || '')) i++;
   while (t[i] && /^R\d{2}/.test(t[i])) i++;
   for (; i < t.length; i++) {
     const x = t[i];
     if (x === 'RMK') { m.rmk = t.slice(i + 1).join(' '); break; }
+    // de aquí en adelante es pronóstico de las próximas 2 horas, no lo que hay ahora
+    if (/^(TEMPO|BECMG|NOSIG|INTER|PROB\d\d)$/.test(x)) { const k = t.indexOf('RMK', i); m.trend = t.slice(i, k < 0 ? undefined : k).join(' '); if (k > 0) m.rmk = t.slice(k + 1).join(' '); break; }
     if ((w = x.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)(CB|TCU)?$/))) { m.clouds.push({ c: w[1], b: w[2] === '///' ? null : +w[2] * 100, t: w[3] || '' }); continue; }
     if (/^(SKC|CLR|NSC|NCD)$/.test(x)) { m.clear = true; continue; }
-    if ((w = x.match(/^(M?\d{2})\/(M?\d{2})?$/))) { m.temp = +w[1].replace('M', '-'); if (w[2]) m.dew = +w[2].replace('M', '-'); continue; }
+    if ((w = x.match(/^(M?\d{2})\/(M?\d{2})?$/))) { m.temp = +w[1].replace('M', '-') || 0; if (w[2]) m.dew = +w[2].replace('M', '-') || 0; continue; }
     if ((w = x.match(/^A(\d{4})$/))) { m.inhg = +w[1] / 100; m.hpa = Math.round(m.inhg * 33.8639); continue; }
     if ((w = x.match(/^Q(\d{4})$/))) { m.hpa = +w[1]; m.inhg = +(m.hpa / 33.8639).toFixed(2); continue; }
     if ((w = x.match(/^(\+|-|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ)?)((?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS)*)$/)) && (w[2] || w[3])) {
-      const parts = [w[2], ...(w[3].match(/../g) || [])].filter(Boolean).map((c) => WX[c] || c);
-      let s = parts.join(' ').replace(/^tormenta (?=\S)/, 'tormenta con '); if (w[1] === '-') s += ' ligera'; if (w[1] === '+') s += ' fuerte'; if (w[1] === 'VC') s += ' en las cercanías';
-      m.wx.push(s.charAt(0).toUpperCase() + s.slice(1)); continue;
+      m.wx.push(wxTxt(w[1], w[2], w[3])); m.wxr.push(x); continue;
     }
   }
   const ceil = m.clouds.filter((c) => /BKN|OVC|VV/.test(c.c) && c.b != null).map((c) => c.b);
   m.ceil = ceil.length ? Math.min(...ceil) : null;
-  m.cat = categoria(m.ceil, m.vis);
+  // sin visibilidad ni nubes no hay con qué clasificar: antes salía VFR
+  m.cat = m.vis == null && !m.clouds.length && !m.clear ? '—' : categoria(m.ceil, m.vis);
   return m;
 }
 function categoria(ceil, vis) {
@@ -260,6 +272,7 @@ function categoria(ceil, vis) {
 const CAT_N = { VFR: 0, MVFR: 1, IFR: 2, LIFR: 3 };
 // 'peor' | 'mejor' | null
 function cambioCat(antes, ahora) {
+  if (CAT_N[antes] == null || CAT_N[ahora] == null) return null;
   if (!(antes in CAT_N) || !(ahora in CAT_N) || antes === ahora) return null;
   return CAT_N[ahora] > CAT_N[antes] ? 'peor' : 'mejor';
 }

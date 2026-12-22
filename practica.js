@@ -49,7 +49,7 @@ async function gng(nuevo) {
     const ids = shuffle(GNG_APS).slice(0, 6);
     try {
       const j = await C.api({ a: 'wx', ids: ids.join(',') }, null, 12000);
-      const ms = (Array.isArray(j.metar) ? j.metar : []).filter((x) => x.rawOb);
+      const ms = (Array.isArray(j.metar) ? j.metar : []).filter((x) => x.rawOb && N.parseMetar(x.rawOb).cat !== '—');
       if (!ms.length) throw new Error('sin METAR');
       const pick = ms[Math.floor(Math.random() * ms.length)];
       const m = N.parseMetar(pick.rawOb), a = (window.AEROP || []).find((x) => x.i === m.icao);

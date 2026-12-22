@@ -135,6 +135,29 @@ test('METAR: viento, visibilidad, nubes, QNH y categoría', () => {
   assert.equal(l.cat, 'LIFR'); assert.equal(l.wspd, 0); assert.ok(l.wx[0].startsWith('Niebla'));
 });
 
+test('METAR corregido, sin reporte y sin viento medido', () => {
+  const c = N.parseMetar('METAR COR MMUN 211450Z 09012KT 3SM BR BKN008 24/23 A2998');
+  assert.equal(c.icao, 'MMUN'); assert.equal(c.wspd, 12); assert.equal(c.vis, 3); assert.equal(c.cat, 'IFR');
+  const n = N.parseMetar('METAR MMAA 211450Z NIL');
+  assert.equal(n.nil, true); assert.equal(n.cat, '—');
+  const v = N.parseMetar('MMMX 211450Z /////KT 2SM BR SCT030 05/05 A3035');
+  assert.equal(v.wspd, undefined); assert.equal(v.vis, 2); assert.equal(v.cat, 'IFR');
+});
+
+test('la tendencia del METAR no cuenta como el tiempo de ahora', () => {
+  const m = N.parseMetar('KSAT 211451Z 15010KT 10SM SCT040 22/15 A3001 TEMPO 2118/2122 1SM TSRA BKN010CB RMK AO2');
+  assert.equal(m.cat, 'VFR'); assert.equal(m.wx.length, 0); assert.equal(m.ceil, null);
+  assert.ok(m.trend.startsWith('TEMPO')); assert.equal(m.rmk, 'AO2');
+});
+
+test('fenómenos en español que se entienden', () => {
+  const w = (x) => N.parseMetar(`MMTO 211450Z 00000KT 1/4SM ${x} VV001 M00/M01 A3041`).wx[0];
+  assert.equal(w('MIFG'), 'Niebla baja'); assert.equal(w('BCFG'), 'Niebla en bancos'); assert.equal(w('VCSH'), 'Chubascos en las cercanías');
+  assert.equal(w('-FZRA'), 'Lluvia engelante ligera'); assert.equal(w('+TSRA'), 'Tormenta con lluvia fuerte'); assert.equal(w('-SHRA'), 'Chubascos de lluvia ligera');
+  assert.equal(w('VCTS'), 'Tormenta en las cercanías'); assert.equal(w('BLDU'), 'Polvo levantado por el viento');
+  assert.ok(Object.is(N.parseMetar('MMTO 211450Z 00000KT 10SM SKC M00/M01 A3041').temp, 0));
+});
+
 test('cambio de categoría VFR a IFR', () => {
   assert.equal(N.cambioCat('VFR', 'IFR'), 'peor');
   assert.equal(N.cambioCat('LIFR', 'MVFR'), 'mejor');
