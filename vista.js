@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const G = window.GeoCielo, C = window.Cabina, V = C.vista;
-const $ = (s, el = document) => el.querySelector(s);
+const $ = (s, el = document) => el ? el.querySelector(s) : null;
 const esc = C.esc;
 const ZOOMS = [0.5, 1, 2];
 let el = null, cv = null, ctx = null, video = null, stream = null, raf = 0, ultimo = 0;
@@ -65,6 +65,7 @@ function tam() { if (!cv) return; const r = cv.getBoundingClientRect(), k = Math
 
 // ---------- arranque: un toque explícito pide cámara y brújula ----------
 function pantallaInicio() {
+  if (!el) return;
   const o = V.obs();
   $('#viInicio', el).innerHTML = `<div class="vi-card">
     <b>Ve los aviones en tu cielo</b>
@@ -261,7 +262,7 @@ async function windy(path) {
   return r.json();
 }
 async function buscaWindy() {
-  const o = V.obs(), box = $('#viBusca', el); if (box) box.innerHTML = '<p class="muted">Buscando cámaras cerca…</p>';
+  const o = V.obs(), box = $('#viBusca', el); if (!box) return; box.innerHTML = '<p class="muted">Buscando cámaras cerca…</p>';
   try {
     const d = await windy(`/webcams?nearby=${o.la.toFixed(4)},${o.lo.toFixed(4)},50&limit=20&include=location,images`);
     const ls = (d.webcams || []).filter((w) => w.location);
@@ -277,7 +278,7 @@ async function refrescaImagen(c) {
   try { const d = await windy(`/webcams/${c.windyId}?include=images`); const im = d.images?.current?.preview || d.images?.current?.thumbnail || d.images?.current?.icon; if (im) { c.img = im; await guardaCamaras(); webcams(); } } catch { }
 }
 async function webcams() {
-  const box = $('#viWeb', el); await cargaCamaras();
+  const box = $('#viWeb', el); await cargaCamaras(); if (!box || !el) return;
   const o = V.obs(), planes = [...V.planes().values()].filter((p) => p.alt !== 'g' && p.gs > 40);
   const tarjeta = (c) => {
     const lista = c.az == null ? [] : planes.map((p) => ({ p, r: G.predicePaso({ la: c.la, lo: c.lo, hM: c.hM || 0, az: c.az, fovH: c.fovH || 60, fovV: c.fovV || 35, el: c.el ?? 8, elMin: 1 }, { la: p.lat, lo: p.lon, altFt: p.altg ?? p.alt, gs: p.gs, trk: p.trk, vs: p.vs }) })).filter((x) => x.r).sort((a, b) => a.r.alCentro - b.r.alCentro).slice(0, 5);
