@@ -76,27 +76,34 @@ function pantallaInicio() {
 }
 async function arranca(conCamara) {
   $('#viInicio', el).innerHTML = '';
+  const yo = el; // si se cierra la vista mientras sale el permiso, no se prende nada
   // iOS: el permiso de orientación solo se puede pedir dentro de este toque
   await prendeSensores(true);
+  if (el !== yo) return;
   if (conCamara) await prendeCamara();
+  if (el !== yo) return;
   modo = stream ? 'camara' : 'domo';
   if (!stream && conCamara) C.toast('Sin cámara', 'Se muestra el domo de cielo con los mismos aviones.', 'var(--ink2)');
   pill();
 }
 async function prendeCamara() {
+  const yo = el;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    if (el !== yo) { s.getTracks().forEach((t) => t.stop()); return; } // se cerró antes de dar el permiso: la cámara se apaga aquí mismo
+    stream = s;
     video.srcObject = stream; await video.play().catch(() => {});
     video.hidden = false; modo = 'camara';
-  } catch (e) { stream = null; video.hidden = true; modo = 'domo'; }
+  } catch (e) { if (el !== yo) return; stream = null; video.hidden = true; modo = 'domo'; }
 }
 function apagaCamara() { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; if (video) { video.srcObject = null; video.hidden = true; } }
 let evOri = null, tipoOri = '';
 async function prendeSensores(pedir) {
+  const yo = el;
   try {
     const DOE = window.DeviceOrientationEvent;
     if (!DOE) return;
-    if (pedir && typeof DOE.requestPermission === 'function') { const r = await DOE.requestPermission(); if (r !== 'granted') return; }
+    if (pedir && typeof DOE.requestPermission === 'function') { const r = await DOE.requestPermission(); if (r !== 'granted' || el !== yo) return; }
     evOri = (ev) => {
       const o = G.orientacion(ev, screen.orientation?.angle ?? window.orientation ?? 0); if (!o) return;
       if (tipoOri === 'absoluto' && o.fuente === 'relativo') return; // si hay absoluta, se ignora la relativa
@@ -235,7 +242,7 @@ function clic(e) {
   if (t.closest('[data-vloc]')) { V.ubicacion(); setTimeout(() => { if (modo === 'inicio') pantallaInicio(); pill(); }, 1500); return; }
   const z = t.closest('[data-vz]'); if (z) { P().arZoom = +z.dataset.vz; V.guarda(); marcaZoom(); return; }
   if (t.closest('[data-vaj]')) { P().arAjuste = 0; V.guarda(); pill(); return; }
-  const tb = t.closest('[data-vt]'); if (tb) { tab = tb.dataset.vt; for (const b of el.querySelectorAll('[data-vt]')) b.classList.toggle('on', b === tb); $('#viCielo', el).hidden = tab !== 'cielo'; $('#viWeb', el).hidden = tab !== 'webcams'; if (tab === 'webcams') webcams(); else clearInterval(webT); return; }
+  const tb = t.closest('[data-vt]'); if (tb) { tab = tb.dataset.vt; for (const b of el.querySelectorAll('[data-vt]')) b.classList.toggle('on', b === tb); $('#viCielo', el).hidden = tab !== 'cielo'; $('#viWeb', el).hidden = tab !== 'webcams'; if (tab === 'webcams') webcams(); else { clearInterval(webT); tam(); } return; }
   webClic(e);
 }
 
