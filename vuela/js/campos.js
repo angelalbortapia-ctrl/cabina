@@ -1,0 +1,23 @@
+// Los aeropuertos vistos de cerca: terminales, torre, hangares y aviones estacionados, en el marco de cada pista.
+import * as T from '../lib/three.module.min.js';
+import { funde, jet, lin, tinte } from './aviones.js';
+const caja = (s, t, L, A, H, c, y = 0) => { const g = new T.BoxGeometry(A, H, L); g.translate(t, y + H / 2, -s); return tinte(g, c); };   // x = a la derecha de la pista, z = -avance
+const GR = lin('#b9b6ae'), BL = lin('#e4e2dc'), OS = lin('#6d6f72'), TE = lin('#8f8c86'), VI = lin('#1d2a38');
+function hangar(s, t, L, A, H, c) { const g = new T.CylinderGeometry(A / 2, A / 2, L, 18, 1, false, 0, Math.PI); g.rotateZ(Math.PI / 2); g.rotateY(Math.PI / 2); g.scale(1, H / (A / 2), 1); g.translate(t, 0, -s); return tinte(g, c); }
+const COLAS = ['#17375e', '#17375e', '#7a1fa2', '#4f9a2c', '#17375e', '#7a1fa2', '#c8102e', '#4f9a2c'];
+export class Campos {
+  constructor(escena, mundo) { this.L = []; const jets = COLAS.map((c) => jet(c)), pon = (p, piezas, vidrio, naves, luces) => {
+      for (const [s, t, gi, L, c] of naves) { const g = jets[c % 8].clone(); g.scale(L, L, L); g.rotateY(gi); g.translate(t, L * .092, -s); piezas.push(g); }
+      const gr = new T.Group(); gr.add(new T.Mesh(funde(piezas), new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: T.DoubleSide }))); const vm = new T.MeshStandardMaterial({ color: '#22303f', roughness: .15, metalness: .5, emissive: '#ffc27a', emissiveIntensity: 0 }); if (vidrio.length) gr.add(new T.Mesh(funde(vidrio), vm));
+      const lp = new T.BufferGeometry(); lp.setAttribute('position', new T.Float32BufferAttribute(luces.flat(), 3)); const lz = new T.Points(lp, new T.PointsMaterial({ color: '#ffd9a0', size: 3.4, sizeAttenuation: false, toneMapped: false, transparent: true })); gr.add(lz);
+      gr.rotation.y = -p.rumbo; const g2 = new T.Group(); g2.add(gr); escena.add(g2); this.L.push({ p, g: g2, vm, lz }); };
+    const P = Object.fromEntries(mundo.pistas.map((p) => [p.ic + p.id1, p]));
+    { // Terminal 1
+      const a = [], v = [], n = [], l = []; a.push(caja(1250, -432, 1080, 62, 17, BL), caja(1250, -432, 1088, 70, 2, GR, 17), caja(1250, -500, 700, 70, 11, GR), caja(1500, -510, 160, 60, 38, TE), caja(980, -520, 120, 60, 30, GR)); v.push(caja(1250, -432, 1082, 63, 6, VI, 6)); for (let i = 0; i < 7; i++) { const s = 790 + i * 155; a.push(caja(s, -372, 22, 62, 10, BL, 4)); v.push(caja(s, -372, 22.6, 63, 4, VI, 7)); n.push([s - 38, -352, -Math.PI / 2, i % 3 ? 38 : 60, i], [s + 40, -352, -Math.PI / 2, 38, i + 3]); l.push([-404, 27, -(s + 20)]); }
+      a.push(tinte(new T.CylinderGeometry(5, 7, 48, 14).translate(-560, 24, -1130), GR), tinte(new T.CylinderGeometry(11, 7, 7, 14).translate(-560, 51, -1130), VI), tinte(new T.CylinderGeometry(10, 11, 2, 14).translate(-560, 55.5, -1130), BL)); l.push([-560, 59, -1130]); for (let i = 0; i < 4; i++) a.push(hangar(2150 + i * 95, -470, 84, 84, 26, i % 2 ? BL : GR)); n.push([2160, -330, -Math.PI / 2, 45, 4], [2260, -330, -Math.PI / 2, 38, 0], [2370, -330, -Math.PI / 2, 38, 7]); pon(P.MMMX05L, a, v, n, l); }
+    { const a = [], v = [], n = [], l = []; a.push(caja(900, 440, 760, 64, 19, BL), caja(900, 440, 768, 74, 2, OS, 19), caja(900, 520, 420, 80, 14, GR)); v.push(caja(900, 440, 762, 65, 8, VI, 6)); for (let i = 0; i < 5; i++) { const s = 600 + i * 150; a.push(caja(s, 378, 24, 64, 10, BL, 4)); v.push(caja(s, 378, 24.6, 65, 4, VI, 7)); n.push([s - 38, 356, Math.PI / 2, i === 2 ? 60 : 38, i % 2 ? 0 : 4], [s + 40, 356, Math.PI / 2, 38, 1]); l.push([410, 29, -(s + 20)]); } pon(P.MMMX05R, a, v, n, l); }
+    const chico = (p, s0, lado, nj, ter) => { const a = [], v = [], n = [], l = []; a.push(caja(s0, lado * 430, ter, 40, 10, BL), caja(s0, lado * 430, ter + 6, 46, 1.4, OS, 10), caja(s0 + ter / 2 + 40, lado * 440, 9, 9, 24, GR), caja(s0 + ter / 2 + 40, lado * 440, 13, 13, 5, VI, 24)); v.push(caja(s0, lado * 430, ter + .6, 40.6, 4, VI, 3)); for (let i = 0; i < 6; i++) a.push(hangar(s0 - ter / 2 - 60 - i * 58, lado * 425, 50, 44, 14, i % 3 ? GR : BL)); for (let i = 0; i < nj; i++) n.push([s0 - ter / 2 - 40 - i * 44, lado * 330, -lado * Math.PI / 2, i % 4 === 3 ? 36 : 19, i]); for (let i = 0; i < 5; i++) l.push([lado * 400, 16, -(s0 - 150 + i * 80)]); pon(p, a, v, n, l); };
+    chico(P.MMTO15, 2100, 1, 9, 150); chico(P.MMCB03, 1500, 1, 3, 70); chico(P.MMPB17, 1900, 1, 3, 110); chico(P.MMSM04C, 2300, 1, 6, 420); }
+  luz(noche) { this.L.forEach((c) => { c.vm.emissiveIntensity = noche * 1.3; c.lz.visible = noche > .3; }); }
+  mueve(C) { for (const { p, g } of this.L) { const x = p.e0 - C.e, z = -(p.n0 - C.n), d = Math.hypot(x, z); g.visible = d < 24000; g.position.set(x, p.elev - C.u - d * d * 7.85e-8, z); } }
+}

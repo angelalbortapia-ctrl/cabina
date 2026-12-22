@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Vuela · Cabina</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b7c4cf">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="estilo.css">
+<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
+<script>window.__pre={};for(const u of ['relieve.png','lejos.png','suelo.jpg','lejos.jpg','ciudad.png'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Vista del vuelo"></canvas>
+<div id="vuelo" hidden>
+  <div id="etiquetas" aria-hidden="true"></div>
+  <div id="tablero" hidden></div>
+  <div class="tira num" id="tira"><div id="tV"><b>0</b><span>nudos</span></div><div id="tA"><b>0</b><span>pies</span></div><div id="tR"><b>000</b><span>rumbo</span></div><div id="tS"><b>0</b><span>pies/min</span></div></div>
+  <div id="guia" role="status"></div>
+  <div id="aviso" hidden></div>
+  <div class="lado">
+    <button class="redondo" id="bSalir" aria-label="Salir del vuelo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="redondo" id="bVista" aria-label="Cambiar de vista"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="redondo" id="bSon" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
+  </div>
+  <div class="mandos">
+    <div id="gas" role="slider" aria-label="Gas" aria-valuemin="0" aria-valuemax="100" tabindex="0"><small>Gas</small><i class="num">0</i></div>
+    <div class="botones"><button id="bFlap">Flaps<b>0°</b></button><button id="bFreno">Freno<b>Puesto</b></button></div>
+    <div id="palanca" aria-label="Palanca"><small>Palanca</small><em class="ar">baja</em><em class="ab">sube</em><em class="iz">gira</em><em class="de">gira</em><i></i></div>
+  </div>
+</div>
+<div id="portada" hidden>
+  <a class="volver" href="../#escuela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Cabina</a>
+  <h1>Vuela<small>Una Cessna 172 sobre el Valle de México.</small></h1>
+  <div class="hoja">
+    <ul class="vuelos" id="lista"></ul>
+    <div class="fila"><h2>Hora del vuelo</h2></div>
+    <div class="hora" id="horas"></div>
+    <div class="fila"><h2>Aviones y viento</h2></div>
+    <div class="hora" id="quien"></div>
+    <p class="pie" id="cielo" style="margin:-4px 2px 0"></p>
+    <div id="hist" hidden></div>
+    <p class="pie">El pulgar derecho lleva la palanca: jala hacia abajo para subir. El izquierdo lleva el gas. En computadora: flechas, W y S para el gas, F flaps, B freno, V vista.</p>
+    <p class="pie">Relieve: © DLR/ESA Copernicus DEM GLO-90. Los aviones de ahora salen del radar de Cabina con unos segundos de atraso. Los grabados son del 21 de diciembre; debajo de 13,000 pies su tramo hasta la pista está calculado. Es para jugar y practicar: no sirve para navegar ni cuenta como horas de vuelo.</p>
+  </div>
+</div>
+<div id="fin" hidden><div class="hoja" id="finHoja"></div></div>
+<div id="carga"><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M60 3c2.4 0 3.4 4 3.4 9l45 5.4v4.8L63.4 23l-1 9 9 2.6v2.2L60 36l-11.4.8v-2.2l9-2.6-1-9-45-.8v-4.8l45-5.4c0-5 1-9 3.4-9z" fill="#1d3a5f"/></svg><div><i id="barra"></i></div><p id="cargaT">Cargando el relieve del Valle de México</p></div>
+<script src="../panel.js"></script>
+<script type="module" src="js/app.js"></script>
+</body></html>

@@ -18,3 +18,7 @@ La ubicación solo se usa si la activas y mientras la app está abierta. Nunca s
 No sirve para navegación real ni para planear vuelos.
 
 `supabase/cabina/index.ts` es el código de la función que lee las fuentes de datos (solo lectura, no guarda nada).
+
+## Vuela
+
+`vuela/` es un simulador de una Cessna 172S sobre el Valle de México, en su propia página. Modelo de vuelo propio (`js/vuelo.js`), dibujado con three.js (MIT, en `lib/`), relieve © DLR/ESA Copernicus DEM GLO-90. Los aviones y el viento salen de la misma función que usa el radar; si no hay señal, usa vuelos grabados. Los aterrizajes se guardan en `localStorage` (`cabina-vuela`) y entran en el respaldo. Pruebas del modelo contra el manual: `node vuela/pruebas/manual.mjs`.

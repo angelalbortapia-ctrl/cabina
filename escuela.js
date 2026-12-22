@@ -73,6 +73,7 @@ function home() {
   ${(() => { const D = window.Cabina.datos || []; if (!D.length) return ''; const k = Math.floor(Date.now() / 864e5) % D.length; return `<div class="card fact"><small>Dato del día</small><p>${esc(D[k])}</p></div>`; })()}
   <div class="gt">Practicar</div>
   <div class="group">
+    ${(() => { let h = []; try { h = JSON.parse(localStorage.getItem('cabina-vuela') || '{}').hist || []; } catch {} const b = h.reduce((m, x) => Math.max(m, x.n || 0), 0); return `<a class="item" href="vuela/" style="text-decoration:none;color:inherit"><span class="li"><svg><use href="#i-cessna"/></svg></span><span class="t"><b>Vuela la Cessna 172</b><small>${h.length ? `${h.length} ${h.length === 1 ? 'aterrizaje' : 'aterrizajes'} · el último ${h[h.length - 1].n} de 100` : 'Despega de Toluca, aterriza en el AICM'}</small></span>${b ? `<span class="r">${b}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></a>`; })()}
     ${row('#esc-reto', 'i-target', 'Reto de 60 segundos', 'Preguntas mezcladas de todas las materias', esc(window.Practica?.retoInfo?.() || ''))}
     ${row('#esc-gng', 'i-cloud', '¿Sales o no sales?', 'Decide con el METAR real de un aeropuerto', '')}
     ${row('#esc-col', 'i-atis', 'Colación', 'Repite lo que dice la torre, en orden y por toques', '')}

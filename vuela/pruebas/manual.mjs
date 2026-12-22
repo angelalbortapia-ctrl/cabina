@@ -1,0 +1,16 @@
+import { Avion, C172, KT, FT, D2R, atmosfera } from '../js/vuelo.js';
+const DT=1/120, cl=(x,a,b)=>Math.min(b,Math.max(a,x)); const out=[];
+const dice=(n,v,m,tol,u)=>out.push(`${Math.abs(v-m)<=tol?'ok  ':'MAL '} ${n}: ${v.toFixed(0)} (manual ${m} ±${tol} ${u})`);
+export function piloto(av){ let iE=0,iA=0,iT=0; return {vuela(cab,ala=0){const o=av.o,c=av.ctl,w=av.w; const ep=cab-o.cab; iE=cl(iE+1.2*ep*DT,-1,1); c.cabeceo=cl(4*ep-0.9*w[1]+iE,-1,1); const ea=ala-o.ala; iA=cl(iA+.4*ea*DT,-.4,.4); c.alabeo=cl(2*ea-.45*w[0]+iA,-1,1); iT=cl(iT+1.8*o.beta*DT,-.8,.8); c.timon=cl(2.2*o.beta+iT,-1,1);} } }
+function fijaV(av,kias,seg,gas){ const p=piloto(av); let I=0.05; let s=0,n=0,sv=0; for(let t=0;t<seg;t+=DT){const e=av.o.ias-kias*KT; I=cl(I+.004*e*DT,-.3,.35); p.vuela(cl(I+.014*e,-.35,.35)); av.ctl.gas=gas; av.paso(DT); if(t>seg-10){s+=av.o.vs;sv+=av.o.tas;n++;}} return {vs:s/n,tas:sv/n}; }
+const nuevo=(m=C172.maximo,elev=0,t=15)=>{const a=new Avion({suelo:()=>elev,atm:(h)=>atmosfera(h,elev,t)}); a.masa=m; return a};
+{const a=nuevo(); a.pon({alt:300,vel:74*KT,cab:.1,gas:1}); const r=fijaV(a,74,60,1); dice('Ascenso 74 kt, nivel del mar',r.vs/FT*60,730,90,'ft/min');}
+{const a=nuevo(); a.pon({alt:2500,vel:68*KT/.88,cab:0,gas:0}); a.ctl.motor=false; const r=fijaV(a,68,60,0); dice('Planeo 68 kt x10',10*r.tas/-r.vs,90,10,'razón x10');}
+function nivel(altft,gas){const a=nuevo(); a.pon({alt:altft*FT,vel:55,cab:.03,gas}); const p=piloto(a);let I=.02; for(let t=0;t<120;t+=DT){const e=(altft*FT-a.o.alt)*.15-a.o.vs; I=cl(I+.006*e*DT,-.2,.3); p.vuela(cl(I+.012*e,-.3,.3)); a.ctl.gas=gas; a.paso(DT);} return a.o;}
+dice('Velocidad máxima al nivel del mar',nivel(50,1).tas/KT,126,5,'kt'); dice('Crucero 8,000 ft todo el gas',nivel(8000,1).tas/KT,122,6,'kt');
+dice('RPM máximas niveladas',nivel(50,1).rpm,2700,100,'rpm');
+for(const [f,v,n] of [[0,53,'limpia'],[1,48,'30° de flaps']]){const a=nuevo(); a.pon({alt:1500,vel:72*KT,cab:.05,gas:0}); a.ctl.flaps=f;a.flap=f; const p=piloto(a); let min=99,I=.03; for(let t=0;t<90;t+=DT){ if(a.o.perdida>.4)break; const obj=72*KT-t*0.5144, e=a.o.ias-obj; I=cl(I+.01*e*DT,-.2,.5); p.vuela(cl(I+.02*e,-.2,.5)); a.ctl.gas=0; a.paso(DT); min=Math.min(min,a.o.ias/KT);} dice('Pérdida '+n,min,v,3,'kt');}
+export function despega(elevFt,t,flaps=1/3,m=C172.maximo){const el=elevFt*FT,a=nuevo(m,el,t); a.pon({}); a.ctl.park=false;a.ctl.flaps=flaps;a.flap=flaps; const p=piloto(a); let roll=null; for(let s=0;s<150;s+=DT){a.ctl.gas=1; const o=a.o,k=o.ias/KT,h=o.rumbo>Math.PI?o.rumbo-2*Math.PI:o.rumbo; if(o.tierra){a.ctl.timon=cl(-6*h-.05*a.pos[1]-1.5*a.w[2],-1,1); a.ctl.cabeceo=k>51?cl(4*(8*D2R-o.cab)-a.w[1]+.15,-1,1):0; a.ctl.alabeo=0;} else p.vuela(cl(8*D2R-(56-k)*.004,.02,.16)); a.paso(DT); if(roll===null&&!o.tierra&&o.agl>1.5) roll=a.pos[0]; if(o.agl>15.24+1.13) return {roll,x50:a.pos[0],roto:a.roto,s};} return {roll,x50:NaN,roto:a.roto};}
+const d=despega(0,15); dice('Carrera de despegue, nivel del mar',d.roll/FT,960,150,'ft'); dice('Distancia para librar 50 ft',d.x50/FT,1630,300,'ft'); if(d.roto) out.push('MAL '+d.roto);
+console.log(out.join('\n'));
+for(const [n,e,t] of [['Acapulco',16,28],['Cuernavaca',4277,24],['AICM',7316,18],['Toluca',8466,12],['Toluca, tarde de calor',8466,22]]){const r=despega(e,t); console.log(n,Math.round(r.roll)+' m de pista,',Math.round(r.x50)+' m para librar 15 m', r.roto||'');}
