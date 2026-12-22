@@ -204,7 +204,7 @@ const AVIONES = { C152: { n: 'Cessna 152', tas: 95, burn: 6 }, C172: { n: 'Cessn
 const plan = Object.assign({ o: 'MMMX', d: 'MMQT', ac: 'C172', tas: 110, burn: 8.5, alt: 10500, res: 45, varE: '' }, store.get('plan', {}));
 plan.geo = null;
 const LEVELS = [[850, 4800], [800, 6400], [750, 8100], [700, 9900], [650, 11800], [600, 13800], [550, 16000]];
-let planWx = null, planBusy = false;
+let planWx = null, planTurno = 0;
 const aptOpts = (sel) => APT.slice().sort((a, b) => (a.i < b.i ? -1 : 1)).map((a) => `<option value="${a.i}"${a.i === sel ? ' selected' : ''}>${esc(a.i)} · ${esc(C.apt.ciudad(a) || C.apt.nombre(a))}</option>`).join('');
 function planPage() {
   const box = $('#esc'); if (!box) return;
@@ -251,18 +251,21 @@ async function planCalc(fetchWind) {
   const D = dist(a.la, a.lo, b.la, b.lo), TC = brg(a.la, a.lo, b.la, b.lo);
   let w = planWx && planWx.key?.startsWith(a.i + '-' + b.i + '-') ? planWx : null;
   if (fetchWind || !w) {
-    if (planBusy) return; planBusy = true;
-    try { w = await planWind(a, b); } catch { w = null; } finally { planBusy = false; }
+    const turno = ++planTurno;
+    try { w = await planWind(a, b); } catch { w = null; }
+    if (turno !== planTurno) return; // mientras llegaba el viento elegiste otra ruta: manda la última
   }
-  const tas = +plan.tas || 0, burn = +plan.burn || 0, res = +plan.res || 0, varE = plan.varE === '' ? null : +plan.varE;
+  const tas = +plan.tas || 0, burn = +plan.burn || 0, res = +plan.res || 0, escrita = String(plan.varE ?? '').trim() !== '' && isFinite(+plan.varE), varE = escrita ? +plan.varE : a.v != null && b.v != null ? +((a.v + b.v) / 2).toFixed(1) : null;
   if (tas < 40) { out.innerHTML = '<p class="muted">Escribe una TAS de al menos 40 kt.</p>'; return; }
   const ws = w ? w.spd : 0, wd = w ? w.dir : 0;
   const x = ws * Math.sin(rad(wd - TC)) / tas;
   if (Math.abs(x) >= 1) { out.innerHTML = '<p class="muted">El viento es más rápido que el avión de lado: con esa TAS no hay corrección posible.</p>'; return; }
   const WCA = deg(Math.asin(x)), TH = (TC + WCA + 360) % 360, GS = tas * Math.cos(rad(WCA)) - ws * Math.cos(rad(wd - TC));
+  if (GS < 20) { out.innerHTML = '<p class="muted">Con ese viento de frente casi no avanzas: cambia de altitud o de avión.</p>'; return; }
   const ete = D / GS * 60, fuel = burn * ete / 60, fres = burn * res / 60;
   const MH = varE == null ? null : (TH - varE + 360) % 360;
-  const east = (MH ?? TH) < 180;
+  // la regla de altitudes va con la derrota magnética (OACI Anexo 2, apéndice 3), no con el rumbo corregido por viento
+  const MC = varE == null ? null : (Math.round(TC - varE) + 360) % 360, east = (MC ?? Math.round(TC) % 360) < 180;
   const top = Math.max(a.e || 0, b.e || 0);
   const z3 = (v) => String(Math.round(v) % 360 || 360).padStart(3, '0') + '°';
   const mm = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min` : Math.round(m) + ' min';
@@ -279,7 +282,7 @@ async function planCalc(fetchWind) {
    </div>
    ${planSvg(TC, TH, wd, ws)}
    <div class="card"><p class="muted" style="margin:0">${w ? `Viento a ${n0(w.lv)} hPa (unos ${n0(LEVELS.find((L) => L[0] === w.lv)[1])} ft), promedio de salida, mitad y llegada para la próxima hora: <b>${z3(wd)} a ${ws} kt</b>, ${w.temp} °C. Modelo de Open-Meteo, no es un pronóstico oficial.` : 'No pude traer el viento de Open-Meteo; el cálculo va sin viento.'}</p>
-   <p class="muted" style="margin:8px 0 0">${MH == null ? 'El rumbo sale verdadero: réstale la variación este de tu carta (en el centro de México ronda 2° a 4° E) o escríbela arriba. ' : ''}Volando hacia el ${east ? 'este' : 'oeste'} te toca altitud de miles ${east ? 'impares' : 'pares'} + 500 ft (por ejemplo ${east ? '9,500 u 11,500' : '10,500 o 12,500'}). ${top > 6000 ? `Ojo: ${top === (a.e || 0) ? a.i : b.i} está a ${n0(top)} ft; revisa el rendimiento del avión con altitud densidad alta.` : ''}</p></div>
+   <p class="muted" style="margin:8px 0 0">${MH == null ? 'El rumbo sale verdadero: réstale la variación este de tu carta o escríbela arriba. ' : escrita ? '' : `Variación de ${Math.abs(varE)}° ${varE < 0 ? 'oeste' : 'este'}, promedio de los dos aeropuertos; si tu carta dice otra, escríbela arriba. `}Con derrota ${MC == null ? 'verdadera' : 'magnética'} de ${z3(MC ?? TC)} te toca altitud de miles ${east ? 'impares' : 'pares'} + 500 ft (por ejemplo ${east ? '9,500 u 11,500' : '10,500 o 12,500'}). ${top > 6000 ? `Ojo: ${top === (a.e || 0) ? a.i : b.i} está a ${n0(top)} ft; revisa el rendimiento del avión con altitud densidad alta.` : ''}</p></div>
    <button class="btn" data-pmap>Ver la ruta en el radar</button>
    <p class="foot" style="margin:12px 4px 0">Ruta directa de gran círculo, sin puntos de control ni terreno. Para practicar el cálculo; para volar de verdad usa las cartas y el clima oficiales.</p>`;
 }
