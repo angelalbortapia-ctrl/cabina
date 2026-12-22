@@ -1601,7 +1601,10 @@ function skyLoad() {
     Mundo.issWhere(d.lat, d.lon).then((w) => { issPais = w; }).catch(() => {});
   }).catch(() => {});
   const r = refPoint() || (mapReady ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
-  if (r && !sunNow) Mundo.sun(r.lat, r.lng).then((d) => { sunNow = d; }).catch(() => {});
+  // el sol se pide de nuevo al cambiar de día o de lugar: con el de ayer decía «Ya es de noche» a media mañana
+  const ks = r && `${Math.round(r.lat)}:${Math.round(r.lng)}:${new Date().toDateString()}`;
+  if (sunNow && ks && sunNow.ks !== ks) sunNow = null;
+  if (r && !sunNow) Mundo.sun(r.lat, r.lng).then((d) => { sunNow = { ...d, ks }; }).catch(() => {});
 }
 function goRow(p, icon, title, sub, right) { return `<button class="item" data-goh="${esc(p.hex)}"><span class="li${icon === 'em' ? ' red' : ''}"><svg><use href="#${icon === 'em' ? 'i-bell' : icon}"/></svg></span><span class="t"><b>${title}</b><small>${sub}</small></span>${right ? `<span class="r b6">${right}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`; }
 const csOf = (p) => esc(p.cs || p.r || p.hex.toUpperCase());
@@ -1940,7 +1943,7 @@ function saveLog() {
       if (!Array.isArray(back) || back.length !== arr.length) throw new Error('la copia no coincide');
       localStorage.removeItem('cabina-log'); prefs.logIdb = 1; savePrefs(); logIdb = true; diag('migra', null, 'bitácora a IndexedDB: ' + arr.length);
     } else if (prefs.logIdb) {
-      const arr = await IDB.get('log'); if (Array.isArray(arr)) log.splice(0, log.length, ...arr); logIdb = true;
+      const arr = await IDB.get('log'); if (Array.isArray(arr)) { log.splice(0, log.length, ...arr); sesion.n0 = log.length; sesion.tipos0 = new Set(log.map((x) => x.tipo || x.tn)); } logIdb = true;
     }
     if (current === 'bitacora') renderBit();
   } catch (e) { logIdb = false; diag('migra', null, 'se queda en localStorage: ' + (e.message || e)); }
