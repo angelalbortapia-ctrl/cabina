@@ -18,11 +18,13 @@ const DAY = 864e5;
 // ---------- estado ----------
 const S = Object.assign({ read: {}, cards: {}, quiz: {}, exams: [], wrong: {}, icao: 'MMMX', days: [] }, store.get('esc', {}));
 const save = () => store.set('esc', S);
-function touchDay() { const d = new Date().toISOString().slice(0, 10); if (S.days[S.days.length - 1] !== d) { S.days.push(d); S.days = S.days.slice(-120); } }
+// el día es el de la Ciudad de México: con el de Londres, estudiar después de las 6 de la tarde contaba para mañana
+const diaK = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: window.Nucleo.TZ });
+function touchDay() { const d = diaK(); if (S.days[S.days.length - 1] !== d) { S.days.push(d); S.days = S.days.slice(-120); } }
 function streak() {
-  let n = 0; const set = new Set(S.days); const d = new Date();
-  if (!set.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
-  while (set.has(d.toISOString().slice(0, 10))) { n++; d.setDate(d.getDate() - 1); }
+  let n = 0, t = Date.now(); const set = new Set(S.days);
+  if (!set.has(diaK(t))) t -= DAY;
+  while (set.has(diaK(t))) { n++; t -= DAY; }
   return n;
 }
 
@@ -138,7 +140,7 @@ function lesson(mid, i) {
 
 // ---------- tarjetas (repaso espaciado) ----------
 let FC = null;
-function ivText(d) { if (d < 1) return '10 min'; if (d < 30) return Math.round(d) + ' d'; return Math.round(d / 30) + ' mes'; }
+function ivText(d) { if (d < 1) return '10 min'; if (d < 30) return Math.round(d) + ' d'; const m = Math.round(d / 30); return m + (m === 1 ? ' mes' : ' meses'); }
 function nextIv(s, g) {
   s = s || { ef: 2.5, iv: 0, reps: 0 };
   if (g === 0) return { ef: Math.max(1.3, s.ef - 0.2), iv: 0, reps: 0 };
@@ -487,12 +489,13 @@ function calc() {
     const a = (wd - tc) * Math.PI / 180, sw = ws * Math.sin(a) / tas;
     if (Math.abs(sw) >= 1) { $('#e6bout').innerHTML = '<p style="color:var(--bad);margin:0">El viento es más fuerte que tu velocidad: no hay solución.</p>'; return; }
     const wca = Math.asin(sw) * 180 / Math.PI, th = (tc + wca + 360) % 360, gs = tas * Math.cos(Math.asin(sw)) - ws * Math.cos(a);
-    const mh = (th - vr + 360) % 360, hrs = dist && gs > 0 ? dist / gs : null;
+    if (gs < 1) { $('#e6bout').innerHTML = '<p style="color:var(--bad);margin:0">Con ese viento de frente no avanzas: tu velocidad sobre el terreno sería cero o hacia atrás.</p>'; return; }
+    const mh = (th - vr + 360) % 360, hrs = dist ? dist / gs : null, mins = hrs ? Math.round(hrs * 60) : 0;
     $('#e6bout').innerHTML = `<div class="out">
       <div><small>Corrección</small><b>${wca >= 0 ? '+' : ''}${n0(wca)}°</b><small>${wca > 0.5 ? 'a la derecha' : wca < -0.5 ? 'a la izquierda' : 'casi nada'}</small></div>
       <div><small>Rumbo magnético</small><b>${String(Math.round(mh) || 360).padStart(3, '0')}°</b><small>verdadero ${String(Math.round(th) || 360).padStart(3, '0')}°</small></div>
       <div><small>Velocidad terreno</small><b>${n0(gs)} kt</b></div>
-      <div><small>Tiempo</small><b>${hrs ? `${Math.floor(hrs)}:${String(Math.round(hrs % 1 * 60)).padStart(2, '0')}` : '—'}</b><small>${hrs && burn ? `${n0(hrs * burn, 1)} gal, ${n0(hrs * burn * 3.785, 1)} L` : ''}</small></div></div>
+      <div><small>Tiempo</small><b>${hrs ? `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}` : '—'}</b><small>${hrs && burn ? `${n0(hrs * burn, 1)} gal, ${n0(hrs * burn * 3.785, 1)} L` : ''}</small></div></div>
       <p style="margin:12px 0 0;font-size:14px;color:var(--ink2)">Variación este se resta, oeste se suma. Agrega la reserva que pide el reglamento para VFR antes de decidir cuánto cargar.</p>`;
   }
 }
