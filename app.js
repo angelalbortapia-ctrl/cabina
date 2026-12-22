@@ -160,8 +160,8 @@ function initMap() {
   let fellBack = false;
   const veil = (t) => { const v = $('#mapveil span'); if (v && !mapReady) v.textContent = t; };
   try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { noMap = true; $('#mapveil').classList.add('nomap'); $('#mapveil').innerHTML = '<div class="nm-hd"><b>Radar 2D</b><small>Este navegador no dibuja el mapa (le falta WebGL); el radar polar usa los mismos datos en vivo. Toca un eco o un vuelo.</small></div><canvas id="r2d" width="720" height="720" aria-label="Radar polar con los aviones cercanos"></canvas><div class="group" id="nomaplist"><div class="item"><span class="t"><small>Buscando aviones…</small></span></div></div>'; poll(); return; } } catch {}
-  try {
   const aRadar2d = () => { if (noMap) return; noMap = true; mapReady = false; diag('webgl', null, 'contexto perdido'); $('#mapveil').classList.remove('off'); $('#mapveil').classList.add('nomap'); $('#mapveil').innerHTML = '<div class="nm-hd"><b>Radar 2D</b><small>El mapa se detuvo (el teléfono liberó la memoria de gráficos). El radar polar sigue con los mismos datos en vivo.</small></div><canvas id="r2d" width="720" height="720" aria-label="Radar polar con los aviones cercanos"></canvas><div class="group" id="nomaplist"></div>'; poll(); };
+  try {
   map = new maplibregl.Map({
     container: 'map', style: STYLE_URL, center: [prefs.view.lng, prefs.view.lat], zoom: prefs.view.z,
     attributionControl: { compact: true, customAttribution: 'Vuelos: airplanes.live · <a href="https://adsb.fi" target="_blank">adsb.fi</a> · adsb.lol' },
@@ -174,7 +174,13 @@ function initMap() {
   const fb = setTimeout(() => { if (!mapReady && !fellBack) { fellBack = true; map.setStyle(FALLBACK_STYLE); } }, 8000);
   map.on('error', (e) => { lastErr = String(e?.error?.message || '').slice(0, 120); if (!mapReady && !fellBack && /style|fetch|Failed/i.test(String(e?.error?.message || ''))) { fellBack = true; map.setStyle(FALLBACK_STYLE); } });
   map.on('style.load', () => { clearTimeout(fb); setupLayers(); });
-  map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); aRadar2d(); });
+  // el teléfono puede quitar la memoria de gráficos un momento (al volver de otra app) y devolverla solo:
+  // se esperan 4 s con la pantalla a la vista y solo si no regresa se cambia al radar 2D
+  let perdido = 0;
+  const esperaMapa = () => { clearTimeout(perdido); perdido = setTimeout(() => { if (document.hidden) return esperaMapa(); perdido = 0; aRadar2d(); }, 4000); };
+  map.getCanvas().addEventListener('webglcontextlost', (e) => { e.preventDefault(); esperaMapa(); });
+  map.getCanvas().addEventListener('webglcontextrestored', () => { clearTimeout(perdido); perdido = 0; });
+  document.addEventListener('visibilitychange', () => { if (perdido && !document.hidden) esperaMapa(); });
   try { map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation?.(); } catch {}
   map.on('moveend', () => { const c = map.getCenter(); prefs.view = { lng: +c.lng.toFixed(4), lat: +c.lat.toFixed(4), z: +map.getZoom().toFixed(2) }; savePrefs(); schedulePoll(700); });
   map.on('click', (e) => {
