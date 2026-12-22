@@ -891,7 +891,7 @@ function renderStrip() {
   let pct = null; if (rt && rt.o.la != null && rt.d.la != null) { const a = distNm(rt.o.la, rt.o.lo, p.lat, p.lon), b = distNm(p.lat, p.lon, rt.d.la, rt.d.lo); pct = Math.round(Math.max(0, Math.min(100, a / (a + b) * 100))); }
   const vs = p.vs == null || Math.abs(p.vs) < 150 ? '' : p.vs > 0 ? ' ↑' : ' ↓';
   const datos = `${p.alt === 'g' ? 'En tierra' : p.alt == null ? '—' : fmt(p.alt) + ' ft' + vs} · ${p.gs == null ? '—' : fmt(p.gs) + ' kt'}${viejo > 20 ? ` · sin datos ${N.edadTxt(viejo).replace('hace ', 'hace ')}` : ''}`;
-  const k = [p.hex, rt?.codes || '', camSeg === sel ? 1 : 0, isFollowed(p) ? 1 : 0].join('|');
+  const k = [p.hex, rt ? (rt.o.a || rt.o.i) + '-' + (rt.d.a || rt.d.i) : '', pct != null ? 1 : 0, camSeg === sel ? 1 : 0, isFollowed(p) ? 1 : 0].join('|');
   if (st.dataset.k !== k) {
     st.dataset.k = k;
     st.innerHTML = `<div class="st-a"><div class="st-id"><b class="b6">${esc(csOf(p))}</b><span>${rt ? esc((rt.o.a || rt.o.i) + ' → ' + (rt.d.a || rt.d.i)) : esc(tipoNombre(p.t, p.desc) || 'Ruta desconocida')}</span></div>
@@ -1123,7 +1123,7 @@ function rwyHdg(a, w, end) { // rumbo verdadero de la cabecera
 const aptWx = {}, aptWiki = {};
 function openApt(code, fly) {
   const a = aptBy(code); if (!a) return;
-  if (sel) { map?.getSource('trail')?.setData({ type: 'FeatureCollection', features: [] }); map?.getSource('rt')?.setData({ type: 'FeatureCollection', features: [] }); }
+  if (sel) for (const s of ['trail', 'rt', 'lead']) map?.getSource(s)?.setData({ type: 'FeatureCollection', features: [] });
   setOverlay('flight');
   sel = null; selApt = a.i; photoKey = ''; sheetBig = false;
   openSheet(); $('#sheet').classList.remove('big'); $('#results').hidden = true; $('#sheet').scrollTop = 0;
@@ -1414,7 +1414,7 @@ function boardingPass(p, rt, tko0, inf) {
     ${cell('Faltan', remain != null ? fmt(remain * 1.852) + ' km' : '—')}
     ${cell('Avión', esc(p.t || '—'))}
    </div>
-   <div class="pass-note">${todNm && remain != null && remain > todNm ? `Inicio de descenso en unos <b class="mono">${fmt(Math.round((remain - todNm) * 1.852))} km</b> · ` : remain != null && todNm != null && remain <= todNm && p.alt !== 'g' ? 'En descenso al destino · ' : ''}${p.desv ? `<b>${p.desv.tipo === 'espera' ? 'Posible patrón de espera' : 'Posible desvío'}</b> · ` : ''}Ruta del número de vuelo (${esc(rt.db)}), coincide con su posición</div>
+   <div class="pass-note">${todNm && remain != null && remain > todNm ? `Inicio de descenso en unos <b class="mono">${fmt(Math.round((remain - todNm) * 1.852))} km</b> · ` : remain != null && todNm != null && remain <= todNm && p.alt !== 'g' && p.vs < -300 ? 'En descenso al destino · ' : ''}${p.desv ? `<b>${p.desv.tipo === 'espera' ? 'Posible patrón de espera' : 'Posible desvío'}</b> · ` : ''}Ruta del número de vuelo (${esc(rt.db)}), coincide con su posición</div>
    </div>`;
 }
 // ---------- afuera del avión (Open-Meteo) y qué avión es (Wikipedia) ----------
@@ -1563,7 +1563,7 @@ const DATOS = [
   'El QNH es la presión que, puesta en el altímetro, hace que en la pista marque la altura del aeropuerto sobre el mar.',
 ];
 window.Cabina.datos = DATOS;
-let skyT = 0, factI = Math.floor(Math.random() * DATOS.length), issNow = null, issPais = '', sunNow = null;
+let skyT = 0, factI = Math.floor(Math.random() * DATOS.length), issNow = null, issPais = null, sunNow = null;
 function skyStats() {
   const st = { n: 0, air: 0, gnd: 0, hi: null, fast: null, near: null, up: null, raros: [], mil: [], em: [], heli: [], land: [], bands: [0, 0, 0, 0, 0], types: {}, als: {} };
   const ref = refPoint() || refApt();
@@ -1598,7 +1598,7 @@ function skyLoad() {
   if (!window.Mundo) return;
   if (!issNow || Date.now() - issNow.t > 30000) Mundo.iss().then((d) => {
     issNow = d; map?.getSource('iss')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [d.lon, d.lat] } }] });
-    Mundo.issWhere(d.lat, d.lon).then((w) => { issPais = w; }).catch(() => {});
+    Mundo.issWhere(d.lat, d.lon).then((w) => { issPais = w; }).catch(() => { issPais = null; });
   }).catch(() => {});
   const r = refPoint() || (mapReady ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
   if (r && !sunNow) Mundo.sun(r.lat, r.lng).then((d) => { sunNow = d; }).catch(() => {});
@@ -1622,7 +1622,7 @@ function renderSky() {
   const bandN = ['Tierra', '0 a 10k', '10k a 20k', '20k a 30k', 'Más de 30k'];
   const top = Object.entries(st.types).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const hi = st.hi, fa = st.fast;
-  const issTxt = issNow ? (() => { const r2 = ref || (mapReady ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null); const dk = r2 ? distNm(r2.lat, r2.lng, issNow.lat, issNow.lon) * 1.852 : null; return `<button class="card iss" data-iss><span class="issdot"></span><div><b>Estación Espacial Internacional</b><small>Va ${issPais ? 'sobre ' + esc(issPais) : 'sobre el océano'} a ${fmt(issNow.alt)} km de altura y ${fmt(issNow.v)} km/h${dk != null ? `, a ${fmt(dk)} km de ${ref ? ref.k : 'aquí'}` : ''}.</small></div><svg class="ch"><use href="#i-chev"/></svg></button>`; })() : '';
+  const issTxt = issNow ? (() => { const r2 = ref || (mapReady ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null); const dk = r2 ? distNm(r2.lat, r2.lng, issNow.lat, issNow.lon) * 1.852 : null; return `<button class="card iss" data-iss><span class="issdot"></span><div><b>Estación Espacial Internacional</b><small>Va ${issPais ? 'sobre ' + esc(issPais) + ' ' : issPais === '' ? 'sobre el océano ' : ''}a ${fmt(issNow.alt)} km de altura y ${fmt(issNow.v)} km/h${dk != null ? `, a ${fmt(dk)} km de ${ref ? ref.k : 'aquí'}` : ''}.</small></div><svg class="ch"><use href="#i-chev"/></svg></button>`; })() : '';
   let sunTxt = '';
   if (sunNow) { const now = Date.now(); const s = sunNow.set, r = sunNow.rise; sunTxt = now < r ? `Amanece a las ${hhLoc(r, sunNow.off)}` : now < s ? `El sol se pone a las ${hhLoc(s, sunNow.off)}${s - now < 90 * 60000 ? ': buena luz para ver aviones' : ''}` : `Ya es de noche: los aviones se ven por sus luces de navegación`; }
   const fact = DATOS[factI % DATOS.length];
