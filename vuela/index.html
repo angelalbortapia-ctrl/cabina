@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b7c4cf">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="stylesheet" href="estilo.css">
-<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
-<script>window.__pre={};for(const u of ['relieve.png','lejos.png','suelo.jpg','lejos.jpg','ciudad.png'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
+<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/losas.js"><link rel="modulepreload" href="js/ciudad.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
+<script>window.__pre={};for(const u of ['relieve.webp','lejos.png','suelo.webp','lejos.webp','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del vuelo"></canvas>
@@ -41,7 +41,7 @@
     <p class="pie" id="cielo" style="margin:-4px 2px 0"></p>
     <div id="hist" hidden></div>
     <p class="pie">El pulgar derecho lleva la palanca: jala hacia abajo para subir. El izquierdo lleva el gas. En computadora: flechas, W y S para el gas, F flaps, B freno, V vista.</p>
-    <p class="pie">Relieve: © DLR/ESA Copernicus DEM GLO-90. Los aviones de ahora salen del radar de Cabina con unos segundos de atraso. Los grabados son del 21 de diciembre; debajo de 13,000 pies su tramo hasta la pista está calculado. Es para jugar y practicar: no sirve para navegar ni cuenta como horas de vuelo.</p>
+    <p class="pie">Foto de satélite Sentinel-2 del 6 de diciembre de 2026 (datos Copernicus modificados). Relieve de Terrain Tiles y Copernicus DEM, © DLR/ESA. Edificios, calles y plataformas de Overture Maps, © colaboradores de OpenStreetMap, Microsoft y Google; la altura de muchos edificios está estimada. Los aviones de ahora salen del radar de Cabina con unos segundos de atraso. Los grabados son del 21 de diciembre; debajo de 13,000 pies su tramo hasta la pista está calculado. Es para jugar y practicar: no sirve para navegar ni cuenta como horas de vuelo.</p>
   </div>
 </div>
 <div id="fin" hidden><div class="hoja" id="finHoja"></div></div>

@@ -1,7 +1,8 @@
 import * as T from '../lib/three.module.min.js';
 import { Mundo, aLocal } from './mundo.js';
 import { Campos } from './campos.js';
-import { Cielo, Nubes, Edificios, Arboles, pinta } from './ambiente.js';
+import { Cielo, Nubes, pinta } from './ambiente.js';
+import { Ciudad, Arboles } from './ciudad.js';
 import { cessna, Trafico, OJO } from './aviones.js';
 import { Avion, Apoyo, atmosfera, KT, FT, D2R } from './vuelo.js';
 import { Sonido } from './sonido.js';
@@ -9,7 +10,7 @@ import V from './trafico.js';
 import { TraficoVivo, vientoReal } from './vivo.js';
 const $ = (i) => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), MN = 1852, VAR = 4.5 * D2R, nf = (n) => Math.round(n).toLocaleString('es-MX');
 const AERO = [
-  { ic: 'MMMX', nom: 'AICM', id1: '05L', id2: '23R', la1: 19.427601, lo1: -99.0905, la2: 19.4457, lo2: -99.058197, elev: 7316 * FT, ancho: 45, lado: -1 },
+  { ic: 'MMMX', nom: 'AICM', id1: '05L', id2: '23R', la1: 19.427601, lo1: -99.0905, la2: 19.4457, lo2: -99.058197, elev: 7316 * FT, ancho: 45 },
   { ic: 'MMMX', nom: 'AICM', id1: '05R', id2: '23L', la1: 19.427, lo1: -99.0858, la2: 19.444901, lo2: -99.053902, elev: 7316 * FT, ancho: 45 },
   { ic: 'MMTO', nom: 'Toluca', id1: '15', id2: '33', la1: 19.3545, lo1: -99.573898, la2: 19.319599, lo2: -99.558098, elev: 8466 * FT, ancho: 45 },
   { ic: 'MMCB', nom: 'Cuernavaca', id1: '03', id2: '21', la1: 18.8237, lo1: -99.268402, la2: 18.8459, lo2: -99.254204, elev: 4277 * FT, ancho: 45 },
@@ -21,7 +22,7 @@ const HORAS = [['Mediodía', 12.4], ['Tarde', 16.9], ['Atardecer', 17.66], ['Noc
 const horaMx = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', hour12: false, hour: '2-digit', minute: '2-digit' }).formatToParts(new Date()).map((x) => [x.type, +x.value])); return p.hour % 24 + p.minute / 60; };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem('cabina-vuela') || '{}'); } catch { } const guarda = () => { try { localStorage.setItem('cabina-vuela', JSON.stringify(mem)); } catch { } }; mem.mejor ||= {}; mem.hist ||= []; mem.vivo ??= 1; mem.hora ??= 4; if (!HORAS[mem.hora]) mem.hora = 4; mem.ayuda ??= 1;
 
-const lienzo = $('lienzo'), rend = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' }); rend.toneMapping = T.ACESFilmicToneMapping; rend.autoClear = false; rend.debug.checkShaderErrors = !!window.__pruebas;
+const lienzo = $('lienzo'), rend = new T.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' }); rend.toneMapping = T.ACESFilmicToneMapping; rend.autoClear = false; rend.debug.checkShaderErrors = !!window.__pruebas;
 const E1 = new T.Scene(), E2 = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 3, 600000), cam2 = new T.PerspectiveCamera(55, 1, .12, 400);
 const mundo = new Mundo(E1); let cielo, nubes, edif, arb, campos, traf, grab, vivo, aire = null, avi, sol1, sol2, hem1, hem2, sombra, papi, aros = [], panel; const son = new Sonido();
 const av = new Avion({ suelo: (n, e) => mundo.altura(n, e), atm: (h) => atmosfera(h, 2230, 17, 1024), viento }), apo = new Apoyo(av); const raf = [0, 0, 0]; let vto = [0, 0], turb = .5;
@@ -57,7 +58,7 @@ let S = {}, T0 = 0, tv = 0, ac = null, estado = 'portada', vista = 0, orb = { x:
 // ------------- escena
 function aro(n, e, h, rumbo, r) { const m = new T.Mesh(aro.g ||= new T.TorusGeometry(1, .028, 10, 72), (aro.m ||= new T.MeshBasicMaterial({ color: '#ffb02e', toneMapped: false })).clone()); m.scale.setScalar(r); m.userData = { n, e, h, rumbo, r }; E1.add(m); const o = { n, e, h, rumbo, r, m, ok: false }; aros.push(o); return o; }
 function monta() {
-  cielo = new Cielo(E1, mundo.u); nubes = new Nubes(E1, mundo.u, mundo); edif = new Edificios(E1, mundo.u); arb = new Arboles(E1, mundo.u); campos = new Campos(E1, mundo); mundo.R05 = pista('05R'); traf = grab = new Trafico(E1, V, mundo); vivo = new TraficoVivo(E1, mundo); vivo.g.visible = false;
+  cielo = new Cielo(E1, mundo.u); nubes = new Nubes(E1, mundo.u, mundo); edif = new Ciudad(E1, mundo, mundo.u); arb = new Arboles(E1, mundo.u); campos = new Campos(E1, mundo); mundo.R05 = pista('05R'); traf = grab = new Trafico(E1, V, mundo); vivo = new TraficoVivo(E1, mundo); vivo.g.visible = false;
   traf.enFinal = (d) => { const L = traf.v.filter((a) => a.que === 'llega').map((a) => { const A = a.P[a.P.length - 6], B = a.P[a.P.length - 5], f = (16000 - d) / 10000; return A[0] + (B[0] - A[0]) * f; }).filter((t) => t > 2600).sort((a, b) => a - b); return L[Math.floor(L.length * .3)] ?? 3600; };
   avi = cessna(); E2.add(avi); sol1 = new T.DirectionalLight(); sol2 = new T.DirectionalLight(); hem1 = new T.HemisphereLight(); hem2 = new T.HemisphereLight(); E1.add(sol1, hem1); E2.add(sol2, hem2);
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.filter = 'blur(2.5px)'; x.fillStyle = '#000'; x.fillRect(8, 40, 112, 17); x.fillRect(57, 22, 14, 82); x.fillRect(42, 92, 44, 11);
@@ -66,9 +67,10 @@ function monta() {
 }
 function luz() { const h = mem.hora === 4 ? horaMx() : HORAS[mem.hora][1], k = pinta(mundo.u, h); rend.toneMappingExposure = k.exp; cielo.real.value.copy(k.real); for (const [s, a] of [[sol1, hem1], [sol2, hem2]]) { s.position.copy(mundo.u.uSol.value); s.color.copy(mundo.u.uCSol.value); s.intensity = 1.1; a.color.copy(mundo.u.uCAmb.value); a.groundColor.setRGB(.26, .23, .18).multiplyScalar(1 - .85 * mundo.u.uNoche.value); a.intensity = 1.7; } if (mundo.u.uNoche.value > .4) { hem2.color.setRGB(.34, .36, .46); hem2.groundColor.setRGB(.42, .27, .14); hem2.intensity = 1.1; } E1.fog = new T.FogExp2(mundo.u.uHor.value.clone(), 1 / 60000); traf.dia = mundo.u.uNoche.value < .3; campos.luz(mundo.u.uNoche.value); }
 // calidad: 3 alta, 2 media, 1 baja. Se mide al cargar y baja sola si el teléfono no aguanta
-const NIV = { 3: [144, 1, 1, 2], 2: [112, .5, .45, 1.6], 1: [88, .22, 0, 1.15] }; let nivel = 3; function calidad(n) { nivel = n; const [N, ed, ar] = NIV[n]; mundo.calidad(N); edif.calidad(ed); arb.calidad(ar); nubes.poca = n < 2; esc = 1; mide(); }
+// malla, puntos por pixel, losas de foto, casas [radio, parte, sombras, torres], árboles
+const NIV = { 3: [144, 2, 8, [5200, 1, true, 16000], 1], 2: [112, 1.6, 4, [3400, .7, true, 11000], .5], 1: [88, 1.15, 4, [2100, .4, false, 7000], 0] }; let nivel = 3; function calidad(n) { nivel = n; const [N, , G, ci, ar] = NIV[n]; mundo.calidad(N); mundo.fotos(rend, innerWidth * innerHeight < 5e5 ? 4 : G); edif.calidad(...ci); arb.calidad(ar); nubes.poca = n < 2; esc = 1; mide(); }
 function prueba() { const g = rend.getContext(), px = new Uint8Array(4), una = () => { const t = performance.now(); cuadro(.016, 1); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - t; }; una(); una(); const m = [una(), una(), una(), una()].sort((a, b) => a - b)[1]; return m; }
-let esc = 1, W = 0, H = 0; function mide() { W = innerWidth; H = innerHeight; rend.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[nivel][3]) * esc); rend.setSize(W, H, false); const v = W < H; for (const c of [cam, cam2]) { c.aspect = W / H; c.fov = v ? 64 : 50; } corre(); }
+let esc = 1, W = 0, H = 0; function mide() { W = innerWidth; H = innerHeight; rend.setPixelRatio(Math.min(devicePixelRatio || 1, NIV[nivel][1]) * esc); rend.setSize(W, H, false); const v = W < H; for (const c of [cam, cam2]) { c.aspect = W / H; c.fov = v ? 64 : 50; } corre(); }
 function corre() { const dy = vista === 1 && estado === 'vuelo' ? ($('tablero').offsetHeight || 0) / 2 - (W < H ? 42 : 20) : estado === 'portada' ? (W < H ? H * .29 : 0) : (W < H ? H * .045 : 0), dx = estado === 'portada' && W > H ? (W >= 900 ? -W * .12 : W * .2) : 0; for (const c of [cam, cam2]) { if (dy || dx) c.setViewOffset(W, H, dx, dy, W, H); else c.clearViewOffset(); c.updateProjectionMatrix(); } }
 addEventListener('resize', mide);
 
@@ -84,7 +86,7 @@ function cuadro(dt, ahora) {
     ox = -Math.sin(ru) * Math.cos(ca) * D; oy = -Math.sin(ca) * D + .9; oz = Math.cos(ru) * Math.cos(ca) * D; const su = mundo.altura(n - oz, e + ox) + 1.6; if (-d + oy < su) oy = su + d; vA.set(-ox, -oy + 1.0, -oz); const ce = estado === 'portada' ? 0 : 1; vB.set(Math.sin(ru) * 6 * ce, 0, -Math.cos(ru) * 6 * ce); vA.add(vB); cam.up.set(0, 1, 0); mB.lookAt(vB.set(0, 0, 0), vA, cam.up); cam.quaternion.setFromRotationMatrix(mB); }
   C.e = e + ox; C.n = n - oz; C.u = -d + oy; C.agl = C.u - mundo.altura(C.n, C.e);
   cam.near = cl(C.agl * .3, .7, 28); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam2.quaternion.copy(cam.quaternion); cam2.updateMatrixWorld();
-  mundo.mueve(C); nubes.mueve(C); edif.mueve(C); arb.mueve(C); campos.mueve(C); mundo.u.uT.value = ahora; cielo.t.value = ahora; eligeTraf(); traf.mueve(T0 + tv, C, ahora);
+  mundo.mueve(C, dt); nubes.mueve(C); edif.mueve(C, cam); arb.mueve(C); campos.mueve(C); mundo.u.uT.value = ahora; cielo.t.value = ahora; eligeTraf(); traf.mueve(T0 + tv, C, ahora);
   // avión
   avi.position.set(-ox, -oy, -oz); avi.quaternion.copy(q0); const u = avi.userData; u.cu.visible = u.vid.visible = !cabina; for (const h of avi.children) if (h.material?.map && h !== u.lz) h.visible = !cabina; u.lz.visible = !cabina && mundo.u.uNoche.value > .4; u.cab.visible = u.fuera.visible = cabina; u.hel.rotation.z = -(cs.h = (cs.h || 0) + o.rpm / 60 * 6.283 * dt) % 6.283; const gi = cl((o.rpm - 350) / 500, 0, 1); u.pal.visible = gi < 1; u.dis.material.uniforms.a.value = gi * (cabina ? .45 : 1);
   if (cabina) { const rb = Math.round(((o.rumbo - VAR) / D2R + 720) % 360); if (rb !== cs.br) { cs.br = rb; const x = u.bru.getContext('2d'); x.fillStyle = '#0d0e10'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#f2efe6'; x.font = '700 28px Arial'; x.textAlign = 'center'; for (let a = 0; a < 360; a += 30) { const d = ((rb - a + 540) % 360) - 180; if (Math.abs(d) < 45) x.fillText({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[a] || a / 10, 64 + d * 2, 38); } for (let a = 0; a < 360; a += 10) { const d = ((rb - a + 540) % 360) - 180; if (Math.abs(d) < 34) x.fillRect(63 + d * 2, 46, 2, a % 30 ? 7 : 12); } x.fillStyle = '#e8a020'; x.fillRect(63, 0, 2, 64); u.brt.needsUpdate = true; } }
@@ -159,6 +161,6 @@ function bucle(ms) { requestAnimationFrame(bucle); if (document.hidden) { ult = 
 function vive(dt, ahora) { alDia(ahora); if (estado === 'vuelo') teclas(dt); if (estado !== 'fin' || !av.roto) { tv += dt; pasoSim(dt); } if (estado === 'portada' && tv > 150) portada(); if (!arr && orb.t > 0) orb.t -= dt; else if (!arr && (orb.x || orb.y)) { const k = Math.exp(-dt * 2.5); orb.x *= k; orb.y *= k; if (Math.abs(orb.x) + Math.abs(orb.y) < .002) orb.x = orb.y = 0; } if (estado === 'vuelo') { vigila(dt); if (estado === 'vuelo') tablero(dt); } cuadro(dt, ahora); }
 
 (async () => { let p = 0; const paso = (n) => { p += n; $('barra').style.width = p + '%'; };
-  try { paso(8); await mundo.carga(paso); mundo.ponPistas(AERO); monta(); luz(); mide(); portada(); cuadro(.016, 0); if (!window.__pruebas) { let m = prueba(); if (m > 21) { calidad(2); m = prueba(); if (m > 21) calidad(1); } } paso(100 - p); setTimeout(() => { $('carga').style.opacity = 0; setTimeout(() => $('carga').hidden = true, 600); }, 150); requestAnimationFrame((t) => { ult = t; bucle(t); }); window.__listo = 1; }
+  try { paso(8); await mundo.carga(paso); mundo.ponPistas(AERO); monta(); luz(); calidad(3); portada(); cuadro(.016, 0); if (!window.__pruebas) { let m = prueba(); if (m > 21) { calidad(2); m = prueba(); if (m > 21) calidad(1); } } paso(100 - p); setTimeout(() => { $('carga').style.opacity = 0; setTimeout(() => $('carga').hidden = true, 600); }, 150); requestAnimationFrame((t) => { ult = t; bucle(t); }); window.__listo = 1; }
   catch (e) { console.error(e); $('cargaT').textContent = 'No pude abrir el simulador en este teléfono. Cierra otras apps y vuelve a entrar.'; } })();
-window.__v = { aLocal, reini: () => { av.paso(1 / 120); apo.reinicia(); cs.vivo = false; }, calidad, prueba, get nivel() { return nivel + ' ' + esc; }, orb, av, apo, man, VUELOS, empieza, vive, mem, luz, get aros() { return aros; }, get S() { return S; }, get estado() { return estado; }, vista(n) { vista = n; ponVista(); }, portada, traf: () => traf, mundo, pasoSim, vigila, tab: tablero, termina };
+window.__v = { aLocal, cuadro, trae: (dt) => { mundo.mueve(C, dt); edif.mueve(C, cam); }, edif: () => edif, reini: () => { av.paso(1 / 120); apo.reinicia(); cs.vivo = false; }, calidad, prueba, get nivel() { return nivel + ' ' + esc; }, orb, av, apo, man, VUELOS, empieza, vive, mem, luz, get aros() { return aros; }, get S() { return S; }, get estado() { return estado; }, vista(n) { vista = n; ponVista(); }, portada, traf: () => traf, mundo, pasoSim, vigila, tab: tablero, termina };

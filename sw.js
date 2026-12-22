@@ -1,15 +1,21 @@
 // Cabina: guarda la app para abrir rápido. Los datos de vuelos y clima nunca se guardan aquí.
-const V = 17;
+const V = 18;
 const CACHE = 'cabina-v' + V;
-const SHELL = ['./', 'index.html', 'style.css?v=17', 'data.js?v=17', 'school.js?v=17', 'aeropuertos.js?v=17', 'mundo.js?v=17', 'siluetas.js?v=17', 'nucleo.js?v=17', 'app.js?v=17', 'atis.js?v=17', 'hangar.js?v=17', 'geocielo.js?v=17', 'vista.js?v=17', 'practica.js?v=17', 'escuela.js?v=17', 'panel.js?v=17', 'tablero.js?v=17', 'cielo.js?v=17', 'espacios.json',
+// la foto de satélite, el relieve y los edificios de Vuela pesan y casi no cambian: tienen su propia copia
+const DATOS = 'vuela-datos-1', TOPE = 700;
+const SHELL = ['./', 'index.html', 'style.css?v=18', 'data.js?v=18', 'school.js?v=18', 'aeropuertos.js?v=18', 'mundo.js?v=18', 'siluetas.js?v=18', 'nucleo.js?v=18', 'app.js?v=18', 'atis.js?v=18', 'hangar.js?v=18', 'geocielo.js?v=18', 'vista.js?v=18', 'practica.js?v=18', 'escuela.js?v=18', 'panel.js?v=18', 'tablero.js?v=18', 'cielo.js?v=18', 'espacios.json',
   'fonts/Inter-400.woff2', 'fonts/Inter-600.woff2', 'fonts/JBM-Regular.woff2', 'fonts/JBM-Medium.woff2', 'fonts/JBM-Bold.woff2', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('cabina-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== DATOS && (k.startsWith('cabina-') || k.startsWith('vuela-datos')) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('version.json')) return;
+  if (/\/vuela\/datos\//.test(u.pathname)) {
+    e.respondWith(caches.open(DATOS).then((c) => c.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const k = r.clone(); c.put(e.request, k).then(() => c.keys()).then((L) => { if (L.length > TOPE) return Promise.all(L.filter((q) => /\/datos\/[sne]\//.test(q.url)).slice(0, 80).map((q) => c.delete(q))); }).catch(() => {}); } return r; }))));
+    return;
+  }
   // Vuela es otra página: abre sin internet después de la primera vez, sin pisar la copia de Cabina
   if (/\/vuela\//.test(u.pathname) && (e.request.mode === 'navigate' || !/\/(datos|lib)\//.test(u.pathname))) {
     const k = e.request.mode === 'navigate' ? 'vuela/index.html' : e.request;

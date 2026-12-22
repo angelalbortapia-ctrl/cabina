@@ -1,10 +1,11 @@
-// El Valle de México: relieve real (Copernicus GLO-90, © DLR/ESA) dibujado en la tarjeta gráfica
+// El Valle de México: relieve real y foto de satélite Sentinel-2 dibujados en la tarjeta gráfica
 // con anillos de malla cada vez más gruesos. La física lee la misma altura que se dibuja.
 import * as T from '../lib/three.module.min.js';
+import { Losas, LOSA } from './losas.js';
 export const R = 6371008.8, RAD = Math.PI / 180, LAT0 = 19.4, LON0 = -99.1, KX = R * RAD * Math.cos(LAT0 * RAD), KY = R * RAD;
 export const aLocal = (la, lo) => ({ e: (lo - LON0) * KX, n: (la - LAT0) * KY });
 export const aGeo = (e, n) => ({ la: LAT0 + n / KY, lo: LON0 + e / KX });
-const F = { lon: -100.5, lat: 20, w: 1536, h: 1024, d: 512 }, L = { lon: -108, lat: 26, w: 1280, h: 1024, d: 64 };
+const F = { lon: -100.5, lat: 20, w: 3072, h: 2048, d: 1024 }, L = { lon: -108, lat: 26, w: 1280, h: 1024, d: 64 };
 const cl = (x, a, b) => (x < a ? a : x > b ? b : x), suave = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 async function imagen(u) { let r = await (window.__pre?.[u] || fetch(u)); if (!r || r.bodyUsed) r = await fetch(u); if (!r.ok) throw new Error(u); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
@@ -27,7 +28,7 @@ float bic(highp sampler2D s, vec2 p, ivec2 m){
   for(int j=0;j<4;j++){ int y = clamp(i.y-1+j,0,m.y); r[j] = cubo(vec4(texelFetch(s,ivec2(clamp(i.x-1,0,m.x),y),0).r, texelFetch(s,ivec2(clamp(i.x,0,m.x),y),0).r, texelFetch(s,ivec2(clamp(i.x+1,0,m.x),y),0).r, texelFetch(s,ivec2(clamp(i.x+2,0,m.x),y),0).r), f.x); }
   return cubo(r, f.y);
 }
-float dentro(vec2 p){ vec2 a = smoothstep(vec2(0.0), vec2(28.0), p) * (1.0 - smoothstep(vec2(${F.w - 29}.0,${F.h - 29}.0), vec2(${F.w - 1}.0,${F.h - 1}.0), p)); return a.x*a.y; }
+float dentro(vec2 p){ vec2 a = smoothstep(vec2(0.0), vec2(56.0), p) * (1.0 - smoothstep(vec2(${F.w - 57}.0,${F.h - 57}.0), vec2(${F.w - 1}.0,${F.h - 1}.0), p)); return a.x*a.y; }
 float altura(vec2 en){
   vec2 p = celF(en); float d = dentro(p), h = 0.0;
   if(d < 1.0) h = bic(uLejos, celL(en), ivec2(${L.w - 1},${L.h - 1}));
@@ -64,81 +65,79 @@ void main(){
   vRel = vec3(q.x, h - uCamAlt - cur, -q.y); vAlt = h;
   gl_Position = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(vRel, 1.0);
 }`;
+// la foto: base de 73 m por punto en todo el mapa y losas de 10 m alrededor de ti
+export const GLSL_FOTO = /* glsl */`
+uniform sampler2D uSuelo, uFoto, uFotoM, uCapas; uniform float uG; uniform vec2 uCamT;
+const vec2 KF = vec2(${(1 / KX).toExponential(8)}, ${(1 / KY).toExponential(8)});
+vec2 uvMapa(vec2 en){ return vec2((en.x*KF.x + ${(LON0 - F.lon).toFixed(6)})/3.0, (${(F.lat - LAT0).toFixed(6)} - en.y*KF.y)/2.0); }
+vec3 fotoL(vec2 en, float lod){ vec3 b = textureLod(uSuelo, uvMapa(en), max(lod-2.8,0.0)).rgb; vec2 q = vec2(en.x,-en.y)/${LOSA}.0, d = abs(q-uCamT); if(max(d.x,d.y) < uG*0.5-0.6){ float m = texelFetch(uFotoM, ivec2(mod(floor(q),uG)), 0).r; if(m > 0.0) b = mix(b, textureLod(uFoto, q/uG, lod).rgb, m); } return b; }`;
 const FS = /* glsl */`
 precision highp float; uniform float uT;
-uniform sampler2D uSuelo, uSueloL, uCiudad, uNorm, uNum; uniform vec4 uPista[6]; uniform vec4 uPista2[6]; uniform float uLado[6]; uniform int uNP; varying vec2 vEN; varying vec3 vRel; varying float vAlt;
-${GLSL_AIRE}
-const vec2 KM = vec2(${(1 / KX).toExponential(8)}, ${(1 / KY).toExponential(8)});
+uniform sampler2D uSueloL, uNorm, uNum, uAero, uLuz, uLuzM, uSN; uniform vec4 uAeroC; uniform vec4 uPista[6]; uniform vec4 uPista2[6]; uniform int uNP; uniform float uGL, uFaro; varying vec2 vEN; varying vec3 vRel; varying float vAlt;
+${GLSL_AIRE} ${GLSL_FOTO}
 float h2(vec2 p){ p = fract(p*vec2(0.1031,0.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float ru(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 float linea(float x, float w, float px){ return (1.0 - smoothstep(w, w+px, abs(x))) * min(1.0, 2.2*w/(px+0.001)); }
 void main(){
-  float dist = length(vRel); vec3 dir = vRel/dist;
-  vec2 uv = vec2((vEN.x*KM.x + ${(LON0 - F.lon).toFixed(6)})/3.0, (${(F.lat - LAT0).toFixed(6)} - vEN.y*KM.y)/2.0);
-  vec2 uvL = vec2((vEN.x*KM.x + ${(LON0 - L.lon).toFixed(6)})/20.0, (${(L.lat - LAT0).toFixed(6)} - vEN.y*KM.y)/16.0);
-  vec2 bo = smoothstep(vec2(0.0),vec2(0.03),uv)*(1.0-smoothstep(vec2(0.97),vec2(1.0),uv)); float din = bo.x*bo.y;
-  vec3 cf = texture2D(uSuelo, uv).rgb, col = mix(texture2D(uSueloL, uvL).rgb, cf, din); col *= col;
-  vec3 n = normalize(texture2D(uNorm, uv).xyz*2.0-1.0); n = normalize(mix(vec3(0,1,0), n, din));
-  float px = max(length(fwidth(vEN))*0.7, 0.02), urb = texture2D(uCiudad, uv).r*din; vec3 luz = vec3(0.0);
-  float bosque = smoothstep(0.0, 0.045, cf.g - max(cf.r, cf.b)*1.03) * (1.0 - smoothstep(0.30,0.42, dot(cf,vec3(0.33))));
-  // pistas primero: donde hay aeropuerto no hay manzanas
-  float zona = 0.0, asf = 0.0; vec3 pav = vec3(0.0);
-  for(int k=0;k<uNP;k++){ vec4 a=uPista[k], b=uPista2[k]; vec2 q=vEN-a.xy; float s=dot(q,a.zw), t=dot(q,vec2(a.w,-a.z)), L=b.x, W=b.w*0.5;
-    float fuera = length(vec2(max(max(-s-420.0,s-L-420.0),0.0), max(abs(t)-(uLado[k]*t>0.0?430.0:300.0),0.0))); zona = max(zona, 1.0-smoothstep(0.0,60.0,fuera));
-    float s2 = min(s, L-s), en = step(0.0,s2);
-    float cuerpo = linea(t, W+3.0, px)*smoothstep(-px-2.0, 0.0, s2);
-    if(uNoche > 0.01){ float ls = abs(fract(s/60.0)-0.5)*60.0, lu = (1.0-smoothstep(0.7,0.9+px,abs(abs(t)-(W+1.0))))*(1.0-smoothstep(0.8,1.0+px*1.5,ls))*step(-1.0,s2); luz += uNoche*vec3(1.0,0.84,0.58)*lu*2.6*min(1.0,3.5/px); luz += uNoche*vec3(1.0,0.95,0.85)*(1.0-smoothstep(0.6,0.8+px,abs(t)))*(1.0-smoothstep(0.6,0.8+px,ls))*step(0.0,s2)*1.2*min(1.0,2.0/px); }
+  float dist = length(vRel); vec3 dir = vRel/dist; vec2 uv = uvMapa(vEN);
+  vec2 uvL = vec2((vEN.x*KF.x + ${(LON0 - L.lon).toFixed(6)})/20.0, (${(L.lat - LAT0).toFixed(6)} - vEN.y*KF.y)/16.0);
+  vec2 bo = smoothstep(vec2(0.0),vec2(0.02),uv)*(1.0-smoothstep(vec2(0.98),vec2(1.0),uv)); float din = bo.x*bo.y;
+  vec2 dx = dFdx(vEN), dy = dFdy(vEN); float px = max(length(abs(dx)+abs(dy))*0.7, 0.012), pm = max(sqrt(abs(dx.x*dy.y-dx.y*dy.x)), 0.012);
+  float cerca = 1.0-smoothstep(1.2,8.0,pm);
+  vec2 en = vEN; if(cerca > 0.0) en += (vec2(ru(vEN*0.16),ru(vEN*0.16+40.0))-0.5)*9.0*cerca;
+  vec3 cb = texture2D(uSuelo, uv).rgb; vec2 q = vec2(en.x,-en.y)/${LOSA}.0; float wF = 1.0-smoothstep(uG*0.5-1.2, uG*0.5-0.6, max(abs(q.x-uCamT.x),abs(q.y-uCamT.y)));
+  vec3 cf = cb; if(wF > 0.0){ wF *= texelFetch(uFotoM, ivec2(mod(floor(q),uG)), 0).r; cf = mix(cb, textureGrad(uFoto, q/uG, vec2(dx.x,-dx.y)/${LOSA}.0/uG, vec2(dy.x,-dy.y)/${LOSA}.0/uG).rgb, wF); }
+  vec3 cap = texture2D(uCapas, uv).rgb*din; float urb = cap.r, ndvi = cap.g*0.9;
+  vec3 col = mix(texture2D(uSueloL, uvL).rgb, cf, din); float verde = smoothstep(0.012, 0.075, cf.g - max(cf.r, cf.b)*1.0);
+  col *= col*0.56;
+  vec2 nx = texture2D(uNorm, uv).rg*2.0-1.0; vec3 n = vec3(nx.x, sqrt(max(1.0-dot(nx,nx),0.05)), nx.y); n = normalize(mix(vec3(0,1,0), n, 0.85*din)); vec3 luz = vec3(0.0);
+  // grano fino: copas, pasto, tierra y azoteas, para que de cerca no se vea la foto estirada
+  if(cerca > 0.0){ float g1 = ru(vEN*0.23), g2 = ru(vEN*0.71+9.0), g3 = ru(vEN*2.3+3.0), g4 = ru(vEN*7.0); float copa = smoothstep(0.35,0.75,g1*0.6+g2*0.5); float suelto = 0.45*g1+0.3*g2+0.17*g3+0.08*g4;
+    float bosq = verde*smoothstep(0.35,0.6,ndvi); col *= mix(1.0, mix(0.55+0.9*suelto, 0.45+0.95*copa, bosq), cerca*0.85);
+    col = mix(col, vec3(dot(col,vec3(0.33)))*vec3(1.02,1.0,0.96)*(0.75+0.4*g2), urb*(1.0-verde)*cerca*0.55); n = normalize(n + vec3(g1-0.5,0.0,g2-0.5)*bosq*cerca*0.9); }
+  float wL = 0.0, ca = 0.0; if(uGL > 0.5 && (uNoche > 0.01 || pm < 14.0)){ vec2 q3 = vec2(vEN.x,-vEN.y)/${LOSA}.0; wL = (1.0-smoothstep(uGL*0.5-1.2,uGL*0.5-0.6,max(abs(q3.x-uCamT.x),abs(q3.y-uCamT.y))))*texelFetch(uLuzM, ivec2(mod(floor(q3),uGL)), 0).r; ca = textureGrad(uLuz, q3/uGL, vec2(dx.x,-dx.y)/${LOSA}.0/uGL, vec2(dy.x,-dy.y)/${LOSA}.0/uGL).r*wL; }
+  { float mc = 1.0-smoothstep(4.0,13.0,pm), an = smoothstep(0.10,0.26,ca); vec3 ac = vec3(0.105,0.104,0.102)*(0.85+0.3*mix(0.5,ru(vEN*0.9),cerca)); col = mix(col, vec3(0.23,0.22,0.205)*(0.8+0.4*mix(0.5,ru(vEN*0.5),cerca)), smoothstep(0.05,0.14,ca)*mc*0.5*(0.35+0.65*urb)); col = mix(col, ac, an*mc*0.78); }
+  // plataformas y calles de rodaje como son de verdad
+  float asf = 0.0, campo = 0.0; vec3 pav = vec3(0.0);
+  if(uAeroC.w > 0.5){ vec2 a = vec2(vEN.x-uAeroC.x, uAeroC.y-vEN.y)/uAeroC.z; if(a.x > 0.0 && a.y > 0.0 && a.x < 1.0 && a.y < 1.0){ vec3 t = texture2D(uAero, a).rgb; float sd = (t.r*255.0-128.0)/8.0; campo = t.b; asf = smoothstep(-px*0.7-0.2, px*0.7+0.2, sd);
+      vec3 cc = mix(vec3(0.155,0.153,0.148), vec3(0.265,0.258,0.243), smoothstep(12.5,15.0,sd))*(0.86+0.28*ru(vEN*0.07)); float jt = smoothstep(12.5,15.0,sd)*(1.0-smoothstep(0.12,0.35,pm)); vec2 jq = abs(fract(vEN/6.0)-0.5)*6.0; cc *= 1.0-0.28*jt*smoothstep(2.90,2.96,max(jq.x,jq.y)); cc *= 0.93+0.14*mix(0.5,ru(vEN*3.1),cerca);
+      cc = mix(cc, cc*0.7, 0.5*(1.0-smoothstep(1.5,4.5,t.g*21.25)));
+      cc = mix(cc, vec3(0.60,0.40,0.03), (1.0-smoothstep(0.16,0.16+px*0.6,t.g*21.25))*min(1.0,0.5/pm)*0.9); pav = cc;
+      if(uNoche > 0.01){ float bo2 = 1.0-smoothstep(0.35,0.55+px,abs(sd-0.6)); vec2 c2 = fract(vEN/28.0)-0.5; luz += uNoche*vec3(0.05,0.18,1.6)*bo2*smoothstep(0.10,0.02,dot(c2,c2))*min(1.0,1.2/pm)*2.0; luz += uNoche*vec3(1.0,0.86,0.62)*0.055*smoothstep(14.0,16.0,sd); } } }
+  for(int k=0;k<uNP;k++){ vec4 a=uPista[k], b=uPista2[k]; vec2 q2=vEN-a.xy; float s=dot(q2,a.zw), t=dot(q2,vec2(a.w,-a.z)), L=b.x, W=b.w*0.5; if(abs(t) > W+40.0 || s < -80.0 || s > L+80.0) continue;
+    float s2 = min(s, L-s), at = abs(t); campo = max(campo, 0.8);
+    if(uNoche > 0.01){ float ls = abs(fract(s/60.0)-0.5)*60.0, lu = (1.0-smoothstep(0.35,0.5+px,abs(at-(W+1.0))))*(1.0-smoothstep(0.5,0.7+px*1.5,ls))*step(-1.0,s2); luz += uNoche*vec3(1.0,0.84,0.58)*lu*4.2*min(1.0,3.5/px); luz += uNoche*vec3(1.0,0.95,0.85)*(1.0-smoothstep(0.3,0.45+px,at))*(1.0-smoothstep(0.3,0.5+px,ls))*step(0.0,s2)*2.4*min(1.0,2.0/px); }
+    float cuerpo = linea(t, W+7.5, px)*smoothstep(-px-60.0, -58.0, s2);
     if(cuerpo > 0.0){
-      vec3 c = vec3(0.075,0.075,0.08)*(0.86+0.28*ru(vEN*vec2(0.6,0.13)));
-      c = mix(c, vec3(0.028), 0.55*linea(t, 7.0, 5.0)*exp(-pow((s2-430.0)/260.0,2.0)));
-      float bl = 0.0; bl = max(bl, linea(abs(t)-(W-1.2), 0.45, px)); 
+      float gr = 0.80+0.22*ru(vEN*vec2(0.05,0.05))+0.12*ru(vec2(s*0.02,t*0.9)); vec3 c = vec3(0.082,0.082,0.086)*gr*(0.90+0.20*mix(0.5,ru(vEN*5.0),cerca));
+      c = mix(c, vec3(0.150,0.147,0.140)*gr, smoothstep(W-0.2,W+0.4,at)); c = mix(c, c*0.82, (1.0-smoothstep(0.05,0.2,abs(fract(t/7.5+0.5)-0.5)*7.5))*cerca*0.6*step(at,W));
+      c *= 1.0-0.16*smoothstep(0.70,0.78,ru(vec2(s*0.011,floor(t/7.5)*3.7+float(k))))*step(at,W);
+      float hu = exp(-pow((s2-420.0)/230.0,2.0)); c = mix(c, vec3(0.022), hu*(0.62*linea(at-3.2,1.6,3.4)+0.35*linea(t,11.0,9.0))*(0.7+0.5*ru(vec2(t*2.0,s*0.01))));
+      float bl = linea(at-(W-1.2), 0.45, px)*step(-1.0,s2);
       bl = max(bl, linea(t,0.45,px)*step(fract(s/60.0),0.6)*smoothstep(110.0,112.0,s2));
-      float at = abs(t); bl = max(bl, step(6.0,s2)*step(s2,42.0)*step(2.0,at)*step(at,W-3.0)*step(fract((at-2.0)/3.6),0.5));
-      bl = max(bl, step(300.0,s2)*step(s2,345.0)*step(5.0,at)*step(at,13.0));
-      bl = max(bl, step(150.0,s2)*step(s2,172.0)*step(5.0,at)*step(at,14.0)*step(fract((at-5.0)/3.0),0.6));
-      float lado = s < L*0.5 ? 1.0 : -1.0; vec2 nu = vec2((t*lado)/22.0+0.5, (s2-52.0)/26.0);
-      if(nu.x>0.0&&nu.x<1.0&&nu.y>0.0&&nu.y<1.0){ float fila = float(k)*2.0 + (lado>0.0?0.0:1.0); bl = max(bl, texture2D(uNum, vec2(nu.x, 1.0-(fila + 1.0 - nu.y)/12.0)).r); }
-      c = mix(c, vec3(0.72), bl*0.9); pav = mix(pav, c, cuerpo); asf = max(asf, cuerpo);
-      
-    }
-    float cal = max(linea(abs(t)-185.0, 9.0, px)*step(-20.0,s2), linea(mod(s, max(L/5.0,1.0))-0.0, 9.0, px)*step(abs(t),185.0)*step(-10.0,s2));
-    float tl = t*uLado[k]; float plat = step(196.0,tl)*step(tl,372.0)*step(L*0.22,s)*step(s,L*0.78);
-    vec3 cc = mix(vec3(0.20,0.195,0.185), vec3(0.30,0.292,0.275), plat)*(0.92+0.16*ru(vEN*0.08)); cc = mix(cc, vec3(0.62,0.46,0.06), linea(abs(t)-185.0,0.35,px)*step(-20.0,s2)*0.8);
-    float cd = max(cal, plat)*(1.0-asf); pav = mix(pav, cc, cd); asf = max(asf, cd);
-  }
-  vec3 pasto = mix(vec3(0.27,0.235,0.115), vec3(0.17,0.19,0.075), ru(vEN*0.011))*(0.8+0.4*ru(vEN*0.21)); col = mix(col, pasto*0.55, zona*0.92*(1.0-smoothstep(3500.0,9000.0,dist)*0.4)); urb *= 1.0-zona;
-  col = mix(vec3(dot(col, vec3(0.34,0.5,0.16))), col, 0.80)*0.90;
-  { float al = vAlt + 130.0*(ru(vEN*0.0035)-0.5); float zac = smoothstep(3700.0,3950.0,al)*(1.0-smoothstep(4350.0,4650.0,al)); col = mix(col, mix(vec3(0.21,0.165,0.075),vec3(0.13,0.12,0.06),ru(vEN*0.02)), zac*0.8*din); bosque *= 1.0-zac;
-    float roca = smoothstep(4350.0,4650.0,al)*din; col = mix(col, mix(vec3(0.17,0.145,0.125),vec3(0.10,0.09,0.085),ru(vEN*0.013)), roca*0.85); float nv = smoothstep(4950.0,5120.0,al + 260.0*(n.z*-0.6))*smoothstep(0.55,0.80,n.y); col = mix(col, vec3(0.62,0.66,0.72), nv*din*0.8); }
-  // calles y manzanas
-  if(urb > 0.02 && px < 60.0){
-    vec2 dc = floor(vEN/2100.0); float an = (h2(dc)-0.5)*1.1; mat2 m = mat2(cos(an),-sin(an),sin(an),cos(an)); vec2 q = m*vEN;
-    vec2 cel = vec2(96.0, 58.0), id = floor(q/cel), f = (fract(q/cel)-0.5)*cel; vec2 bd = cel*0.5-abs(f); float calle = (1.0-smoothstep(5.2,5.2+px,min(bd.x,bd.y)))*min(1.0,9.0/px);
-    vec2 av = abs(fract(q/vec2(960.0,870.0))-0.5)*vec2(960.0,870.0); float aven = (1.0-smoothstep(13.0,13.0+px,min(480.0-av.x,435.0-av.y)))*min(1.0,24.0/px);
-    vec2 lote = floor(f/vec2(9.5,14.0)+id*37.0); float hl=h2(lote), hm=h2(id);
-    vec3 techo = mix(vec3(0.34,0.325,0.30), vec3(0.50,0.485,0.46), step(0.62,hl)); techo = mix(techo, vec3(0.36,0.185,0.125), step(0.86,hl)); techo = mix(techo, vec3(0.17,0.165,0.16), step(hl,0.16));
-    techo *= 0.72+0.42*hm; if(hm>0.945) techo = vec3(0.10,0.14,0.055)*(0.7+0.6*ru(vEN*0.12));
-    float fin = 1.0-smoothstep(3.5,11.0,px); vec3 med = mix(vec3(0.33,0.31,0.285)*(0.72+0.42*hm), techo, fin);
-    vec3 cu = mix(med, vec3(0.15,0.148,0.145), calle*0.85); cu = mix(cu, vec3(0.125,0.125,0.13), aven*0.9);
-    float vis = 1.0-smoothstep(16.0,50.0,px); col = mix(col, cu, urb*vis*0.88);
-    luz += uNoche*urb*vis*(vec3(1.0,0.56,0.22)*(0.24*calle+0.80*aven)*(0.25+1.1*pow(ru(vEN*0.055),2.0)) + vec3(1.0,0.72,0.42)*step(0.90,hl)*(1.0-calle)*0.10*fin);
-  }
-  if(uNoche > 0.01 && urb > 0.02){ float g = smoothstep(9.0,45.0,px), ce = 90.0*exp2(floor(log2(max(px,20.0)/20.0))); vec2 id = floor(vEN/ce), f = fract(vEN/ce)-0.5; float pu = step(0.45,h2(id))*smoothstep(0.42,0.05,length(f));
-    luz += uNoche*urb*g*(vec3(1.0,0.56,0.24)*0.045 + mix(vec3(1.0,0.60,0.26),vec3(1.0,0.86,0.66),h2(id+3.0))*pu*0.85*(0.3+0.9*ru(vEN*0.0016))); }
-  // parcelas y copas
-  float cam = (1.0-urb)*(1.0-bosque)*(1.0-zona);
-  if(px < 45.0 && cam > 0.05){ vec2 dc=floor(vEN/2600.0); float an=(h2(dc+9.0)-0.5)*1.6; vec2 q=mat2(cos(an),-sin(an),sin(an),cos(an))*vEN; vec2 id=floor(q/vec2(210.0,92.0)); float hp=h2(id), li = min(abs(fract(q.y/92.0)-0.5),1.0);
-    float pl = smoothstep(0.35,0.12,1.0-n.y)*cam*(1.0-smoothstep(14.0,45.0,px)); col *= mix(1.0, 0.70+0.62*hp, pl); col = mix(col, vec3(0.13,0.155,0.05), pl*step(0.86,hp)*0.7); col *= 1.0-0.25*pl*smoothstep(0.46,0.5,li); }
-  col *= 1.0 + 0.5*bosque;
-  if(px < 14.0) col *= mix(1.0, 0.62+0.76*ru(vEN*0.115), bosque*(1.0-smoothstep(4.0,14.0,px)));
-  col *= (0.72+0.56*(ru(vEN*0.0031)*0.4+ru(vEN*0.0093)*0.35+ru(vEN*0.031)*0.25))*(1.0+0.10*(ru(vEN*0.13)-0.5)*step(px,12.0));
-  col = mix(col, pav, asf); n = normalize(mix(n, vec3(0,1,0), max(asf,zona*0.8)));
-  float nl = max(dot(n, uSol), 0.0), roc = smoothstep(4300.0,5200.0,vAlt); 
-  vec3 c = col*(uCSol*nl*1.0 + uCAmb*(0.55+0.45*n.y)) + luz;
-  float ag = (1.0-smoothstep(0.045,0.13,length(cf-vec3(0.227,0.329,0.361))))*step(max(cf.r,cf.g)*1.02,cf.b)*din*(1.0-asf);
-  if(ag > 0.01){ vec2 o1 = vEN*0.045+vec2(uT*0.35,uT*0.2), o2 = vEN*0.13-vec2(uT*0.5,-uT*0.3); float am = 1.0/(1.0+px*0.05); vec3 na = normalize(vec3((ru(o1)-0.5)*0.10+(ru(o2)-0.5)*0.09*am, 1.0, (ru(o1+31.0)-0.5)*0.10+(ru(o2+17.0)-0.5)*0.09*am)); vec3 rf = reflect(dir, na); rf.y = abs(rf.y); float fr = 0.03+0.97*pow(1.0-max(dot(-dir,na),0.0),5.0);
-    vec3 w = vec3(0.012,0.030,0.036)*(uCSol*0.25+uCAmb) ; w = mix(w, cielo(rf), fr) + uCSol*pow(max(dot(rf,uSol),0.0),260.0)*5.0; c = mix(c, w, ag); }
-  c += col*uNoche*vec3(1.3,1.2,1.0)*exp(-dist/42.0);
+      bl = max(bl, step(6.0,s2)*step(s2,51.0)*step(1.8,at)*step(at,W-2.6)*smoothstep(0.5+px*0.3,0.5-px*0.3,abs(fract((at-1.8)/3.6)*2.0-0.5)));
+      bl = max(bl, step(300.0,s2)*step(s2,345.0)*(1.0-smoothstep(3.6,3.6+px,abs(at-9.2))));
+      for(int z=0;z<4;z++){ float zs = z==0?150.0:z==1?450.0:z==2?600.0:750.0, zn = z==0?3.0:z==3?1.0:2.0; bl = max(bl, step(zs,s2)*step(s2,zs+22.5)*step(5.0,at)*step(at,5.0+zn*3.3)*step(fract((at-5.0)/3.3),0.55)); }
+      float lado = s < L*0.5 ? 1.0 : -1.0; vec2 nu = vec2((t*lado)/22.0+0.5, (s2-60.0)/26.0);
+      if(nu.x>0.0&&nu.x<1.0&&nu.y>0.0&&nu.y<1.0){ float fila = float(k)*2.0 + (lado>0.0?0.0:1.0), v = textureLod(uNum, vec2(nu.x, 1.0-(fila + 1.0 - nu.y)/12.0), clamp(log2(px*11.6),0.0,5.0)).r; bl = max(bl, smoothstep(0.5-min(px*2.0,0.4),0.5+min(px*2.0,0.4),v)); }
+      float gas = mix(0.72,1.0,ru(vEN*0.9)*0.5+0.5*ru(vEN*4.0)); c = mix(c, vec3(0.64,0.635,0.61), bl*mix(1.0,gas,0.55)*(1.0-0.55*hu*step(at,9.0)));
+      float ch = step(s2,-2.0); vec2 cv = vec2(at, -s2); c = mix(c, vec3(0.55,0.37,0.03), ch*(1.0-smoothstep(0.45,0.45+px,abs(fract((cv.y-cv.x*0.8)/15.0)-0.5)*15.0))*step(at,W)*0.85);
+      pav = mix(pav, c, cuerpo); asf = max(asf, cuerpo); } }
+  if(campo > 0.01){ vec3 pasto = mix(vec3(0.135,0.120,0.058), vec3(0.085,0.105,0.036), ru(vEN*0.013))*(0.72+0.55*mix(0.5,ru(vEN*1.7),cerca)); col = mix(col, pasto, campo*(1.0-asf)*(0.25+0.55*cerca)*(1.0-smoothstep(0.35,0.7,dot(cf,vec3(0.33))))); }
+  float ag = smoothstep(0.42,0.62,cap.b)*(1.0-asf); col = mix(col, pav, asf); n = normalize(mix(n, vec3(0,1,0), max(asf,ag)));
+  // sombra de las nubes
+  float som = 1.0; { vec2 cs = vEN + vec2(uSol.x,-uSol.z)*max(4100.0-vAlt,0.0)/max(uSol.y,0.10); vec2 su = cs/200000.0+0.5; som = 1.0-0.72*texture2D(uSN, su).r*(1.0-uNoche); }
+  float nl = max(dot(n, uSol), 0.0);
+  vec3 c = col*(uCSol*nl*som + uCAmb*(0.55+0.45*n.y)*(0.8+0.2*som));
+  if(uNoche > 0.01){ float ba = ru(vEN*0.0009), led = smoothstep(0.42,0.58,ru(vEN*0.0006+70.0)); vec3 tono = mix(vec3(1.0,0.50,0.17), vec3(1.0,0.80,0.56), led);
+    float ce = 34.0*exp2(floor(max(log2(pm/5.0),0.0))); vec2 id = floor(vEN/ce), fr = (fract(vEN/ce)-0.5) - (vec2(h2(id),h2(id+7.0))-0.5)*0.55; float pu = smoothstep(0.34,0.02,length(fr));
+    float calle = pow(ca,1.35)*2.1; float lejosL = urb*(0.16+0.5*ba)+pow(texture2D(uCapas,uv,1.0).r,2.0)*0.12;
+    float br = mix(lejosL*(0.35+1.9*pu), calle*mix(1.0, 0.30+2.5*pu, smoothstep(1.0,6.0,pm)), wL); luz += uNoche*tono*br*(0.55+0.7*ba)*(1.0-asf)*(1.0-ag); }
+  c += luz;
+  if(ag > 0.01){ vec2 o1 = vEN*0.045+vec2(uT*0.35,uT*0.2), o2 = vEN*0.13-vec2(uT*0.5,-uT*0.3); float am = 1.0/(1.0+pm*0.05); vec3 na = normalize(vec3((ru(o1)-0.5)*0.10+(ru(o2)-0.5)*0.09*am, 1.0, (ru(o1+31.0)-0.5)*0.10+(ru(o2+17.0)-0.5)*0.09*am)); vec3 rf = reflect(dir, na); rf.y = abs(rf.y); float fr = 0.03+0.97*pow(1.0-max(dot(-dir,na),0.0),5.0);
+    vec3 w = mix(c, cielo(rf)*(0.75+0.25*som), fr*0.9) + uCSol*som*pow(max(dot(rf,uSol),0.0),300.0)*4.0; c = mix(c, w, ag); }
+  float hum = asf*(1.0-ag)*pow(1.0-max(-dir.y,0.0),7.0)*(1.0-uNoche); c = mix(c, cielo(vec3(dir.x,abs(dir.y)+0.05,dir.z))*0.55, hum*0.30*som);
+  c += col*uNoche*vec3(1.3,1.2,1.0)*exp(-dist/42.0)*uFaro;
   c = bruma(c, dir, dist, vAlt); gl_FragColor = vec4(c,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -148,21 +147,18 @@ export class Mundo {
   constructor(escena) { this.g = new T.Group(); escena.add(this.g); this.pistas = []; }
   async carga(paso) {
     const cu = (n, p) => p.then((x) => { paso(n); return x; });
-    const [fina, lejos, suelo, sueloL, ciudad] = await Promise.all([cu(30, alturas('datos/relieve.png', 2, F.w, F.h)), cu(12, alturas('datos/lejos.png', 8, L.w, L.h)), cu(28, imagen('datos/suelo.jpg')), cu(6, imagen('datos/lejos.jpg')), cu(4, imagen('datos/ciudad.png'))]);
-    this.fina = fina; this.lejos = lejos;
+    const [fina, lejos, suelo, sueloL, capas, aero] = await Promise.all([cu(34, alturas('datos/relieve.webp', 1, F.w, F.h)), cu(6, alturas('datos/lejos.png', 8, L.w, L.h)), cu(24, imagen('datos/suelo.webp')), cu(3, imagen('datos/lejos.webp')), cu(10, imagen('datos/capas.webp')), cu(3, fetch('datos/aero.json').then((r) => r.json()))]);
+    this.fina = fina; this.lejos = lejos; this.aero = aero;
     const tf = (d, w, h) => { const t = new T.DataTexture(d, w, h, T.RedFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; };
-    const ti = (b, an = 8) => { const t = new T.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
-    this.num = document.createElement('canvas'); this.num.width = 128; this.num.height = 12 * 128; this.tNum = new T.CanvasTexture(this.num); this.tNum.flipY = true;
-    // relieve sombreado: normales calculadas una vez
-    const nb = new Uint8Array(F.w * F.h * 4), ex = KX / F.d, ny = KY / F.d;
-    for (let j = 0; j < F.h; j++) for (let i = 0; i < F.w; i++) {
-      const a = fina[j * F.w + Math.max(0, i - 1)], b = fina[j * F.w + Math.min(F.w - 1, i + 1)], c = fina[Math.max(0, j - 1) * F.w + i], d = fina[Math.min(F.h - 1, j + 1) * F.w + i];
-      const x = -(b - a) / (2 * ex), z = (c - d) / (2 * ny) , m = 1 / Math.hypot(x, 1, z), k = (j * F.w + i) * 4;   // z = sur
-      nb[k] = (x * m * 0.5 + 0.5) * 255; nb[k + 1] = (m * 0.5 + 0.5) * 255; nb[k + 2] = (z * m * 0.5 + 0.5) * 255; nb[k + 3] = 255;
-    }
-    const tn = new T.DataTexture(nb, F.w, F.h); tn.generateMipmaps = true; tn.minFilter = T.LinearMipmapLinearFilter; tn.magFilter = T.LinearFilter; tn.anisotropy = 8; tn.needsUpdate = true;
+    const ti = this.ti = (b, an = 8) => { const t = new T.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
+    this.num = document.createElement('canvas'); this.num.width = 256; this.num.height = 12 * 256; this.tNum = new T.CanvasTexture(this.num); this.tNum.flipY = true;
+    // relieve sombreado: normales calculadas una vez (solo x y z; la vertical se deduce)
+    const nb = new Uint8Array(F.w * F.h * 2), ex = 2 * KX / F.d, ny = 2 * KY / F.d;
+    for (let j = 0, k = 0; j < F.h; j++) { const up = Math.max(0, j - 1) * F.w, dn = Math.min(F.h - 1, j + 1) * F.w, y = j * F.w; for (let i = 0; i < F.w; i++, k += 2) { const x = (fina[y + (i ? i - 1 : 0)] - fina[y + (i < F.w - 1 ? i + 1 : i)]) / ex, z = (fina[up + i] - fina[dn + i]) / ny, m = 127.5 / Math.sqrt(x * x + 1 + z * z); nb[k] = x * m + 127.5; nb[k + 1] = z * m + 127.5; } }
+    const tn = new T.DataTexture(nb, F.w, F.h, T.RGFormat); tn.unpackAlignment = 1; tn.generateMipmaps = true; tn.minFilter = T.LinearMipmapLinearFilter; tn.magFilter = T.LinearFilter; tn.anisotropy = 8; tn.needsUpdate = true;
+    const uno = (f, ...v) => { const t = new T.DataTexture(new Uint8Array(v), 1, 1, f); t.unpackAlignment = 1; t.needsUpdate = true; return t; }; this.nada = uno(T.RedFormat, 0);
     const v4 = () => Array.from({ length: 6 }, () => new T.Vector4());
-    this.u = { uFina: { value: tf(fina, F.w, F.h) }, uLejos: { value: tf(lejos, L.w, L.h) }, uPista: { value: v4() }, uPista2: { value: v4() }, uNP: { value: 0 }, uLado: { value: [1, 1, 1, 1, 1, 1] }, uT: { value: 0 }, uSuelo: { value: ti(suelo) }, uSueloL: { value: ti(sueloL, 4) }, uCiudad: { value: ti(ciudad, 2) }, uNorm: { value: tn }, uNum: { value: this.tNum }, uCamEN: { value: new T.Vector2() },
+    this.u = { uFina: { value: tf(fina, F.w, F.h) }, uLejos: { value: tf(lejos, L.w, L.h) }, uPista: { value: v4() }, uPista2: { value: v4() }, uNP: { value: 0 }, uT: { value: 0 }, uSuelo: { value: ti(suelo) }, uSueloL: { value: ti(sueloL, 4) }, uCapas: { value: ti(capas, 4) }, uFoto: { value: this.nada }, uFotoM: { value: this.nada }, uG: { value: 0 }, uCamT: { value: new T.Vector2() }, uLuz: { value: this.nada }, uLuzM: { value: this.nada }, uGL: { value: 0 }, uAero: { value: this.nada }, uAeroC: { value: new T.Vector4() }, uSN: { value: this.nada }, uFaro: { value: 1 }, uNorm: { value: tn }, uNum: { value: this.tNum }, uCamEN: { value: new T.Vector2() },
       uSol: { value: new T.Vector3(0, 1, 0) }, uCSol: { value: new T.Color() }, uCAmb: { value: new T.Color() }, uCen: { value: new T.Color() }, uHor: { value: new T.Color() }, uTibio: { value: new T.Color() }, uCamAlt: { value: 0 }, uVis: { value: 90000 }, uNoche: { value: 0 } };
     this.niveles = [];
     this._mats();
@@ -176,19 +172,23 @@ export class Mundo {
     const g0 = geo(false), g1 = geo(true); this.niveles.forEach((me, k) => { me.geometry.dispose(); me.geometry = k ? g1 : g0; me.material.uniforms.uCelda.value = c0 * 2 ** k; me.material.uniforms.uMitad.value = M; });
   }
   ponPistas(lista) {   // lista de {id1,id2,la1,lo1,la2,lo2,elev,ancho}
-    const x = this.num.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 128, 1536); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const x = this.num.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 256, 3072); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     this.pistas = lista.slice(0, 6).map((p, k) => { const a = aLocal(p.la1, p.lo1), b = aLocal(p.la2, p.lo2), L = Math.hypot(b.e - a.e, b.n - a.n), ue = (b.e - a.e) / L, un = (b.n - a.n) / L;
       this.u.uPista.value[k].set(a.e, a.n, ue, un); this.u.uPista2.value[k].set(L, p.elev, p.elev, p.ancho);
-      [p.id1, p.id2].forEach((id, j) => { const nu = id.replace(/[A-Z]/g, ''), le = id.replace(/[0-9]/g, ''); const y0 = (k * 2 + j) * 128; x.font = '700 76px Arial Narrow, Arial'; x.fillText(nu, 64, y0 + (le ? 88 : 66)); if (le) { x.font = '700 48px Arial'; x.fillText(le, 64, y0 + 26); } });
+      [p.id1, p.id2].forEach((id, j) => { const nu = id.replace(/[A-Z]/g, ''), le = id.replace(/[0-9]/g, ''); const y0 = (k * 2 + j) * 256; x.font = '700 152px Arial Narrow, Arial, sans-serif'; x.fillText(nu, 128, y0 + (le ? 176 : 132)); if (le) { x.font = '700 96px Arial, sans-serif'; x.fillText(le, 128, y0 + 52); } });
       return { ...p, e0: a.e, n0: a.n, e1: b.e, n1: b.n, L, ue, un, rumbo: Math.atan2(ue, un) }; });
-    this.u.uLado.value = [0, 1, 2, 3, 4, 5].map((k) => lista[k]?.lado ?? 1); this.u.uNP.value = this.pistas.length; this.tNum.needsUpdate = true;
+    this.u.uNP.value = this.pistas.length; this.tNum.needsUpdate = true;
   }
   _bic(d, G, x, y) { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, r = [0, 0, 0, 0]; for (let k = 0; k < 4; k++) { const o = cl(j - 1 + k, 0, G.h - 1) * G.w; r[k] = cub(d[o + cl(i - 1, 0, G.w - 1)], d[o + cl(i, 0, G.w - 1)], d[o + cl(i + 1, 0, G.w - 1)], d[o + cl(i + 2, 0, G.w - 1)], fx); } return cub(r[0], r[1], r[2], r[3], fy); }
   altura(n, e) {
-    const x = (e / KX + LON0 - F.lon) * F.d, y = (F.lat - LAT0 - n / KY) * F.d; const du = suave(0, 28, x) * suave(0, 28, y) * (1 - suave(F.w - 29, F.w - 1, x)) * (1 - suave(F.h - 29, F.h - 1, y));
+    const x = (e / KX + LON0 - F.lon) * F.d, y = (F.lat - LAT0 - n / KY) * F.d; const du = suave(0, 56, x) * suave(0, 56, y) * (1 - suave(F.w - 57, F.w - 1, x)) * (1 - suave(F.h - 57, F.h - 1, y));
     let h = 0; if (du < 1) h = this._bic(this.lejos, L, (e / KX + LON0 - L.lon) * L.d, (L.lat - LAT0 - n / KY) * L.d); if (du > 0) h += (this._bic(this.fina, F, x, y) - h) * du;
     for (const p of this.pistas) { const a = e - p.e0, b = n - p.n0, s = a * p.ue + b * p.un, t = Math.abs(a * p.un - b * p.ue), dd = Math.hypot(Math.max(-s - 260, s - p.L - 260, 0), Math.max(t - 160, 0)); if (dd < 420) { const q = 1 - dd / 420; h += (p.elev - h) * q * q * (3 - 2 * q); } }
     return h;
   }
-  mueve(cam) { this.u.uCamEN.value.set(cam.e, cam.n); this.u.uCamAlt.value = cam.u; for (const m of this.niveles) { const c = m.material.uniforms.uCelda.value * 2; m.material.uniforms.uCentro.value.set(Math.round(cam.e / c) * c, Math.round(cam.n / c) * c); } }
+  // losas de cerca: G = 8 (computadora) o 4 (celular)
+  fotos(rend, G) { if (this.foto?.G === G) return; this.foto?.libera(); this.rend = rend; const f = this.foto = new Losas(rend, 'datos/s', G, false), u = this.u; u.uFoto.value = f.t; u.uFotoM.value = f.m; u.uG.value = G; if (this.luz) { this.luz.libera(); this.luz = null; u.uGL.value = 0; } }
+  async _aero(cam) { let m = null, d0 = 9000; for (const [k, a] of Object.entries(this.aero)) { const d = Math.hypot(a.x0 + a.t / 2 - cam.e, a.y1 - a.t / 2 - cam.n); if (d < d0) { d0 = d; m = k; } } if (!m || m === this.ae) return; this.ae = m; try { const b = await imagen(`datos/aero/${m}.webp`); if (this.ae !== m) return; const a = this.aero[m], u = this.u, v = u.uAero.value; u.uAero.value = this.ti(b, 8); u.uAeroC.value.set(a.x0, a.y1, a.t, 1); if (v !== this.nada) v.dispose(); } catch { this.ae = null; } }
+  mueve(cam, dt = 0) { this.u.uCamEN.value.set(cam.e, cam.n); this.u.uCamAlt.value = cam.u; if (this.foto) { const u = this.u; this.foto.mueve(cam.e, cam.n, dt); u.uCamT.value.copy(this.foto.cam); if (!this.luz && (u.uNoche.value > .25 || cam.agl < 2500 && this.foto.s.some((q) => q.ok))) { const l = this.luz = new Losas(this.rend, 'datos/n', this.foto.G, true); u.uLuz.value = l.t; u.uLuzM.value = l.m; u.uGL.value = l.G; } if (this.luz) { this.luz.on = u.uNoche.value > .02 || cam.agl < 2500; this.luz.mueve(cam.e, cam.n, dt); } this._aero(cam); }
+    for (const m of this.niveles) { const c = m.material.uniforms.uCelda.value * 2; m.material.uniforms.uCentro.value.set(Math.round(cam.e / c) * c, Math.round(cam.n / c) * c); } }
 }
