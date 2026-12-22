@@ -33,9 +33,13 @@ function factores(m, a) {
       const xw = Math.max(b.cruzado, g ? Math.abs(g.cruzado) : 0);
       if (xw > 15) f.push({ k: 'no', t: `Viento cruzado de ${Math.round(xw)} kt en la pista ${b.rw}`, d: 'Pasa los 15 kt que Cessna demostró para el 172. Volar arriba de lo demostrado no es ilegal, pero para un alumno es un no.', src: 'Cessna 172S, manual de operación, sección 4' });
       else if (xw > 10) f.push({ k: 'ojo', t: `Viento cruzado de ${Math.round(xw)} kt en la pista ${b.rw}`, d: 'Dentro de lo demostrado, pero exigente. Muchos instructores ponen 10 kt como mínimo personal de alumno.', src: 'Cessna 172S, manual de operación, sección 4' });
-      if (m.wgst && m.wgst - m.wspd >= 10) f.push({ k: 'ojo', t: `Ráfagas de ${m.wgst} kt`, d: 'Diferencia de 10 kt o más entre viento y ráfaga: la velocidad de aproximación se sube y la toma es más difícil.', src: 'FAA Airplane Flying Handbook, cap. 9' });
     }
   }
+  // el viento total cuenta aunque venga alineado con la pista o variable
+  const vmax = Math.max(m.wspd || 0, m.wgst || 0);
+  if (vmax >= 30) f.push({ k: 'no', t: `Viento de ${vmax} kt`, d: 'Aunque venga alineado con la pista, con 30 kt o más un alumno solo no sale: el rodaje y la toma en un avión ligero quedan fuera de lo que ha practicado. No es un límite del manual, es un mínimo personal.', src: 'Criterio de mínimos personales para alumno' });
+  else if (vmax >= 20) f.push({ k: 'ojo', t: `Viento de ${vmax} kt`, d: 'Viento fuerte para un avión ligero: cuida el rodaje y espera turbulencia cerca del suelo.', src: 'Criterio de mínimos personales para alumno' });
+  if (m.wgst && m.wgst - m.wspd >= 10) f.push({ k: 'ojo', t: `Ráfagas de ${m.wgst} kt`, d: 'Diferencia de 10 kt o más entre viento y ráfaga: la velocidad de aproximación se sube y la toma es más difícil.', src: 'FAA Airplane Flying Handbook, cap. 9' });
   const da = N.densAlt(elev, m.inhg, m.temp);
   if (da && da.da > 8000) f.push({ k: 'ojo', t: `Altitud de densidad de ${da.da.toLocaleString('es-MX')} ft`, d: 'El avión se comporta como si estuviera más alto: carrera de despegue más larga y ascenso más lento. Revisa las tablas de rendimiento con el peso real.', src: 'FAA Pilot\'s Handbook of Aeronautical Knowledge, cap. 11' });
   if (m.temp != null && m.dew != null && m.temp - m.dew <= 2) f.push({ k: 'ojo', t: 'Temperatura y punto de rocío casi iguales', d: `Diferencia de ${m.temp - m.dew} °C: puede formarse niebla o nubes bajas en poco tiempo.`, src: 'FAA Aviation Weather Handbook' });
@@ -86,12 +90,14 @@ const COL = [
   { id: 'c8', atc: 'XBABC, pista 15, autorizado a aterrizar, viento 160 grados 12 nudos.', ok: ['Pista 15', 'autorizado a aterrizar', 'XBABC'], mal: ['autorizado a despegar', 'pista 33', 'viento 160 grados 12 nudos'], por: 'Otra vez, el viento no se colaciona. La pista y la autorización de aterrizaje sí.' },
 ];
 let K = null;
+// el orden de las piezas es libre (pista antes o después de la autorización); el indicativo va al final
+const colBien = (sel, it) => sel.length === it.ok.length && it.ok.every((x) => sel.includes(x)) && sel[sel.length - 1] === it.ok[it.ok.length - 1];
 function col(nuevo) {
   if (nuevo || !K) { const it = shuffle(COL)[0]; K = { it, chips: shuffle([...it.ok, ...it.mal]), sel: [], conf: null, done: false }; }
-  const { it } = K, ok = K.done && K.sel.join('|') === it.ok.join('|');
+  const { it } = K, ok = K.done && colBien(K.sel, it);
   box().innerHTML = `<a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a>
    <h1 class="bigt" style="margin:8px 0 6px">Colación</h1>
-   <p class="lead" style="padding:0;margin:0 0 12px">Toca las piezas en orden para repetir lo que te dijo la torre. Lo que no hace falta, déjalo.</p>
+   <p class="lead" style="padding:0;margin:0 0 12px">Toca las piezas para repetir lo que te dijo la torre, con tu indicativo al final. Lo que no hace falta, déjalo.</p>
    <div class="metar"><small style="color:var(--ink2)">Torre</small><p class="qq" style="font-size:17px;margin:4px 0 0">${esc(it.atc)}</p></div>
    <div class="card" style="min-height:58px"><small style="color:var(--ink2)">Tu colación</small><p class="mono" style="margin:4px 0 0;font-size:15px">${K.sel.length ? K.sel.map((x, i) => `<button class="chip" data-pact="colquita" data-k="${i}" style="margin:2px">${esc(x)}</button>`).join('') : '<span style="color:var(--ink3)">Toca abajo</span>'}</p></div>
    ${K.done ? '' : `<div class="chips" style="padding:12px 0">${K.chips.map((x, i) => K.sel.includes(x) ? '' : `<button class="chip" data-pact="colpon" data-k="${i}">${esc(x)}</button>`).join('')}</div>
@@ -115,7 +121,7 @@ document.addEventListener('click', (e) => {
     case 'gngans': { G.ans = k; const v = G.f.some((x) => x.k === 'no') ? 'no' : 'go'; const ok = k === v; stats('gng', ok, G.conf); if (!ok && G.conf === 'seguro') banco({ id: 'gng-' + G.m.icao + '-' + (G.m.time || ''), t: 'Go/No-Go ' + G.m.icao, raw: G.m.raw }); window.Cabina.snd?.(ok ? 'detent' : 'tick'); gng(); break; }
     case 'colpon': { const x = K.chips[+k]; if (!K.sel.includes(x)) K.sel.push(x); col(); break; }
     case 'colquita': K.sel.splice(+k, 1); col(); break;
-    case 'colrev': { K.done = true; const ok = K.sel.join('|') === K.it.ok.join('|'); stats('col', ok, K.conf); if (!ok && K.conf === 'seguro') banco({ id: K.it.id, t: 'Colación', atc: K.it.atc }); col(); break; }
+    case 'colrev': { K.done = true; const ok = colBien(K.sel, K.it); stats('col', ok, K.conf); if (!ok && K.conf === 'seguro') banco({ id: K.it.id, t: 'Colación', atc: K.it.atc }); col(); break; }
     case 'colnew': col(true); break;
     case 'oralans': { if (!O || O.res) break; const x = ORAL[O.nodo], o = O.orden.o[+k]; O.res = { ok: o.ok, k: +k }; O.n++; if (o.ok) O.ok++; else banco({ id: 'oral-' + O.nodo, t: 'Oral · ' + x.tema, q: x.q }); O.hist.push({ tema: x.tema, q: x.q, ok: o.ok }); window.Cabina.snd?.(o.ok ? 'detent' : 'tick'); oral(); break; }
     case 'oralsig': { const x = ORAL[O.nodo]; O.nodo = (O.res.ok ? x.si : x.no) || null; O.res = null; oral(); break; }
@@ -132,9 +138,10 @@ function retoNuevo() {
   const M = (window.ESCUELA && window.ESCUELA.materias) || [];
   const qs = shuffle(M.flatMap((m) => m.quiz.map((q, i) => ({ m: m.nombre, q, id: m.id + ':' + i })))).slice(0, 30)
     .map((x) => { const ord = shuffle(x.q.o.map((t, i) => ({ t, ok: i === x.q.a }))); return { ...x, ord }; });
-  R = { qs, i: 0, ok: 0, mal: [], fin: Date.now() + 60000, done: false };
+  R = { qs, i: 0, ok: 0, mal: [], fin: Date.now() + 60000, dia: hoyK(), done: false };
 }
 function reto() {
+  if (R && R.dia !== hoyK()) R = null; // uno que se quedó a medias ayer no cuenta como el de hoy
   const prev = store.get('reto', null);
   if (!R && prev && prev.d === hoyK()) {
     box().innerHTML = `<a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a><h1 class="bigt" style="margin:8px 0 6px">Reto de hoy</h1><div class="score"><div class="big">${prev.ok}</div><p>respuestas buenas en 60 segundos hoy. Mañana hay otro.</p></div><button class="btn gray" data-pact="retootra">Practicar otra vez sin contar</button>`;
@@ -239,7 +246,7 @@ function oral(nuevo) {
      <div class="score"><div class="big">${O.ok}/${O.n}</div><p>${O.ok === O.n ? 'Sin repreguntas. Así se ve un oral bien preparado.' : 'Las repreguntas te llevaron por lo que te faltaba; repásalo.'}</p></div>
      <div class="group">${O.hist.map((h) => `<div class="item"><span class="t"><b>${esc(h.tema)}</b><small style="white-space:normal">${esc(h.q)}</small></span><span class="r ${h.ok ? 'tx-good' : 'tx-bad'}">${h.ok ? 'Bien' : 'Repaso'}</span></div>`).join('')}</div>
      <button class="btn" data-pact="oralnew">Otra vuelta</button>${AVISO}`;
-    stats('oral', O.ok === O.n, null); return;
+    if (!O.contado) { O.contado = true; stats('oral', O.ok === O.n, null); } return;
   }
   const x = ORAL[O.nodo];
   if (!O.orden || O.orden.id !== O.nodo) O.orden = { id: O.nodo, o: shuffle(x.o.map((o, i) => ({ t: o[0], ok: !!o[1], i }))) };

@@ -178,7 +178,7 @@ materias: [
   {q:'Techo 800 ft y visibilidad 4 SM. La categoría es:',o:['VFR','MVFR','IFR','LIFR'],a:2,e:'Se toma la peor: el techo de 800 ft es IFR.'},
   {q:'La etapa de cúmulo de una tormenta se caracteriza por:',o:['Corrientes descendentes','Corrientes ascendentes','Lluvia intensa','Disipación'],a:1,e:'En madurez coexisten ambas.'},
   {q:'La niebla de radiación se forma típicamente:',o:['Con viento fuerte','En noches despejadas y viento calmo','Sobre el mar cálido','Por la tarde'],a:1,e:'El suelo se enfría y enfría el aire en contacto.'},
-  {q:'En un TAF, "FM1800" indica:',o:['Un cambio gradual','Que desde las 18:00 UTC rige un pronóstico nuevo','Probabilidad 18%','Una tormenta a las 18'],a:1,e:'FM = from: cambio rápido y completo.'},
+  {q:'En un TAF, "FM141800" indica:',o:['Un cambio gradual','Que desde el día 14 a las 18:00 UTC rige un pronóstico nuevo','Probabilidad 18%','Una tormenta a las 18'],a:1,e:'FM = from: cambio rápido y completo. Lleva día, hora y minutos.'},
   {q:'"-TSRA" en un METAR es:',o:['Lluvia fuerte','Tormenta con lluvia ligera','Niebla','Llovizna'],a:1,e:'- ligero, TS tormenta, RA lluvia.'},
   {q:'¿Qué distancia mínima se recomienda de una tormenta fuerte?',o:['2 NM','5 NM','20 NM','50 NM'],a:2,e:'Granizo y turbulencia pueden alcanzar varios kilómetros.'},
   {q:'El hielo de carburador es más probable con:',o:['Aire muy seco y caliente','Humedad alta entre -7 y 21 °C','Temperaturas bajo -20 °C','Solo con nubes'],a:1,e:'Puede formarse con cielo despejado.'},
@@ -191,7 +191,7 @@ materias: [
  lecciones:[
   {t:'Rumbos, variación y desvío', p:[
    'Rumbo verdadero (carta) ± variación magnética = rumbo magnético ± desvío = rumbo de brújula. Regla: "Este es menos, Oeste es más" (East is least, West is best).',
-   'En el centro de México la variación es de unos 4° a 5° Este: a un curso verdadero de 090° le corresponde un magnético de unos 085°. Revísala en la carta vigente porque cambia con los años.',
+   'En el centro de México la variación es de unos 4° Este: a un curso verdadero de 090° le corresponde un magnético de unos 086°. En Tijuana pasa de 10° Este y en Cancún ya es Oeste. Revísala en la carta vigente porque cambia con los años.',
    'El desvío lo da la tarjeta de corrección junto a la brújula de cada avión.',
    'Las pistas se numeran por su rumbo magnético redondeado a decenas: la 23 está orientada a unos 230° magnéticos.'
   ], k:['RV ± var = RM ± desvío = RB','Este se resta, Oeste se suma','Pista 23 ≈ 230° magnéticos']},
@@ -204,7 +204,7 @@ materias: [
   {t:'Cartas, cálculos y radioayudas', p:[
    'Carta aeronáutica VFR: escala 1:500,000 (sectional) o 1:1,000,000 (WAC). Un minuto de latitud es una milla náutica (1,852 m).',
    'Tiempo = distancia / velocidad. Consumo = tiempo × galones por hora. Reserva VFR diurna mínima típica: 30 minutos a velocidad de crucero (OACI y FAA); revisa la regla vigente de la AFAC y la política de tu escuela.',
-   'VOR: radial = línea que sale de la estación. Si sintonizas el radial 090 con TO, vas hacia el oeste de la estación... no: con TO el curso seleccionado lleva hacia la estación. Para saber en qué radial estás, centra la aguja con FROM.',
+   'VOR: un radial es una línea que sale de la estación. Con la bandera en TO, el curso que seleccionaste te lleva hacia la estación; con FROM, te aleja de ella. Para saber en qué radial estás, centra la aguja con la bandera en FROM y lee el curso: si dice 090, estás al este de la estación.',
    'Identifica siempre la estación por su código Morse antes de usarla. GPS: verifica la base de datos y no navegues solo por la pantalla; sigue mirando afuera.'
   ], k:['1 minuto de latitud = 1 NM','Tiempo = D/V','Con FROM centrado lees tu radial']}
  ],
@@ -250,7 +250,7 @@ materias: [
    'Prioridad por categoría: globos > planeadores > dirigibles > aviones remolcando > aviones y helicópteros. Una aeronave en emergencia tiene prioridad sobre todas.',
    'En aproximación, la que está más baja en final tiene prioridad, pero no puede usar eso para cortarle el paso a otra.',
    'Alturas mínimas (OACI Anexo 2): sobre ciudades o reuniones de personas, 1,000 ft sobre el obstáculo más alto en 600 m alrededor; en otras zonas, 500 ft sobre el terreno o el agua.',
-   'Niveles de crucero VFR por encima de 3,000 ft sobre el terreno: rumbo magnético 000-179, miles impares + 500 (5,500, 7,500, 9,500); 180-359, miles pares + 500 (6,500, 8,500, 10,500).'
+   'Niveles de crucero VFR por encima de 3,000 ft sobre el terreno: derrota magnética (tu trayectoria sobre el suelo, no el rumbo corregido por viento) 000-179, miles impares + 500 (5,500, 7,500, 9,500); 180-359, miles pares + 500 (6,500, 8,500, 10,500).'
   ], k:['Cede quien tiene al otro a su derecha','De frente: ambos a la derecha','Este impar + 500, oeste par + 500']},
   {t:'Mínimos VFR y espacio aéreo', p:[
    'Mínimos de condiciones visuales (Anexo 2) en espacio controlado: visibilidad 5 km por debajo de 10,000 ft y 8 km por encima; 1,500 m horizontal y 1,000 ft vertical de las nubes.',
@@ -350,7 +350,7 @@ materias: [
    'Alfabeto OACI: Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel, India, Juliett, Kilo, Lima, Mike, November, Oscar, Papa, Quebec, Romeo, Sierra, Tango, Uniform, Victor, Whiskey, X-ray, Yankee, Zulu.',
    'En inglés el 9 se dice "niner" y el 3 "tree". Las alturas se dicen dígito por dígito salvo miles y cientos redondos: 2,500 = "two thousand five hundred"; niveles de vuelo dígito por dígito: FL085 = "flight level zero eight five".',
    'Frecuencias: 118.10 = "uno uno ocho decimal uno". Rumbos siempre con tres cifras: 050 = "cero cinco cero".',
-   'Las matrículas mexicanas empiezan con XA (comercial), XB (privada) o XC (gobierno). Tras el primer contacto, la torre puede abreviar a las tres últimas letras: XB-ABC → "Bravo Charlie".'
+   'Las matrículas mexicanas empiezan con XA (comercial), XB (privada) o XC (gobierno). Tras el primer contacto, la torre puede abreviar al primer carácter y los dos últimos: XB-ABC → "X-ray Bravo Charlie". Tú solo lo abrevias si ella lo hizo primero.'
   ], k:['Niner, tree','Rumbos con tres cifras','XA comercial, XB privada, XC gobierno']},
   {t:'Fraseología básica', p:[
    'Primer contacto: a quién llamas, quién eres, dónde estás, qué quieres. "Torre Toluca, XB-ABC, Cessna 172, en plataforma de aviación general con información Bravo, solicito rodaje para vuelo local."',
@@ -379,7 +379,7 @@ materias: [
   ['ATIS','Información automática del aeródromo, con letra que cambia en cada actualización.']
  ],
  quiz:[
-  {q:'La letra V en el alfabeto OACI es:',o:['Víctor','Victor','Vitoria','Venus'],a:1,e:'Victor.'},
+  {q:'La letra V en el alfabeto OACI es:',o:['Vector','Victor','Viento','Venus'],a:1,e:'Victor.'},
   {q:'Prefijo de matrícula de una avioneta privada mexicana:',o:['XA','XB','XC','N'],a:1,e:'XA comercial, XC gobierno, N Estados Unidos.'},
   {q:'Una falla de motor en vuelo se declara con:',o:['PAN PAN','MAYDAY','SECURITE','Atención'],a:1,e:'Peligro grave e inminente.'},
   {q:'La frecuencia internacional de emergencia es:',o:['118.0','121.5','123.45','126.9'],a:1,e:'121.5 MHz.'},
