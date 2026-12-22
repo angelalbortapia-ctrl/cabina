@@ -360,7 +360,8 @@ materias: [
   ], k:['A quién, quién, dónde, qué','Colaciona pistas, rumbos, altitudes, frecuencias','Di la letra del ATIS']},
   {t:'Emergencias por radio', p:[
    'MAYDAY, MAYDAY, MAYDAY: peligro grave e inminente, necesitas ayuda inmediata (falla de motor, fuego).',
-   'PAN PAN, PAN PAN, PAN PAN: urgencia, situación seria sin peligro inmediato (pasajero enfermo, piloto perdido, poco combustible).',
+   'PAN PAN, PAN PAN, PAN PAN: urgencia, situación seria sin peligro inmediato (pasajero enfermo, piloto perdido).',
+   'Combustible: «combustible mínimo» (MINIMUM FUEL) avisa que ya solo puedes ir a un aeródromo y que cualquier demora te haría llegar con menos de tu reserva final; no es emergencia. Si vas a aterrizar con menos de la reserva final: MAYDAY, MAYDAY, MAYDAY, COMBUSTIBLE.',
    'Mensaje: estación llamada, tu indicativo, tipo de avión, naturaleza de la emergencia, intenciones, posición, altitud, rumbo, personas a bordo y autonomía.',
    'Frecuencia de emergencia aeronáutica: 121.5 MHz. Si estás perdido, usa las 4 C: climb (sube para mejorar radio y vista), communicate (comunica), confess (dilo), comply (cumple).'
   ], k:['MAYDAY ×3 peligro','PAN PAN ×3 urgencia','121.5 MHz']}
@@ -388,7 +389,7 @@ materias: [
   {q:'Estás perdido. Lo primero que recomiendan las 4 C es:',o:['Aterrizar','Subir','Apagar la radio','Volver al origen'],a:1,e:'Subir mejora alcance de radio y visibilidad del terreno.'},
   {q:'"Recibido" significa:',o:['Cumpliré','He recibido toda tu transmisión','Repita','Afirmativo'],a:1,e:'No implica que cumplirás; eso es comprendido (wilco).'},
   {q:'Al llamar por primera vez a torre mencionas la letra del ATIS para:',o:['Saludar','Confirmar que ya tienes la información vigente','Pedir pista','Identificarte'],a:1,e:'La torre no tiene que repetirte el tiempo.'},
-  {q:'Poco combustible sin peligro inmediato se reporta como:',o:['MAYDAY','PAN PAN','Normal','No se reporta'],a:1,e:'Es urgencia.'},
+  {q:'Ya solo puedes ir a un aeródromo y una demora te haría llegar con menos de tu reserva final. Reportas:',o:['MAYDAY combustible','PAN PAN','Combustible mínimo (MINIMUM FUEL)','Nada, no se reporta'],a:2,e:'Avisa que no aguantas demoras y todavía no es emergencia. MAYDAY combustible se usa cuando calculas aterrizar con menos de la reserva final.'},
   {q:'FL085 se pronuncia:',o:['Flight level eighty five','Flight level zero eight five','Eight thousand five hundred','Level eighty-five'],a:1,e:'Niveles dígito por dígito.'}
  ]
 },
