@@ -503,6 +503,20 @@ function conoFinal(c, nm = 10, ang = 3) {
   return { poly: [t, destino(c.la, c.lo, atras - ang, nm), destino(c.la, c.lo, atras + ang, nm), t], eje: [t, destino(c.la, c.lo, atras, nm)] };
 }
 
+// respaldo: lo del archivo se suma a lo que ya hay; en lo que choca se queda lo de este teléfono
+function juntaBitacora(actual, resp, max = 3000) {
+  const arr = (x) => (Array.isArray(x) ? x : []).filter((r) => r && typeof r === 'object' && r.t > 0 && r.hex);
+  const vistos = new Set(), clave = (r) => r.id || r.hex + '-' + r.t;
+  return [...arr(actual), ...arr(resp)].filter((r) => !vistos.has(clave(r)) && vistos.add(clave(r))).sort((a, b) => b.t - a.t).slice(0, max);
+}
+function juntaEscuela(actual, resp) {
+  const o = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), a = o(actual), b = o(resp), z = { ...b, ...a };
+  for (const k of ['read', 'cards', 'quiz', 'wrong']) z[k] = { ...o(b[k]), ...o(a[k]) };
+  const ya = new Set(); z.exams = [...(a.exams || []), ...(b.exams || [])].filter((e) => { const k = JSON.stringify(e); return !ya.has(k) && ya.add(k); });
+  z.days = [...new Set([...(b.days || []), ...(a.days || [])])].sort();
+  return z;
+}
+
 const N = { TZ, rad, deg, norm360, adiff, distNm, bearing,
   hora, hora24, zulu, dia, cuando, duracion, okMs,
   LIM, frescura, edadTxt,
@@ -512,7 +526,8 @@ const N = { TZ, rad, deg, norm360, adiff, distNm, bearing,
   cabeceras, pistaPorViento, aproximacion, pistasActivas, flujo,
   notamClase, notamFiltra,
   punto16, mirar, SQ, RAROS, alertasDe,
-  rutaCreible, circuloMaximo, tod, eta3, simplifica, desvio, fase, destino, conoFinal };
+  rutaCreible, circuloMaximo, tod, eta3, simplifica, desvio, fase, destino, conoFinal,
+  juntaBitacora, juntaEscuela };
 if (typeof module !== 'undefined' && module.exports) module.exports = N;
 else root.Nucleo = N;
 })(typeof self !== 'undefined' ? self : this);

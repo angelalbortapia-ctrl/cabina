@@ -271,3 +271,12 @@ test('cono de final de la 05L de MMMX apunta al suroeste y mide 10 NM', () => {
   assert.ok(Math.abs(N.distNm(c.la, c.lo, fin[1], fin[0]) - 10) < 0.01);
   assert.ok(Math.abs(N.bearing(c.la, c.lo, fin[1], fin[0]) - 239.4) < 0.1);
 });
+
+test('restaurar un respaldo viejo suma y no borra lo nuevo', () => {
+  const v = (id, t) => ({ id, t, hex: 'a' + id });
+  const j = N.juntaBitacora([v('n2', 50), v('n1', 40), v('v1', 10)], [v('v1', 10), v('v0', 5), null, { id: 'x' }]);
+  assert.deepEqual(j.map((x) => x.id), ['n2', 'n1', 'v1', 'v0']);
+  assert.deepEqual(N.juntaBitacora([], 'roto'), []);
+  const e = N.juntaEscuela({ read: { a: 1 }, exams: [{ t: 2, p: 90 }], days: ['2026-12-21'], icao: 'MMUN' }, { read: { b: 1 }, exams: [{ t: 1, p: 60 }, { t: 2, p: 90 }], days: ['2026-12-20', '2026-12-21'], icao: 'MMMX' });
+  assert.deepEqual(e.read, { b: 1, a: 1 }); assert.equal(e.exams.length, 2); assert.deepEqual(e.days, ['2026-12-20', '2026-12-21']); assert.equal(e.icao, 'MMUN');
+});

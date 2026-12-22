@@ -2102,7 +2102,17 @@ $('#aj').addEventListener('click', async (e) => {
   if (t.id === 'aj-windy-x') { try { localStorage.removeItem('cabina-windy'); } catch {} renderAj(); return toast('Llave borrada', '', 'var(--ink2)'); }
   if (t.id === 'aj-bakf') { const data = { cabina: VER, fecha: new Date().toISOString() }; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes' && k !== 'cabina-windy') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = 'cabina-respaldo-' + new Date().toLocaleDateString('en-CA', { timeZone: N.TZ }) + '.json'; document.body.appendChild(a); a.click(); a.remove(); return; }
   if (t.id === 'aj-bak') { const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('cabina-') && k !== 'cabina-routes' && k !== 'cabina-windy') data[k] = localStorage.getItem(k); } data['cabina-log'] = JSON.stringify(log); try { await navigator.clipboard.writeText(JSON.stringify(data)); toast('Respaldo copiado', 'Pégalo en Notas para guardarlo.', 'var(--green)'); } catch { toast('No pude copiar', '', 'var(--red)'); } }
-  if (t.id === 'aj-res') { modal(`<div class="mh"><h3>Restaurar respaldo</h3><button class="link" data-x>Cerrar</button></div><textarea class="inp" id="res-t" rows="6" placeholder="Pega aquí tu respaldo"></textarea><div style="height:10px"></div><button class="btn" id="res-go">Restaurar</button>`); $('#res-go').onclick = () => { try { const d = JSON.parse($('#res-t').value); for (const [k, v] of Object.entries(d)) if (k.startsWith('cabina-')) localStorage.setItem(k, v); location.reload(); } catch { toast('Ese texto no es un respaldo válido', '', 'var(--red)'); } }; }
+  if (t.id === 'aj-res') {
+    modal(`<div class="mh"><h3>Restaurar respaldo</h3><button class="link" data-x>Cerrar</button></div><p class="muted" style="margin:0 0 10px">Se suma a lo que ya tienes: no se borra nada de tu bitácora ni de tu escuela. Los ajustes quedan como en el respaldo.</p><label class="muted" style="display:block;margin-bottom:10px">Elegir el archivo que descargaste<input type="file" id="res-f" accept=".json,application/json,text/plain" style="display:block;margin-top:8px;font-size:16px;max-width:100%"></label><textarea class="inp" id="res-t" rows="5" placeholder="o pega aquí tu respaldo"></textarea><div style="height:10px"></div><button class="btn" id="res-go">Restaurar</button>`);
+    $('#res-f').onchange = async (ev) => { const f = ev.target.files[0]; if (f) $('#res-t').value = await f.text(); };
+    $('#res-go').onclick = () => { try {
+      const d = JSON.parse($('#res-t').value), ks = Object.keys(d).filter((k) => k.startsWith('cabina-') && k !== 'cabina-windy' && typeof d[k] === 'string'); if (!ks.length) throw 0;
+      for (const k of ks) JSON.parse(k === 'cabina-tema' ? '0' : d[k]); // si algo viene cortado, no se toca nada
+      for (const k of ks) if (k !== 'cabina-log' && k !== 'cabina-esc') localStorage.setItem(k, d[k]);
+      if (d['cabina-esc']) store.set('esc', N.juntaEscuela(store.get('esc', {}), JSON.parse(d['cabina-esc'])));
+      if (d['cabina-log']) store.set('log', N.juntaBitacora(log, JSON.parse(d['cabina-log'])));
+      location.reload();
+    } catch { toast('Ese texto no es un respaldo válido', 'No cambié nada.', 'var(--red)'); } }; }
 });
 
 // ---------- recorrido de bienvenida ----------
