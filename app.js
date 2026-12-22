@@ -1184,7 +1184,7 @@ function renderApt() {
     const age = wx.m[0].obsTime ? timeAgo(wx.m[0].obsTime * 1000) : '';
     wxh = `<div class="card wx"><div class="wxh"><span class="cat ${m.cat}">${m.cat}</span><span>${CATTXT[m.cat] || ''}</span><small>METAR ${age}</small></div>
      <div class="strip s3">
-      <div><small>Viento</small><b>${m.wspd === 0 ? 'Calma' : m.wdir === 'VRB' ? 'VRB' : String(m.wdir).padStart(3, '0') + '°'}</b><em>${m.wspd ? m.wspd + ' kt' + (m.wgst ? ' · ráf. ' + m.wgst : '') : ''}</em></div>
+      <div><small>Viento</small><b>${m.wspd == null ? '—' : m.wspd === 0 ? 'Calma' : m.wdir === 'VRB' ? 'VRB' : String(m.wdir).padStart(3, '0') + '°'}</b><em>${m.wspd ? m.wspd + ' kt' + (m.wgst ? ' · ráf. ' + m.wgst : '') : ''}</em></div>
       <div><small>Visibilidad</small><b>${esc(vis)}</b><em>${esc(m.wx[0] || '')}</em></div>
       <div><small>Temp.</small><b>${m.temp != null ? m.temp + '°C' : '—'}</b><em>${m.inhg ? 'A' + m.inhg.toFixed(2) : ''}</em></div>
      </div>
@@ -1889,7 +1889,7 @@ async function mexWx() {
     const j = await api({ a: 'wx', ids: 'MMMX' }, null, 9000);
     const m = (Array.isArray(j.metar) ? j.metar : []).sort((a, b) => (b.obsTime || 0) - (a.obsTime || 0))[0];
     if (!m) return;
-    const cat = N.parseMetar(m.rawOb).cat;
+    const cat = N.parseMetar(m.rawOb).cat; if (cat === '—') return;
     const prev = store.get('mexcat', null);
     if (prev && prev.cat !== cat && (m.obsTime || 0) > (prev.t || 0)) {
       const c = N.cambioCat(prev.cat, cat);

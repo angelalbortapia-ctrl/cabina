@@ -34,6 +34,7 @@ async function load(force) {
     const j = await C.api({ a: 'wx', ids: ids.join(',') }, null, 12000);
     for (const m of Array.isArray(j.metar) ? j.metar : []) {
       const id = m.icaoId; if (!id) continue;
+      if (/\bNIL\b/.test(String(m.rawOb || '').split(' RMK ')[0])) continue; // «NIL»: esa hora no hubo reporte
       const prev = state.data[id];
       if (!prev || (m.obsTime || 0) >= (prev.obsTime || 0)) state.data[id] = Object.assign({}, prev && prev.obsTime === m.obsTime ? { taf: prev.taf } : {}, m);
     }
@@ -63,9 +64,9 @@ function letterOf(met) {
 }
 const CL = { FEW: ['pocas nubes', 'few'], SCT: ['nubes dispersas', 'scattered'], BKN: ['nubes fragmentadas', 'broken'], OVC: ['cielo cubierto', 'overcast'], VV: ['visibilidad vertical', 'vertical visibility'] };
 const WXEN = { RA: 'rain', DZ: 'drizzle', SN: 'snow', GR: 'hail', GS: 'small hail', BR: 'mist', FG: 'fog', HZ: 'haze', FU: 'smoke', DU: 'dust', SA: 'sand', VA: 'volcanic ash', SQ: 'squalls', TS: 'thunderstorm', SH: 'showers', FZ: 'freezing', MI: 'shallow', BC: 'patches', DR: 'drifting', BL: 'blowing', PR: 'partial', UP: 'unknown precipitation' };
-function wxEn(raw) {
+function wxEn(tks) {
   const out = [];
-  for (const tk of raw.split(' ')) {
+  for (const tk of tks) {
     const w = tk.match(/^(\+|-|VC)?((?:MI|BC|PR|DR|BL|SH|TS|FZ)?)((?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS)*)$/);
     if (!w || !(w[2] || w[3])) continue;
     let s = [w[2], ...(w[3].match(/../g) || [])].filter(Boolean).map((c) => WXEN[c] || c).join(' ');
@@ -86,7 +87,7 @@ function build(a, met, l) {
   add(es ? `${nombre}, información ${fon}` : `${nombre}, information ${fon}`);
   if (z) add(es ? `Observación de las ${z} Zulú` : `Time ${z} Zulu`, es ? `Observación de las ${spell(z, 'es')} zulú` : `Time ${spell(z, 'en')} zulu`);
   const br = bestRunway(a, m);
-  if (br && br.calm) add(es ? 'Viento en calma: la torre asigna la pista' : 'Wind calm, runway as assigned by tower');
+  if (br && br.calm) add(es ? 'La torre asigna la pista' : 'Runway as assigned by tower');
   else if (br) add(es ? `Pista en uso ${br.rw}` : `Runway in use ${br.rw}`, es ? `Pista en uso ${rwySay(br.rw, 'es')}` : `Runway in use ${rwySay(br.rw, 'en')}`);
   if (m.wspd === 0) add(es ? 'Viento en calma' : 'Wind calm');
   else if (m.wdir === 'VRB') add(es ? `Viento variable de ${m.wspd} nudos` : `Wind variable at ${m.wspd}`, es ? `Viento variable de ${m.wspd} nudos` : `Wind variable at ${spell(m.wspd, 'en')}`);
@@ -98,7 +99,7 @@ function build(a, met, l) {
   if (m.cavok) add('CAVOK', es ? 'cavok' : 'cav ok');
   else if (m.visM != null) add(m.visM >= 9999 ? (es ? 'Visibilidad 10 kilómetros o más' : 'Visibility 10 kilometers or more') : (es ? `Visibilidad ${fmt(m.visM)} metros` : `Visibility ${fmtEn(m.visM)} meters`));
   else if (m.vis != null) add(es ? `Visibilidad ${m.visPlus ? 'más de ' : ''}${fmt(m.vis)} millas` : `Visibility ${m.visPlus ? 'more than ' : ''}${m.vis} miles`);
-  const wx = es ? m.wx : wxEn(m.raw);
+  const wx = es ? m.wx : wxEn(m.wxr);
   if (wx.length) add(wx.join(', '));
   if (!m.cavok) {
     if (m.clouds.length) add(m.clouds.map((c) => `${CL[c.c] ? CL[c.c][es ? 0 : 1] : c.c}${c.b != null ? (es ? ` a ${fmt(c.b)} pies` : ` ${fmtEn(c.b)}`) : ''}${c.t === 'CB' ? (es ? ', cumulonimbos' : ' cumulonimbus') : c.t === 'TCU' ? (es ? ', cúmulos de gran desarrollo' : ' towering cumulus') : ''}`).join(es ? '; ' : ', ').replace(/^./, (x) => x.toUpperCase()));
