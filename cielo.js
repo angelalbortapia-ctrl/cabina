@@ -533,7 +533,8 @@ async function replayOpen() {
   m0Trail();
   replayDraw(); cancelAnimationFrame(R.raf); R.raf = requestAnimationFrame(loop);
 }
-function m0Trail() { const m = C.map(); m?.getSource('trail')?.setData(empty); m?.getSource('rt')?.setData(empty); }
+// quita del mapa lo que es de ahora (recorrido, línea de rumbo, sombras, luces y conos de pista) para no mezclarlo con lo grabado
+function m0Trail() { const m = C.map(); for (const s of ['trail', 'rt', 'lead', 'fx', 'conos']) m?.getSource(s)?.setData(empty); }
 function replayClose() {
   R.on = false; R.play = false; cancelAnimationFrame(R.raf); C.frozen = false;
   document.body.classList.remove('replaying'); $('#b-replay').classList.remove('on'); $('#replay').hidden = true; $('#replay').dataset.k = '';

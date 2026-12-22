@@ -424,7 +424,7 @@ function setStatus(t) { const s = $('#status'); s.textContent = t; s.hidden = !t
 // conos de 10 NM en la pista que usan los aviones en final (se deduce del tráfico, no es información oficial)
 let conosT = 0;
 function conos() {
-  if (!mapReady || Date.now() - conosT < 15000) return; conosT = Date.now();
+  if (!mapReady || window.Cabina.frozen || Date.now() - conosT < 15000) return; conosT = Date.now();
   const ps = [...planes.values()], feats = [];
   for (const a of window.AEROP || []) {
     if (a.t < 3 || !ps.some((p) => Math.abs(p.lat - a.la) < 0.35 && Math.abs(p.lon - a.lo) < 0.4)) continue;
