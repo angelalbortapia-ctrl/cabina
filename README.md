@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v44 (27 dic 2026): el clima de ahora y la frecuencia
+
+- Clima: los vuelos que salen de Toluca (`com`, `tol`, `r-cue`, `r-pue`) usan el METAR de MMTO: viento, ráfagas, temperatura, presión, nubes, lluvia y visibilidad (`climaReal` en `app.js`). Si el viento pasa de lo demostrado de lado (15 nudos la Cessna, 25 el King Air) o de 10 de cola, se recorta y se avisa. Con «Lluvia y viento» o «Grabados» en Ajustes no se usa.
+- `vuela/js/frecuencia.js`: lo que dicen la torre, el centro y los demás. Los textos salen de lo que pasa: los que ruedan, despegan y aterrizan en `vida.js` (`vida.oye`) y los aviones del radar a menos de 6 millas. Es simulado y lo dice en Ajustes; la voz es la del teléfono (`speechSynthesis`), se quita en Ajustes > Radio. Las matrículas de los demás son inventadas.
+- `vida.patron(true)`: una avioneta en el circuito de Toluca que toca y se va; guarda distancia contigo y se va al aire si la pista está ocupada.
+
+Deshacer: `git revert` hasta 5789636 (v43).
+
 ## v43 (27 dic 2026): viento de montaña y revisión antes de volar
 
 - `vuela/js/montana.js`: con más de unos 6 nudos, el aire sube por la ladera que le da de frente y baja y revuelve del otro lado. La forma sale del terreno real (`mundo.altura`) y de tu viento; las cantidades son un modelo sencillo, no un pronóstico. Criterio de cuidado: AIM de la FAA, 7-6-7. El instructor lo dice cuando ya te está bajando. El Paso de Cortés ahora trae 20 nudos del oeste.
