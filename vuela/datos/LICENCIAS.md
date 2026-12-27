@@ -7,4 +7,5 @@
 - `e/`, `torres2.bin`, `n/`, `aero/`, `aero.json`, `capas.webp`: derivados de Overture Maps Foundation (diciembre de 2026), con datos de © colaboradores de OpenStreetMap, Microsoft y Google. Base de datos bajo la licencia abierta ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 - `nubes-*.webp`: hechas para esta app.
 - `voz2/`: voces sintéticas hechas para esta app con Supertonic 3 de Supertone (pesos con licencia OpenRAIL-M, que deja publicar los audios; código MIT). No son de personas ni de controladores reales.
+- `voz2/avion.bin`: los avisos del avión en inglés, sintéticos, hechos con Kokoro 82M v1.0 (Apache 2.0). No son grabaciones del equipo real.
 - `son1/lycoming.bin`: a partir de «Helicopter interior of a Robinson», de geoffvt (freesound.org, sonido 862786), CC0 1.0.

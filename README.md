@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v62 (27 dic 2026): sonido: radio que no se cae, alarmas y cabina viva
+
+- La torre se callaba para siempre al pasar por la vista «De paso»: el efecto Doppler guardaba un número en `this.vr`, que era la entrada de la radio. Hay una prueba que cuida que ningún nodo se pise.
+- iPhone: la sesión de audio va en `playback` (suena con el botón de silencio puesto) y en `ambient` con tu música. Al volver de otra app se reanuda, y si no quiere, `renueva()` arma el audio otra vez. Botón «Probar sonido» en Ajustes, Sonido.
+- `vuela/js/alarmas.js` decide los avisos: caída excesiva, terreno, muy bajo, tren y flaps del King, no perder altura al despegar, quinientos, mínimos (solo con poca visibilidad o en viajes), tráfico, velocidad, banqueo, automático que se suelta, altura y luz maestra. Los límites tienen la forma de la TSO-C151, con números aproximados. Las voces salen de `traspaso/voz/avion.py`.
+- Las alarmas van por su propio canal, sin el filtro de los audífonos, y bajan el motor y la radio mientras suenan.
+- Cabina: ventilador y giróscopos con la aviónica prendida, aire, crujidos con las sacudidas e interruptores con sonido de pieza.
+- Las voces ya no bajan una tras otra: primero los avisos, luego torre y pilotos.
+
 ## v61 (27 dic 2026): el King Air por dentro, de la mitad para arriba
 
 - `modelo/interior_king.py`: molduras en todas las ventanas, cielo de paneles, repisa, paneles de piel, bocinas, aire, luces de lectura y agarraderas. El forro usa el código 19 (dos tonos con el corte más alto).
