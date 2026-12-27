@@ -71,6 +71,7 @@ button:focus-visible{outline:3px solid #2c7be0;outline-offset:2px}
 .enCabina #guia{top:calc(10px + var(--t))}
 /* rodando, el letrero baja para no tapar la calle */
 html:not(.parado) .rodando.enCabina #guia{top:auto;bottom:calc(12px + var(--b));left:50%;transform:translateX(-54%);max-width:min(370px,44%)}
+#guia .papi,.papi{display:inline-flex;gap:3px;margin-right:7px;vertical-align:-1px;background:#1c232b;border-radius:6px;padding:3px 5px}.papi b{width:9px;height:9px;border-radius:50%;background:#ff3b2f}.papi b.bl{background:#fff}
 #guia em{font-style:normal;color:#a35f00;font-weight:700}
 #dice{position:absolute;right:calc(16px + var(--r));top:50%;transform:translateY(-50%);width:min(300px,38%);border-radius:14px;padding:11px 14px;background:rgba(255,255,255,.93)}
 #dice b{display:block;font-size:15px;color:var(--tinta2);font-weight:600}#dice i{display:block;font-style:normal;font-size:21px;font-weight:700;line-height:1.2;min-height:1.2em}#dice p{margin:5px 0 0;font-size:15px;line-height:1.35}

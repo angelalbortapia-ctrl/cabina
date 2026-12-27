@@ -27,7 +27,7 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
   const luz: Luz = { uni: te.uni, sombraNubes, aire: at.applyAerialPerspective, uNoche: te.uNoche, reflejaCielo: at.reflectSky, sombraCasas: () => null };
   const casas = new Casas(o.mundo, marco, te, luz), bosque = new Bosque(o.mundo, marco, te, luz, 170, 11), lejos = new Bosque(o.mundo, marco, te, luz, 200, 30, 900, 1.5); esc.add(casas.g, bosque.m, lejos.m);
   const tubo = createFlightPipeline({ renderer: rend, scene: esc, camera: cam, disposables: bolsa } as any, at);
-  const luces = new LucesPista(o.mundo, marco); esc.add(luces.m);
+  const luces = new LucesPista(o.mundo, marco); esc.add(luces.m, luces.c);
   const ves = new Vestidor(() => rend.getPixelRatio());
   /** todo lo que Cabina coloca con respecto a la cámara */
   const cerca = new THREE.Group(); esc.add(cerca);
@@ -38,7 +38,7 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
     mide(w: number, h: number, dpr: number) { W = w; H = h; rend.setPixelRatio(dpr); rend.setSize(w, h, false); at.resetTemporalHistory?.(); },
     corta: () => at.resetTemporalHistory?.(),
     /** C = cámara en este, norte y altura; cl = clima */
-    cuadro(d: { C: any; cam: THREE.PerspectiveCamera; cerca: number; dt: number; t: number; sol: THREE.Vector3; avion: { x: number; y: number; z: number }; v: [number, number, number]; q: THREE.Quaternion; cabina: boolean; clima: { cual: string; cubre: number; base?: number; bruma?: number; viento?: [number, number] }; noche: number; faro?: number }) {
+    cuadro(d: { C: any; cam: THREE.PerspectiveCamera; cerca: number; dt: number; t: number; sol: THREE.Vector3; avion: { x: number; y: number; z: number }; v: [number, number, number]; q: THREE.Quaternion; cabina: boolean; clima: { cual: string; cubre: number; base?: number; bruma?: number; viento?: [number, number] }; noche: number; faro?: number; vis?: number; faroD?: THREE.Vector3 }) {
       const { C, t } = d, o0 = marco.o.value;
       if (!O || Math.hypot(C.e - o0.x, C.n - o0.y) > 12000) { const e = Math.round(C.e / 1000) * 1000, n = Math.round(C.n / 1000) * 1000; if (O) at.shiftOrigin(e - o0.x, o0.y - n); o0.set(e, n); if (!O || Math.hypot(C.e - pos.x, 0) > 1e8) at.resetTemporalHistory?.(); O = true; }
       const x = C.e - o0.x, z = o0.y - C.n; cam.position.set(x, C.u, z); cam.quaternion.copy(d.cam.quaternion); cam.fov = d.cam.fov; cam.aspect = d.cam.aspect; cam.view = d.cam.view; cam.near = d.cerca; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cerca.position.copy(cam.position); cerca.updateMatrixWorld();
@@ -47,9 +47,9 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
       at.update({ aircraft: 'sr22t', dt: d.dt, elapsed: t, camera: cam, aircraftPos: pos, aircraftVel: vel, attitude: q, cameraMode: d.cabina ? 'cockpit' : 'chase', weather: d.clima.cual, sunElevation: el, sunAzimuth: (az + 360) % 360, cloudCoverage: d.clima.cubre, cloudsVisible: true, weatherFxVisible: true, region: 'swiss-alps' } as any);
       // dentro de la cabina el azul del cielo no debe pintar el tablero
       { const hl = at.hemiLight, a = d.cabina ? .82 : .3, g = hl.color, l = g.r * .3 + g.g * .5 + g.b * .2; g.lerp(gris.setRGB(l, l, l), a); hl.intensity *= d.cabina ? 1.9 : 1.15; if (d.cabina) esc.environmentIntensity *= .3; }
-      const U = te.uni as any, au = at.uniforms as any; U.uElapsed.value = t; U.uSunDir.value.copy(at.sunDirection).normalize(); U.uSunColor.value.copy(at.getSunColor()).multiplyScalar(1 + .9 * cl((el + 1) / 6, 0, 1) * cl((40 - el) / 30, 0, 1)); U.uSkyColor.value.copy(at.getSkyColor()); { const c = U.uSkyColor.value, l = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(gris.setRGB(l, l, l), .4).multiplyScalar(1.12); } rend.toneMappingExposure = 1.12 + .55 * cl((-el - 2) / 6, 0, 1) + .42 * cl((el + 2) / 14, 0, 1) - .4 * cl((el - 16) / 26, 0, 1); U.uHorizonColor.value.copy(au.uHorizonColor.value); U.uHorizonWarmColor.value.copy(au.uHorizonWarmColor.value); U.uRainWetness.value = at.getRainWetness(); U.uLightningFlash.value = at.getLightningFlashIntensity(); U.uLightningPos.value.copy(au.uLightningPos.value); te.uNoche.value = d.noche; te.uFaro.value = d.faro ?? 0;
+      const U = te.uni as any, au = at.uniforms as any; U.uElapsed.value = t; U.uSunDir.value.copy(at.sunDirection).normalize(); U.uSunColor.value.copy(at.getSunColor()).multiplyScalar(1 + .9 * cl((el + 1) / 6, 0, 1) * cl((40 - el) / 30, 0, 1)); U.uSkyColor.value.copy(at.getSkyColor()); { const c = U.uSkyColor.value, l = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(gris.setRGB(l, l, l), .4).multiplyScalar(1.12); } rend.toneMappingExposure = 1.12 + .55 * cl((-el - 2) / 6, 0, 1) + .42 * cl((el + 2) / 14, 0, 1) - .4 * cl((el - 16) / 26, 0, 1); U.uHorizonColor.value.copy(au.uHorizonColor.value); U.uHorizonWarmColor.value.copy(au.uHorizonWarmColor.value); U.uRainWetness.value = at.getRainWetness(); U.uLightningFlash.value = at.getLightningFlashIntensity(); U.uLightningPos.value.copy(au.uLightningPos.value); te.uNoche.value = d.noche; te.uFaro.value = d.faro ?? 0; te.uFaroP.value.copy(pos); if (d.faroD) te.uFaroD.value.copy(d.faroD);
       const h = Math.max(.6, Math.hypot(dir.x, dir.z)); te.mueve(C, dir.x / h, dir.z / h, t); casas.mueve(C, cam); bosque.mueve(C, cam, 600); lejos.mueve(C, cam, 750);
-      luces.mueve(cam, d.noche); ves.revisa(cerca); at.updateCloudPass?.(rend, cam, null); tubo.render();
+      luces.mueve(cam, d.noche, C, d.vis ?? 90000); ves.revisa(cerca); at.updateCloudPass?.(rend, cam, null); tubo.render();
     },
     compila: () => (rend as any).compileAsync?.(esc, cam),
     dispone() { bolsa.dispose(); rend.dispose(); } };

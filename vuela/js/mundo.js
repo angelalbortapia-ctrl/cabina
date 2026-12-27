@@ -73,7 +73,7 @@ vec2 uvMapa(vec2 en){ return vec2((en.x*KF.x + ${(LON0 - F.lon).toFixed(6)})/3.0
 vec3 fotoL(vec2 en, float lod){ vec3 b = textureLod(uSuelo, uvMapa(en), max(lod-2.8,0.0)).rgb; vec2 q = vec2(en.x,-en.y)/${LOSA}.0, d = abs(q-uCamT); if(max(d.x,d.y) < uG*0.5-0.6){ float m = texelFetch(uFotoM, ivec2(mod(floor(q),uG)), 0).r; if(m > 0.0) b = mix(b, textureLod(uFoto, q/uG, lod).rgb, m); } return b; }`;
 const FS = /* glsl */`
 precision highp float; uniform float uT;
-uniform sampler2D uSueloL, uNorm, uNum, uAero, uLuz, uLuzM, uSN; uniform vec4 uAeroC; uniform vec4 uPista[6]; uniform vec4 uPista2[6]; uniform int uNP; uniform float uGL, uFaro; varying vec2 vEN; varying vec3 vRel; varying float vAlt;
+uniform sampler2D uSueloL, uNorm, uNum, uAero, uLuz, uLuzM, uSN; uniform vec4 uAeroC; uniform vec4 uPista[6]; uniform vec4 uPista2[6]; uniform int uNP; uniform float uGL, uFaro; uniform vec3 uFaroP, uFaroD; varying vec2 vEN; varying vec3 vRel; varying float vAlt;
 ${GLSL_AIRE} ${GLSL_FOTO}
 float h2(vec2 p){ p = fract(p*vec2(0.1031,0.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float ru(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
@@ -98,15 +98,14 @@ void main(){
   float wL = 0.0, ca = 0.0; if(uGL > 0.5 && (uNoche > 0.01 || pm < 14.0)){ vec2 q3 = vec2(vEN.x,-vEN.y)/${LOSA}.0; wL = (1.0-smoothstep(uGL*0.5-1.2,uGL*0.5-0.6,max(abs(q3.x-uCamT.x),abs(q3.y-uCamT.y))))*texelFetch(uLuzM, ivec2(mod(floor(q3),uGL)), 0).r; ca = textureGrad(uLuz, q3/uGL, vec2(dx.x,-dx.y)/${LOSA}.0/uGL, vec2(dy.x,-dy.y)/${LOSA}.0/uGL).r*wL; }
   { float mc = 1.0-smoothstep(4.0,13.0,pm), an = smoothstep(0.10,0.26,ca); vec3 ac = vec3(0.105,0.104,0.102)*(0.85+0.3*mix(0.5,ru(vEN*0.9),cerca)); col = mix(col, vec3(0.23,0.22,0.205)*(0.8+0.4*mix(0.5,ru(vEN*0.5),cerca)), smoothstep(0.05,0.14,ca)*mc*0.5*(0.35+0.65*urb)); col = mix(col, ac, an*mc*0.78); }
   // plataformas y calles de rodaje como son de verdad
-  float asf = 0.0, campo = 0.0; vec3 pav = vec3(0.0);
+  float asf = 0.0, campo = 0.0, reflec = 0.0; vec3 pav = vec3(0.0);
   if(uAeroC.w > 0.5){ vec2 a = vec2(vEN.x-uAeroC.x, uAeroC.y-vEN.y)/uAeroC.z; if(a.x > 0.0 && a.y > 0.0 && a.x < 1.0 && a.y < 1.0){ vec3 t = texture2D(uAero, a).rgb; float sd = (t.r*255.0-128.0)/8.0; campo = t.b; asf = smoothstep(-px*0.7-0.2, px*0.7+0.2, sd);
       vec3 cc = mix(vec3(0.155,0.153,0.148), vec3(0.265,0.258,0.243), smoothstep(12.5,15.0,sd))*(0.86+0.28*ru(vEN*0.07)); float jt = smoothstep(12.5,15.0,sd)*(1.0-smoothstep(0.12,0.35,pm)); vec2 jq = abs(fract(vEN/6.0)-0.5)*6.0; cc *= 1.0-0.28*jt*smoothstep(2.90,2.96,max(jq.x,jq.y)); cc *= 0.93+0.14*mix(0.5,ru(vEN*3.1),cerca);
       cc = mix(cc, cc*0.7, 0.5*(1.0-smoothstep(1.5,4.5,t.g*21.25)));
       cc = mix(cc, vec3(0.60,0.40,0.03), (1.0-smoothstep(0.16,0.16+px*0.6,t.g*21.25))*min(1.0,0.5/pm)*0.9); pav = cc;
-      if(uNoche > 0.01){ float bo2 = 1.0-smoothstep(0.35,0.55+px,abs(sd-0.6)); vec2 c2 = fract(vEN/28.0)-0.5; luz += uNoche*vec3(0.05,0.18,1.6)*bo2*smoothstep(0.10,0.02,dot(c2,c2))*min(1.0,1.2/pm)*2.0; luz += uNoche*vec3(1.0,0.86,0.62)*0.055*smoothstep(14.0,16.0,sd); } } }
+      if(uNoche > 0.01){ reflec = smoothstep(14.0,16.0,sd); } } }
   for(int k=0;k<uNP;k++){ vec4 a=uPista[k], b=uPista2[k]; vec2 q2=vEN-a.xy; float s=dot(q2,a.zw), t=dot(q2,vec2(a.w,-a.z)), L=b.x, W=b.w*0.5; if(abs(t) > W+40.0 || s < -80.0 || s > L+80.0) continue;
     float s2 = min(s, L-s), at = abs(t); campo = max(campo, 0.8);
-    if(uNoche > 0.01){ float ls = abs(fract(s/60.0)-0.5)*60.0, lu = (1.0-smoothstep(0.35,0.5+px,abs(at-(W+1.0))))*(1.0-smoothstep(0.5,0.7+px*1.5,ls))*step(-1.0,s2); luz += uNoche*vec3(1.0,0.84,0.58)*lu*4.2*min(1.0,3.5/px); luz += uNoche*vec3(1.0,0.95,0.85)*(1.0-smoothstep(0.3,0.45+px,at))*(1.0-smoothstep(0.3,0.5+px,ls))*step(0.0,s2)*2.4*min(1.0,2.0/px); }
     float cuerpo = linea(t, W+7.5, px)*smoothstep(-px-60.0, -58.0, s2);
     if(cuerpo > 0.0){
       float gr = 0.80+0.22*ru(vEN*vec2(0.05,0.05))+0.12*ru(vec2(s*0.02,t*0.9)); vec3 c = vec3(0.082,0.082,0.086)*gr*(0.90+0.20*mix(0.5,ru(vEN*5.0),cerca));
@@ -122,7 +121,8 @@ void main(){
       if(nu.x>0.0&&nu.x<1.0&&nu.y>0.0&&nu.y<1.0){ float fila = float(k)*2.0 + (lado>0.0?0.0:1.0), v = textureLod(uNum, vec2(nu.x, 1.0-(fila + 1.0 - nu.y)/12.0), clamp(log2(px*11.6),0.0,5.0)).r; bl = max(bl, smoothstep(0.5-min(px*2.0,0.4),0.5+min(px*2.0,0.4),v)); }
       float gas = mix(0.72,1.0,ru(vEN*0.9)*0.5+0.5*ru(vEN*4.0)); c = mix(c, vec3(0.64,0.635,0.61), bl*mix(1.0,gas,0.55)*(1.0-0.55*hu*step(at,9.0)));
       float ch = step(s2,-2.0); vec2 cv = vec2(at, -s2); c = mix(c, vec3(0.55,0.37,0.03), ch*(1.0-smoothstep(0.45,0.45+px,abs(fract((cv.y-cv.x*0.8)/15.0)-0.5)*15.0))*step(at,W)*0.85);
-      pav = mix(pav, c, cuerpo); asf = max(asf, cuerpo); } }
+      pav = mix(pav, c, cuerpo); asf = max(asf, cuerpo); reflec *= 1.0-cuerpo; } }
+  luz += uNoche*vec3(1.0,0.86,0.62)*0.055*reflec;
   if(campo > 0.01){ vec3 pasto = mix(vec3(0.135,0.120,0.058), vec3(0.085,0.105,0.036), ru(vEN*0.013))*(0.72+0.55*mix(0.5,ru(vEN*1.7),cerca)); col = mix(col, pasto, campo*(1.0-asf)*(0.25+0.55*cerca)*(1.0-smoothstep(0.35,0.7,dot(cf,vec3(0.33))))); }
   float ag = smoothstep(0.42,0.62,cap.b)*(1.0-asf); col = mix(col, pav, asf); n = normalize(mix(n, vec3(0,1,0), max(asf,ag)));
   // sombra de las nubes
@@ -130,14 +130,14 @@ void main(){
   float nl = max(dot(n, uSol), 0.0);
   vec3 c = col*(uCSol*nl*som + uCAmb*(0.55+0.45*n.y)*(0.8+0.2*som));
   if(uNoche > 0.01){ float ba = ru(vEN*0.0009), led = smoothstep(0.42,0.58,ru(vEN*0.0006+70.0)); vec3 tono = mix(vec3(1.0,0.50,0.17), vec3(1.0,0.80,0.56), led);
-    float ce = 34.0*exp2(floor(max(log2(pm/5.0),0.0))); vec2 id = floor(vEN/ce), fr = (fract(vEN/ce)-0.5) - (vec2(h2(id),h2(id+7.0))-0.5)*0.55; float pu = smoothstep(0.34,0.02,length(fr));
+    float ce = 34.0*exp2(floor(max(log2(pm/4.0),0.0))); vec2 id = floor(vEN/ce), fr = (fract(vEN/ce)-0.5) - (vec2(h2(id),h2(id+7.0))-0.5)*0.55; vec2 fj = inverse(mat2(dx,dy)+mat2(1e-5,0.,0.,1e-5))*(fr*ce); float pu = smoothstep(1.5,0.4,length(fj))*2.2;
     float calle = pow(ca,1.35)*2.1; float lejosL = urb*(0.16+0.5*ba)+pow(texture2D(uCapas,uv,1.0).r,2.0)*0.12;
-    float br = mix(lejosL*(0.35+1.9*pu), calle*mix(1.0, 0.30+2.5*pu, smoothstep(1.0,6.0,pm)), wL); luz += uNoche*tono*br*(0.55+0.7*ba)*(1.0-asf)*(1.0-ag); }
+    float br = mix(lejosL*(0.11+2.6*pu), calle*0.10, wL); luz += uNoche*tono*br*(0.55+0.7*ba)*(1.0-asf)*(1.0-ag); }
   c += luz;
   if(ag > 0.01){ vec2 o1 = vEN*0.045+vec2(uT*0.35,uT*0.2), o2 = vEN*0.13-vec2(uT*0.5,-uT*0.3); float am = 1.0/(1.0+pm*0.05); vec3 na = normalize(vec3((ru(o1)-0.5)*0.10+(ru(o2)-0.5)*0.09*am, 1.0, (ru(o1+31.0)-0.5)*0.10+(ru(o2+17.0)-0.5)*0.09*am)); vec3 rf = reflect(dir, na); rf.y = abs(rf.y); float fr = 0.03+0.97*pow(1.0-max(dot(-dir,na),0.0),5.0);
     vec3 w = mix(c, cielo(rf)*(0.75+0.25*som), fr*0.9) + uCSol*som*pow(max(dot(rf,uSol),0.0),300.0)*4.0; c = mix(c, w, ag); }
   float hum = asf*(1.0-ag)*pow(1.0-max(-dir.y,0.0),7.0)*(1.0-uNoche); c = mix(c, cielo(vec3(dir.x,abs(dir.y)+0.05,dir.z))*0.55, hum*0.30*som);
-  c += col*uNoche*vec3(1.3,1.2,1.0)*exp(-dist/42.0)*uFaro;
+  if(uFaro*uNoche > 0.01){ vec3 fl = vRel-uFaroP; float fd = length(fl); c += col*uNoche*uFaro*vec3(1.25,1.2,1.05)*(2.6*smoothstep(0.90,0.992,dot(fl/fd,uFaroD))/(1.0+fd*fd/4900.0)+0.10*exp(-fd/14.0)); }
   c = bruma(c, dir, dist, vAlt); gl_FragColor = vec4(c,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -159,7 +159,7 @@ export class Mundo {
     const uno = (f, ...v) => { const t = new T.DataTexture(new Uint8Array(v), 1, 1, f); t.unpackAlignment = 1; t.needsUpdate = true; return t; }; this.nada = uno(T.RedFormat, 0);
     const v4 = () => Array.from({ length: 6 }, () => new T.Vector4());
     this.u = { uFina: { value: tf(fina, F.w, F.h) }, uLejos: { value: tf(lejos, L.w, L.h) }, uPista: { value: v4() }, uPista2: { value: v4() }, uNP: { value: 0 }, uT: { value: 0 }, uSuelo: { value: ti(suelo) }, uSueloL: { value: ti(sueloL, 4) }, uCapas: { value: ti(capas, 4) }, uFoto: { value: this.nada }, uFotoM: { value: this.nada }, uG: { value: 0 }, uCamT: { value: new T.Vector2() }, uLuz: { value: this.nada }, uLuzM: { value: this.nada }, uGL: { value: 0 }, uAero: { value: this.nada }, uAeroC: { value: new T.Vector4() }, uSN: { value: this.nada }, uFaro: { value: 1 }, uNorm: { value: tn }, uNum: { value: this.tNum }, uCamEN: { value: new T.Vector2() },
-      uSol: { value: new T.Vector3(0, 1, 0) }, uCSol: { value: new T.Color() }, uCAmb: { value: new T.Color() }, uCen: { value: new T.Color() }, uHor: { value: new T.Color() }, uTibio: { value: new T.Color() }, uCamAlt: { value: 0 }, uVis: { value: 90000 }, uNoche: { value: 0 } };
+      uFaroP: { value: new T.Vector3() }, uFaroD: { value: new T.Vector3(0, 0, -1) }, uSol: { value: new T.Vector3(0, 1, 0) }, uCSol: { value: new T.Color() }, uCAmb: { value: new T.Color() }, uCen: { value: new T.Color() }, uHor: { value: new T.Color() }, uTibio: { value: new T.Color() }, uCamAlt: { value: 0 }, uVis: { value: 90000 }, uNoche: { value: 0 } };
     this.niveles = [];
     this._mats();
     paso(5);
@@ -190,7 +190,7 @@ export class Mundo {
   }
   // losas de cerca: G = 8 (computadora) o 4 (celular)
   fotos(rend, G) { if (this.foto?.G === G) return; this.foto?.libera(); this.rend = rend; const f = this.foto = new Losas(rend, 'datos/s', G, false), u = this.u; u.uFoto.value = f.t; u.uFotoM.value = f.m; u.uG.value = G; if (this.luz) { this.luz.libera(); this.luz = null; u.uGL.value = 0; } }
-  async _aero(cam) { let m = null, d0 = 9000; for (const [k, a] of Object.entries(this.aero)) { const d = Math.hypot(a.x0 + a.t / 2 - cam.e, a.y1 - a.t / 2 - cam.n); if (d < d0) { d0 = d; m = k; } } if (!m || m === this.ae) return; this.ae = m; try { const b = await imagen(`datos/aero/${m}.webp`); if (this.ae !== m) return; const a = this.aero[m], u = this.u, v = u.uAero.value; u.uAero.value = this.ti(b, 8); u.uAeroC.value.set(a.x0, a.y1, a.t, 1); if (v !== this.nada) v.dispose(); } catch { this.ae = null; } }
+  async _aero(cam) { let m = null, d0 = 9000; for (const [k, a] of Object.entries(this.aero)) { const d = Math.hypot(a.x0 + a.t / 2 - cam.e, a.y1 - a.t / 2 - cam.n); if (d < d0) { d0 = d; m = k; } } if (!m || m === this.ae) return; this.ae = m; try { const b = await imagen(`datos/aero/${m}.webp`); if (this.ae !== m) return; const a = this.aero[m], u = this.u, v = u.uAero.value; this.far?.azules(b, a); u.uAero.value = this.ti(b, 8); u.uAeroC.value.set(a.x0, a.y1, a.t, 1); if (v !== this.nada) v.dispose(); } catch { this.ae = null; } }
   mueve(cam, dt = 0) { this.u.uCamEN.value.set(cam.e, cam.n); this.u.uCamAlt.value = cam.u; if (this.foto) { const u = this.u; this.foto.mueve(cam.e, cam.n, dt); u.uCamT.value.copy(this.foto.cam); if (!this.luz && (u.uNoche.value > .25 || cam.agl < 2500 && this.foto.s.some((q) => q.ok))) { const l = this.luz = new Losas(this.rend, 'datos/n', this.foto.G, true); u.uLuz.value = l.t; u.uLuzM.value = l.m; u.uGL.value = l.G; } if (this.luz) { this.luz.on = u.uNoche.value > .02 || cam.agl < 2500; this.luz.mueve(cam.e, cam.n, dt); } this._aero(cam); }
     for (const m of this.niveles) { const c = m.material.uniforms.uCelda.value * 2; m.material.uniforms.uCentro.value.set(Math.round(cam.e / c) * c, Math.round(cam.n / c) * c); } }
 }

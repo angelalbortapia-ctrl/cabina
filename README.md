@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v46 (27 dic 2026): la noche
+
+- `vuela/js/faroles.js`: un farol por cada tramo de calle real. Salen de las mismas losas `datos/n` (red de calles de Overture), hasta 6,500 por losa en teléfono y nueve losas alrededor; de lejos se pinta una muestra. También arma las luces de las pistas y las azules de rodaje (del plano `datos/aero`). Las pintan los dos motores: `PuntosGL` y `motor/src/luces.ts`.
+- La luz de aterrizaje es un cono que sale del avión (`uFaroP`, `uFaroD`) y alumbra según su interruptor: si se funde o se queda sin corriente, la pista queda oscura.
+- `vuela/js/noche.js`: «Aterriza de noche» (Toluca, 15), «El hoyo negro» (Cuernavaca, 03) y «La ciudad prendida». Sin aros: PAPI con sus ángulos, y a veces se funde tu luz. El hoyo negro es ahí porque en los datos es la final con menos calles de las cinco pistas. Lo que se enseña sale del Airplane Flying Handbook de la FAA, capítulo 11 (FAA-H-8083-3C).
+
+Deshacer: `git revert` hasta 3601d32 (v45).
+
 ## v45 (27 dic 2026): arma tu ruta
 
 - `vuela/js/ruta.js`: de Toluca a Cuernavaca, Puebla o Santa Lucía por los VOR que toques en el mapa. `planea()` busca el cerro más alto en una franja de 1.2 km a cada lado, deja 1,000 pies arriba, respeta lo que el avión alcanza a subir (la Cessna topa en 13,000 pies) y pone el punto de bajada. En rojo, donde el cerro te queda encima: volada con el instructor, esa ruta choca; las verdes llegan.
