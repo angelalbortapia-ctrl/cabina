@@ -7,4 +7,4 @@ if out!='-': d.update(out=out,n=1)
 else: d['n']=0
 print(json.dumps(d))
 P
-curl -s -m 58 localhost:$1 -d @/tmp/j$1.json; echo
+curl -s -m 170 localhost:$1 -d @/tmp/j$1.json; echo

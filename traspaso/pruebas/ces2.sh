@@ -8,4 +8,4 @@ for(;t<%s&&V.estado=='vuelo';t+=.05){V.vive(.05,t);V.pil.toma0;const q=V.av.o;if
 window.__sinDibujo=0;window.__quieto=0;return [V.estado,Math.round(t),V.av.roto,document.getElementById('finHoja').innerText.slice(0,420),L]'''%(v,seg)
 print(json.dumps(dict(w=390,h=844,ini='',n=0,js=js)))
 P
-curl -s -m 58 localhost:$1 -d @/tmp/R$1.json; echo
+curl -s -m 170 localhost:$1 -d @/tmp/R$1.json; echo

@@ -1,3 +1,4 @@
 #!/bin/bash
-# reinicia los navegadores de prueba que yo mismo abrí
-pkill -9 -x chromium; for p in $(pgrep -f "^node dev.js"); do kill -9 $p; done; sleep 1; cd /home/user/pw; for p in 9001 9002 9003; do setsid nohup node dev.js $p >/tmp/dev$p.log 2>&1 & done; sleep 3
+# reinicia.sh [puertos] : reinicia los navegadores de prueba que abrió este mismo guion (guarda su número de proceso)
+cd "$(dirname "$(readlink -f "$0")")"; curl -s -o /dev/null -m 2 localhost:8126/version.json || (cd ../..; setsid nohup python3 -m http.server 8126 >/tmp/web.log 2>&1 &)
+for p in ${@:-9001 9002}; do [ -f /tmp/dev$p.pid ] && kill -9 -- -$(cat /tmp/dev$p.pid) 2>/dev/null; setsid nohup node dev.js $p >/tmp/dev$p.log 2>&1 & echo $! > /tmp/dev$p.pid; done; sleep 3

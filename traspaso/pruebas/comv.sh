@@ -8,6 +8,6 @@ for(;t<%s&&V.estado=='vuelo';t+=.05){V.vive(.05,t);const q=V.av.o,p=V.av.pos;V.v
 window.__sinDibujo=0;window.__quieto=0;return [V.estado,Math.round(t),V.av.roto,document.getElementById('finHoja').innerText.slice(0,900),L.join(' '),Q]'''%("await V.traeRey();V.ponAv('k');V.mem.avion='k';" if a=='k' else "V.mem.avion='c';",seg)
 print(json.dumps(dict(w=390,h=844,ini='',n=0,js=js)))
 P
-curl -s -m 58 localhost:$1 -d @/tmp/C$1.json | python3 -c "
+curl -s -m 170 localhost:$1 -d @/tmp/C$1.json | python3 -c "
 import sys,json;d=json.load(sys.stdin);r=d.get('r');print(d.get('x',''),d['L']);
 if r: print(r[0],r[1],r[2]);print(r[3]);print(r[4]);print('\n'.join(r[5]))"

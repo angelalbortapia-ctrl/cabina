@@ -16,6 +16,6 @@ for(let t=0;t<%s&&V.estado=='vuelo';t+=.05){const D=V.donde(),q=V.av.o,p=D.p;
 window.__sinDibujo=0;window.__quieto=0;return [V.estado,V.av.roto,V.S.cau||'',document.getElementById('finHoja').innerText.replace(/\\n+/g,' ').slice(0,800),L]'''%(az,v,json.dumps([x for x in pz.split(',') if x]),seg)
 print(json.dumps(dict(w=390,h=844,ini='',n=0,js=js)))
 P
-curl -s -m 58 localhost:$1 -d @/tmp/M$1.json | python3 -c "
+curl -s -m 170 localhost:$1 -d @/tmp/M$1.json | python3 -c "
 import sys,json;d=json.load(sys.stdin);r=d.get('r');print('==',*sys.argv[1:],d.get('x',''),d['L'])
 if r: print(r[0],r[1],r[2],r[3]);print('\n'.join(r[4]))" $1 $2
