@@ -8,18 +8,18 @@ import { Principal, Navegador, Horizonte, barra, arco } from './vidrio.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI2 = Math.PI * 2, F = 'Inter, Arial, sans-serif', TIN = '#ebe8dc', PZ = -.575, INC = .12, MOD = 2;
 let M = null, J = null;
 export async function cargaTablero() { if (M) return; [M, J] = await Promise.all([abreModelo('tab.bin', MOD), fetch(new URL(`../modelo/tab.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); try { await Promise.all(['400', '600', '700'].map((p) => document.fonts.load(`${p} 40px Inter`))); } catch { } }
-const lienzo = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; return [c, x]; };
-const tex = (c, a = 8) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = a; return t; };
+export const lienzo = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; return [c, x]; };
+export const tex = (c, a = 8) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = a; return t; };
 // ángulos en grados desde arriba, a favor del reloj; carátula de 512
 const P = (r, a) => [256 + r * Math.sin(a * D2R), 256 - r * Math.cos(a * D2R)];
-const escribe = (x, s, X, Y, t, c = TIN, p = 700, an = .86) => { x.save(); x.translate(X, Y); x.scale(an, 1); x.fillStyle = c; x.font = `${p} ${t}px ${F}`; x.fillText(s, 0, 0); x.restore(); };
-function cara(fn, n = 512, fondo = '#131416') { const [c, x] = lienzo(n); x.scale(n / 512, n / 512); x.fillStyle = fondo; x.fillRect(0, 0, 512, 512);
+export const escribe = (x, s, X, Y, t, c = TIN, p = 700, an = .86) => { x.save(); x.translate(X, Y); x.scale(an, 1); x.fillStyle = c; x.font = `${p} ${t}px ${F}`; x.fillText(s, 0, 0); x.restore(); };
+export function cara(fn, n = 512, fondo = '#131416') { const [c, x] = lienzo(n); x.scale(n / 512, n / 512); x.fillStyle = fondo; x.fillRect(0, 0, 512, 512);
   const k = { x, raya(a, r1, r2, w, c = TIN) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(...P(r1, a)); x.lineTo(...P(r2, a)); x.stroke(); }, arco(r, a, b, w, c) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(256, 256, r, (a - 90) * D2R, (b - 90) * D2R); x.stroke(); }, txt(s, r, a, t = 34, c = TIN, p = 600) { escribe(x, s, ...P(r, a), t, c, p); }, pon(s, X, Y, t = 22, c = '#cfccc0', p = 600) { escribe(x, s, X, Y, t, c, p); } }; fn(k, x);
   // el aro le hace sombra a la carátula: más oscura arriba y en la orilla
   const g = x.createRadialGradient(256, 268, 170, 256, 262, 262); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.72, 'rgba(0,0,0,.05)'); g.addColorStop(1, 'rgba(0,0,0,.62)'); x.fillStyle = g; x.fillRect(0, 0, 512, 512); return tex(c); }
-const aIAS = (v) => v < 40 ? cl(v, 0, 40) * .8 : 32 + (cl(v, 40, 200) - 40) * 1.78, aRPM = (v) => -125 + cl(v, 0, 3500) / 3500 * 250, aVS = (v) => -90 + cl(v, -2000, 2000) / 2000 * 172;
-const plano = (pts, z = 0) => { const g = new T.ShapeGeometry(new T.Shape(pts.map((p) => new T.Vector2(...p)))); g.translate(0, 0, z); return g; };
-const aguja = (L, w = .05, cola = .20) => plano([[-w * .9, -cola], [w * .9, -cola], [w * .75, 0], [w * .62, L * .80], [0, L], [-w * .62, L * .80], [-w * .75, 0]]);
+export const aIAS = (v) => v < 40 ? cl(v, 0, 40) * .8 : 32 + (cl(v, 40, 200) - 40) * 1.78, aRPM = (v) => -125 + cl(v, 0, 3500) / 3500 * 250, aVS = (v) => -90 + cl(v, -2000, 2000) / 2000 * 172;
+export const plano = (pts, z = 0) => { const g = new T.ShapeGeometry(new T.Shape(pts.map((p) => new T.Vector2(...p)))); g.translate(0, 0, z); return g; };
+export const aguja = (L, w = .05, cola = .20) => plano([[-w * .9, -cola], [w * .9, -cola], [w * .75, 0], [w * .62, L * .80], [0, L], [-w * .62, L * .80], [-w * .75, 0]]);
 // dígitos de siete barras, como los de los radios
 const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': '', H: 'fegbc', d: 'bcdeg', L: 'fed', F: 'afge', A: 'abcefg', P: 'abefg', r: 'eg', o: 'cdeg', t: 'fged', S: 'afgcd', E: 'afged', U: 'bcdef', n: 'ceg', C: 'afed', b: 'cdefg' };
 function digitos(x, s, X, Y, h, c) { const w = h * .54, g = h * .115; x.save(); x.translate(X, Y); x.transform(1, 0, -.10, 1, 0, 0); let p = 0; for (const q of s) { if (q === '.') { x.fillStyle = c; x.beginPath(); x.arc(p - g * .6, h - g * .5, g * .62, 0, 7); x.fill(); continue; } const S = SEG[q] ?? ''; for (const [k, a] of Object.entries({ a: [g * .6, 0, w - g * 1.2, g], g: [g * .6, h / 2 - g / 2, w - g * 1.2, g], d: [g * .6, h - g, w - g * 1.2, g], f: [0, g * .6, g, h / 2 - g * .9], b: [w - g, g * .6, g, h / 2 - g * .9], e: [0, h / 2 + g * .3, g, h / 2 - g * .9], c: [w - g, h / 2 + g * .3, g, h / 2 - g * .9] })) { x.fillStyle = c; x.globalAlpha = S.includes(k) ? 1 : .055; x.beginPath(); x.roundRect(p + a[0], a[1], a[2], a[3], g * .35); x.fill(); } x.globalAlpha = 1; p += w + h * .19; } x.restore(); return p; }

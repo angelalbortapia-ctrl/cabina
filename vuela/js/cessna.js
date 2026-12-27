@@ -14,7 +14,7 @@ export function geo(n, M = D) { const d = M.p[n], { b, o } = M, N = d.n, p = new
   for (let i = 0; i < N; i++) { for (let j = 0; j < 3; j++) { const m = i * 3 + j; P[m] = d.lo[j] + p[m] / 65535 * d.es[j]; Q[m] = q[m] / 32767; C[m] = aLin[k[i * 4 + j]]; } A[i * 4] = e[i * 3]; A[i * 4 + 1] = k[i * 4 + 3] / 255; A[i * 4 + 2] = e[i * 3 + 1] / 255; A[i * 4 + 3] = e[i * 3 + 2] / 255; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Q, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('aC', new T.BufferAttribute(A, 4)); if (d.u != null) g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(b, o + d.u, N * 2), 2, true)); g.setIndex(new T.BufferAttribute(new (d.w === 4 ? Uint32Array : Uint16Array)(b, o + d.i, d.c), 1)); g.computeBoundingSphere(); return g; }
 
-function vestir(m, u) { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
+export function vestir(m, u) { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; varying vec3 vOb, vNo; varying vec4 vAc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position; vNo = normal; vAc = aC;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb, vNo; varying vec4 vAc; uniform vec3 uB, uC1, uC2; uniform float uDis, uUso; uniform mat3 normalMatrix;\n' + FUENTE)
     .replace('#include <color_fragment>', 'vec3 cW = fwidth(vOb); float cE = max(max(cW.x, cW.y), cW.z), cK = floor(vAc.x + .5); vec4 cP = cabPinta(vOb, normalize(vNo), vColor.rgb, cK, cE, uB, uC1, uC2, uDis, uUso); diffuseColor.rgb *= cP.rgb;')

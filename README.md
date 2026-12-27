@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v38 (27 dic 2026): el King Air
+
+- En el hangar se escoge Cessna 172 o King Air (`mem.avion`, `escoge` y `ponAv` en `app.js`, `Casa.cual2`). En el King Air se vuelan Toluca, AICM, las rutas a Cuernavaca y Puebla, y la ciudad (`REY`); lecciones, maniobras y carrera siguen en la Cessna, y sus récords se guardan aparte (`id-k`). Los modelos se bajan la primera vez que lo escoges (1.3 MB comprimidos).
+- Modelo propio hecho en Blender con las medidas publicadas: `modelo/king.py` y `arma_king.py` (por fuera), `modelo/tablero_king.py` (cabina). Salen `king.bin` y `ktab.bin`; si cambian, sube `MOD` en `king.js` o `tablerok.js`. Pintura `reyPinta` en `pintura.js` (códigos 21 a 25). Sin marcas ni modelos de otros.
+- `vuelo.js` separa los números por avión: `C172` y `B200` (`Avion.avion`, `turbinas`). Peso, alas, potencia, límites y velocidades de tren y flaps vienen de la hoja de datos EASA IM.A.277; lo demás está ajustado para pegarle a lo publicado. `A.vk` pasa las velocidades de la Cessna a las del King Air.
+- `SisKing` en `sistemas.js`: batería, dos generadores, marcha y corte de cada motor, combustible por ala. `tablerok.js`: tres pantallas, relojes de respaldo, piloto automático con perillas, palancas y tren. Sonido de turbina en `sonido.js`.
+- Pruebas nuevas: `vuela/pruebas/king.mjs` (contra lo publicado), `king-sistemas.mjs` (arranque, un motor, piloto automático), `king-aterriza.mjs` y `visor.html`.
+
+Se maneja parecido al de verdad, no igual: no es un simulador certificado. Pruebas: 66 unitarias, 9 de física de la Cessna sin cambio, 6 del King Air, 16 de sistemas, y despegue, AICM y ruta a Cuernavaca completos. Visto en los dos motores en Chromium, no en un iPhone real. Deshacer: volver a 865f8af (v37).
+
 ## v37 (27 dic 2026): el tablero de dos pantallas
 
 - Ajustes del vuelo > Tablero de tu Cessna: Relojes o Dos pantallas (`mem.tab`, `panel.vidrio()`). Las piezas `rel` y `vid` de `tab.bin` son las dos láminas; interruptores, mandos y pedestal son los mismos.
