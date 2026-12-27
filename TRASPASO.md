@@ -1,12 +1,12 @@
 # Traspaso de Cabina
 
-Estado al 27 de diciembre de 2026. Publicado: **v51** (`main`; arregla el botón del asiento). La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
+Estado al 27 de diciembre de 2026. Publicado: **v52** (`main`; voces nuevas y «Tu vuelo en vivo» en Roku). La v51 (`9bc6e86`) arregló el botón del asiento. La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
 
 La cabina (`vuela/`) está explicada módulo por módulo en `README.md`. Léelo antes de cambiar algo.
 
 ## 1. Sin confirmar
 
-- Nada de la v35 a la v50 se ha visto en un iPhone real: ni fluidez, ni calor, ni sonido.
+- Nada de la v35 a la v52 se ha visto en un iPhone real: ni fluidez, ni calor, ni sonido.
 - Las voces se revisaron con un reconocedor de voz, no de oído.
 - Junto al Zócalo casi no hay casas: los datos de Overture vienen sin altura ahí. Se arregla al volver a bajar edificios.
 
@@ -57,7 +57,9 @@ La base se comparte con otras apps del mismo dueño.
 - No tocar tablas, funciones ni tareas de las otras apps.
 - No tocar el esquema `tele` ni las funciones `tele_*` (la app de la tele).
 - La función `cabina` y la tarea `cabina-rec` deben seguir funcionando igual.
-- Ni la v49 ni la v50 cambiaron nada en Supabase.
+- Ni la v49 ni la v50 cambiaron nada en Supabase. La v52 agregó `tele.vuelo`, `tele_vuela` y `tele_vuelo` con permiso de Angel; lo demás de `tele` quedó igual.
+- La app de Roku 1.1 solo se ha visto en el simulador `brs-node`, no en la tele. Angel la instala a mano desde `roku/Cabina-Roku.zip`.
+- Voces: `node traspaso/voz/lista.mjs > /tmp/lista.json` y `python3 traspaso/voz/graba.py /tmp/lista.json` (unos 20 minutos).
 
 ## 7. Reglas
 

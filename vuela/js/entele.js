@@ -1,0 +1,20 @@
+// Tu vuelo en la tele: cada dos segundos deja en el enlace de tu Roku cómo va el avión del juego. Solo si ya enlazaste
+// la tele en Ajustes de Cabina. Nunca viaja tu ubicación: las posiciones son las del simulador. Lo recoge roku/…/Vuelo.brs.
+import { aGeo } from './mundo.js';
+const RPC = 'https://amloxigjxnyhikfyoqae.supabase.co/rest/v1/rpc/tele_vuela', K = 'sb_publishable_RYKGOtbEbiIkMu0f-2pZFQ_fwHSeG0t', FT = .3048, KT = .514444, MN = 1852, r4 = (x) => Math.round(x * 1e4) / 1e4, r0 = Math.round;
+/** guarda el rastro sin pasarse: quita el punto que menos cambia el dibujo, visto desde arriba y en altura */
+export function adelgaza(L, max = 110) { if (L.length <= max) return L; let m = 1e9, k = 1; for (let i = 1; i < L.length - 2; i++) { const a = L[i - 1], b = L[i], c = L[i + 1], x = (b[1] - a[1]) * .943, y = b[0] - a[0], X = (c[1] - a[1]) * .943, Y = c[0] - a[0], f = Math.hypot(x, y) / (Math.hypot(x, y) + Math.hypot(c[0] - b[0], (c[1] - b[1]) * .943) || 1), v = Math.abs(x * Y - y * X) + Math.hypot(X, Y) * (Math.abs(b[2] - a[2] - f * (c[2] - a[2])) * 2e-6 + Math.hypot(X, Y) * .02); if (v < m) { m = v; k = i; } } return L.filter((_, i) => i !== k); }
+/** la final vista de lado: metros que faltan a la pista y pies sobre ella, del más lejano al toque */
+export function perfil(L, p) { const o = []; let ult = 1e9; for (const q of L) { const a = q.e - p.e0, b = q.n - p.n0, s = -(a * p.ue + b * p.un), t = Math.abs(a * p.un - b * p.ue); if (s > 3 * MN + 200) { o.length = 0; ult = 1e9; continue; } if (s < -900 || t > 700 || s > ult - 40) continue; o.push([r0(s), r0((q.h - p.elev) / FT)]); ult = s; } return o.length > 5 ? o.filter((_, i) => o.length < 60 || i % Math.ceil(o.length / 60) === 0) : null; }
+export class EnTele {
+  constructor(manda) { this.manda = manda || ((d) => fetch(RPC, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: K }, body: JSON.stringify(d) }).then((r) => r.ok ? r.json() : null)); this.nuevo(); }
+  llave() { try { const e = JSON.parse(localStorage.getItem('cabina-tele')) || {}; return e.vuelo === false ? null : e.llave || null; } catch { return null; } }
+  nuevo() { this.L = []; this.F = []; this.id = null; this.t = this.g = 0; this.c = 2; }
+  // x: { la, avion, t, mat, av, aros, p }
+  paquete(x) { const o = x.av.o, [n, e] = x.av.pos, g = aGeo(e, n), P = x.p; const d = { id: this.id, k: x.avion, t: String(x.t).slice(0, 40), m: x.mat, s: r0(this.t), a: [r4(g.la), r4(g.lo), r0(o.alt / FT), r0(o.gs / KT), r0(o.ias / KT), r0(o.vs / FT * 6) * 10, r0(((o.track || 0) * 180 / Math.PI + 360) % 360), r0(o.agl / FT)], p: this.L.flat() }; if (P) { const a = aGeo(P.e0, P.n0), b = aGeo(P.e1, P.n1); d.pi = [r4(a.la), r4(a.lo), r4(b.la), r4(b.lo), P.id1, P.nom]; } if (x.aros.length) d.ar = x.aros.slice(0, 14).map((q) => { const z = aGeo(q.e, q.n); return [r4(z.la), r4(z.lo), q.ok ? 1 : 0]; }); return d; }
+  anota(av) { const o = av.o, [n, e] = av.pos, g = aGeo(e, n), u = this.L[this.L.length - 1], q = [r4(g.la), r4(g.lo), r0(o.alt / FT)]; if (!u || Math.hypot(u[0] - q[0], u[1] - q[1]) > .0006) this.L = adelgaza([...this.L, q]); this.F.push({ e, n, h: o.alt }); if (this.F.length > 900) this.F.shift(); }
+  paso(dt, dame) { this.t += dt; if ((this.g -= dt) <= 0) { this.g = 1; const x = dame(); this.anota(x.av); } if ((this.c -= dt) > 0 || this.ocu) return; const l = this.llave(); this.c = 2; if (!l) { this.c = 20; return; } this.id ||= Date.now().toString(36); this._va(l, this.paquete(dame())); }
+  /** el resultado y, si aterrizaste en pista, la final de lado */
+  fin(r, x) { const l = this.llave(); if (!l || !this.id) return; const d = this.paquete(x), pf = x.toque ? perfil(this.F, x.toque) : null; d.fin = { t: String(r.t || '').slice(0, 60), n: r.n ?? null, m: (r.m || []).slice(0, 5).map((q) => [String(q[0]).slice(0, 34), String(q[2]).slice(0, 18)]) }; if (pf) d.pf = pf; this._va(l, d); }
+  async _va(l, d) { this.ocu = 1; try { const r = await this.manda({ p_llave: l, p_v: d }); if (r?.error === 'enlace') this.c = 60; else if (!r || !r.encendida) this.c = 12; } catch { this.c = 12; } finally { this.ocu = 0; } }
+}

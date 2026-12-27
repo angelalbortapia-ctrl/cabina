@@ -8,7 +8,7 @@ sub init()
     m.r = [] : m.i = 0
     f1 = letra("Inter-600", 32) : f2 = letra("Inter-400", 26)
     for i = 0 to 9
-        m.r.push({ t: eti(g, 96, 158 + i * 94, 580, f1), s: eti(g, 96, 200 + i * 94, 580, f2) })
+        m.r.push({ t: eti(g, 96, 158 + i * 90, 580, f1), s: eti(g, 96, 200 + i * 90, 580, f2) })
     end for
 end sub
 
@@ -37,12 +37,12 @@ sub pinta()
             if i = m.i
                 r.t.color = m.t.fondo : r.s.color = m.t.fondo
             end if
-            if l[i].s = "" then r.t.translation = [96, 172 + i * 94] else r.t.translation = [96, 158 + i * 94]
+            if l[i].s = "" then r.t.translation = [96, 172 + i * 90] else r.t.translation = [96, 158 + i * 90]
         else
             r.t.text = "" : r.s.text = ""
         end if
     end for
-    m.foc.translation = [70, 150 + m.i * 94]
+    m.foc.translation = [70, 150 + m.i * 90]
 end sub
 
 function onKeyEvent(k as string, baja as boolean) as boolean

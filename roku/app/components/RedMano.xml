@@ -5,6 +5,7 @@
     <field id="suelta" type="boolean" alwaysNotify="true" />
     <field id="codigo" type="assocarray" alwaysNotify="true" />
     <field id="orden" type="assocarray" alwaysNotify="true" />
+    <field id="vuelo" type="assocarray" alwaysNotify="true" />
     <field id="enlazado" type="boolean" alwaysNotify="true" />
   </interface>
     <script type="text/brightscript" uri="pkg:/source/util.brs" />

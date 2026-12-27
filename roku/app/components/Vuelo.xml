@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Vuelo" extends="Group">
+  <interface>
+    <field id="tema" type="assocarray" onChange="alTema" />
+    <field id="datos" type="assocarray" alwaysNotify="true" onChange="alDatos" />
+    <field id="lejos" type="boolean" value="false" alwaysNotify="true" onChange="alLejos" />
+    <field id="callado" type="integer" value="0" onChange="alCallado" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/source/mapas.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Piezas.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Vuelo.brs" />
+  <children>
+    <Rectangle id="fondo" width="1920" height="1080" />
+    <Group id="mundo">
+      <Poster id="mapa" width="1920" height="1080" />
+      <Group id="cosas" />
+      <Group id="rastro" />
+    </Group>
+    <Group id="avion">
+      <Poster id="halo" width="104" height="104" translation="[-52,-52]" scaleRotateCenter="[52,52]" />
+      <Poster id="dibujo" width="104" height="104" translation="[-52,-52]" scaleRotateCenter="[52,52]" />
+    </Group>
+    <Group id="panel" translation="[1430,48]" />
+    <Group id="corte" translation="[54,800]" />
+    <Timer id="tic" duration="0.1" repeat="true" />
+  </children>
+</component>

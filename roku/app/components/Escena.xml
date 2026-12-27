@@ -6,6 +6,7 @@
   </interface>
   <script type="text/brightscript" uri="pkg:/source/util.brs" />
   <script type="text/brightscript" uri="pkg:/source/avion.brs" />
+  <script type="text/brightscript" uri="pkg:/source/mapas.brs" />
   <script type="text/brightscript" uri="pkg:/components/Escena.brs" />
   <script type="text/brightscript" uri="pkg:/components/Radar.brs" />
   <children>

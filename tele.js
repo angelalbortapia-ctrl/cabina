@@ -1,4 +1,4 @@
-// Tu tele: manda a la app de Roku el avión que tocas. Solo viaja qué avión es; nunca tu ubicación.
+// Tu tele: manda a la app de Roku el avión que tocas. Solo viaja qué avión es; nunca tu ubicación. Tu vuelo lo manda vuela/js/entele.js.
 // La llave de la tele se queda en este teléfono (localStorage «cabina-tele»). Las funciones están en supabase/tele.sql.
 (() => {
 'use strict';
@@ -34,12 +34,13 @@ function ajustes() {
   const e = lee();
   return `<div class="gt">Tu tele</div><div class="group" id="tele-g">${e.llave ? `
     <label class="item row"><span class="t"><b>Mandar el avión que toco</b><small style="white-space:normal">Tocas uno en el radar y sale en grande en tu Roku.</small></span><input type="checkbox" class="sw" data-tele="auto" ${e.auto ? 'checked' : ''}></label>
+    <label class="item row"><span class="t"><b>Ver mis vuelos en la tele</b><small style="white-space:normal">Vuelas en el iPhone y en la tele sale el mapa con tu trayectoria.</small></span><input type="checkbox" class="sw" data-tele="vuelo" ${e.vuelo !== false ? 'checked' : ''}></label>
     <button class="item" data-tele="radar"><span class="t"><b>Ver el radar en la tele</b></span><svg class="ch"><use href="#i-chev"/></svg></button>
     <button class="item" data-tele="tablero"><span class="t"><b>Ver el tablero en la tele</b></span><svg class="ch"><use href="#i-chev"/></svg></button>
     <button class="item" data-tele="quita"><span class="t"><b style="color:var(--bad)">Quitar esta tele</b></span></button>` : `
     <div class="item"><span class="t"><b>Enlazar con Cabina en tu Roku</b><small style="white-space:normal">En la tele: botón *, Manejar con mi iPhone. Escribe aquí el código que sale.</small></span></div>
     <form class="item" id="tele-f"><input class="inp mono" id="tele-c" maxlength="7" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="ABC 123" aria-label="Código de la tele" style="flex:1"><button class="link">Enlazar</button></form>`}</div>
-   <p class="foot" id="tele-m" role="status">Solo viaja qué avión tocaste. Tu ubicación no sale de tu teléfono.</p>`;
+   <p class="foot" id="tele-m" role="status">Solo viaja qué avión tocaste y la posición del avión del juego. Tu ubicación no sale de tu teléfono.</p>`;
 }
 function pinta() { const g = document.getElementById('tele-g'); if (!g) return; const d = document.createElement('div'); d.innerHTML = ajustes(); g.previousElementSibling.remove(); document.getElementById('tele-m').remove(); g.replaceWith(...d.childNodes); }
 document.addEventListener('submit', async (ev) => {
@@ -52,7 +53,7 @@ document.addEventListener('click', (ev) => {
   const b = ev.target.closest?.('button[data-tele]'); if (!b) return;
   if (b.dataset.tele === 'quita') { pon(null); pinta(); } else manda({ k: b.dataset.tele });
 });
-document.addEventListener('change', (ev) => { if (ev.target.dataset?.tele === 'auto') { pon({ ...lee(), auto: ev.target.checked }); } });
+document.addEventListener('change', (ev) => { const k = ev.target.dataset?.tele; if (k === 'auto' || k === 'vuelo') pon({ ...lee(), [k]: ev.target.checked }); });
 // la liga del código QR: ?tele=ABC123
 (async () => {
   const q = new URLSearchParams(location.search), c = q.get('tele'); if (!c) return;

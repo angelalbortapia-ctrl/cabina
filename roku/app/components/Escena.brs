@@ -44,7 +44,7 @@ sub alModo()
     v.disableScreenSaver = true
     m.top.appendChild(v)
     m.rm = CreateObject("roSGNode", "RedMano")
-    m.rm.observeField("orden", "alOrden") : m.rm.observeField("codigo", "alCodigo") : m.rm.observeField("enlazado", "alEnlazado")
+    m.rm.observeField("orden", "alOrden") : m.rm.observeField("codigo", "alCodigo") : m.rm.observeField("enlazado", "alEnlazado") : m.rm.observeField("vuelo", "alVuelo")
     m.rm.control = "RUN"
     if not m.zona and guardado("bienvenida") = "" then abreZona(true)
 end sub
@@ -173,6 +173,43 @@ sub pideFicha(p as object)
     m.rf.pideFicha = { hex: p.h, cs: p.c, reg: p.r }
 end sub
 
+' ---------- tu vuelo del iPhone ----------
+sub alVuelo()
+    r = m.rm.vuelo
+    if r = invalid or r.v = invalid or txt(r.v.id) = "" then return
+    hace = 0
+    if esNum(r.hace) then hace = r.hace
+    m.vueD = r.v : m.vueT = m.crono.TotalMilliseconds() - hace * 1000
+    if m.vuelo <> invalid
+        if r.v.fin <> invalid and m.vueloFin <> true
+            m.vueloFin = true : m.enVista = 0
+        else if r.v.fin = invalid
+            m.vueloFin = false
+        end if
+        m.vuelo.datos = r.v : m.vuelo.callado = 0
+    else if m.vueNo <> r.v.id and m.vista <> "zona"
+        abreVuelo()
+    end if
+end sub
+
+sub abreVuelo()
+    if m.vista <> "radar" and m.vista <> "tablero" then cierraTodo()
+    cierraPaso()
+    if m.vista = "tablero" then vaRadar()
+    m.vuelo = CreateObject("roSGNode", "Vuelo")
+    ponCapa(m.vuelo)
+    m.vuelo.datos = m.vueD : m.vueloFin = m.vueD.fin <> invalid
+    m.vista = "vuelo" : m.enVista = 0
+end sub
+
+' mano: lo cerraste tú, así que ese vuelo ya no se abre solo
+sub cierraVuelo(mano as boolean)
+    if m.vuelo = invalid then return
+    if mano then m.vueNo = m.vueD.id
+    quitaCapa(m.vuelo) : m.vuelo = invalid
+    vaRadar()
+end sub
+
 ' ---------- el tiempo ----------
 sub alTic()
     if m.vista = "radar" or m.vista = "zona" then radarMueve()
@@ -194,6 +231,12 @@ sub alSeg()
     if m.nSeg mod 60 = 0 and m.oficio = "auto" and temaDeHora() <> m.t.k then aplicaTema()
     if m.nSeg mod 600 = 0 then m.rf.pideClima = true
     if m.nSeg mod 3600 = 0 then m.fichas = {}
+    if m.vuelo <> invalid
+        s = Int((m.crono.TotalMilliseconds() - m.vueT) / 1000)
+        m.vuelo.callado = s
+        if (m.vueloFin <> true and s > 60) or (m.vueloFin = true and m.enVista > 150) then cierraVuelo(m.vueloFin = true)
+        return
+    end if
     if m.paso <> invalid
         if m.nSeg mod 2 = 0 then llenaPaso(false)
         p = m.av[m.pasoHex]
@@ -423,6 +466,7 @@ sub alOrden()
     o = m.rm.orden
     if o = invalid then return
     m.quieto = 0
+    cierraVuelo(true)
     if m.vista <> "radar" and m.vista <> "tablero" then cierraTodo()
     k = txt(o.k)
     if k = "avion"
@@ -467,6 +511,10 @@ sub cierraTodo()
         quitaCapa(m.enlace)
         m.enlace = invalid
     end if
+    if m.cred <> invalid then
+        quitaCapa(m.cred)
+        m.cred = invalid
+    end if
     m.vista = "radar"
 end sub
 
@@ -488,10 +536,14 @@ function opciones() as object
     c = { auto: "Automático por hora", dia: "Día", noche: "Noche" }
     s = "Sí, radar y tableros"
     if not m.solo then s = "No"
+    v = "Vuela en el iPhone y aquí sale tu trayectoria"
+    if hayVuelo() then v = "Verlo ahora"
+    if m.rm <> invalid and not m.rm.enlazado then v = "Primero enlaza tu iPhone"
     return [
         { id: "radar", t: "Radar", s: "Mapa en vivo" }
         { id: "tablero", t: "Tablero de aeropuertos", s: "AICM, Santa Lucía y Toluca" }
         { id: "cerca", t: "El más cercano ahora", s: "Verlo en grande" }
+        { id: "vuelo", t: "Tu vuelo en vivo", s: v }
         { id: "zona", t: "Mi zona", s: z }
         { id: "aviso", t: "Avisar si pasa a menos de", s: m.avisaKm.toStr() + " km" }
         { id: "enlace", t: "Manejar con mi iPhone", s: e }
@@ -499,6 +551,13 @@ function opciones() as object
         { id: "solo", t: "Cambiar de pantalla sola", s: s }
         { id: "creditos", t: "De dónde salen los datos", s: "" }
     ]
+end function
+
+function hayVuelo() as boolean
+    if m.vueD = invalid then return false
+    lim = 45000
+    if m.vueD.fin <> invalid then lim = 180000
+    return m.crono.TotalMilliseconds() - m.vueT < lim
 end function
 
 sub alMenu()
@@ -521,6 +580,8 @@ sub alMenu()
         abreTablero("MMMX")
     else if k = "cerca"
         if m.orden5.count() > 0 then abrePaso(m.orden5[0].h, "mano", 90) else dice("Ningún avión en el aire por aquí")
+    else if k = "vuelo"
+        if hayVuelo() then abreVuelo() else dice("No hay ningún vuelo ahora. Despega en el iPhone y se abre solo")
     else if k = "zona"
         vaRadar() : abreZona(false)
     else if k = "enlace"
@@ -595,6 +656,15 @@ function onKeyEvent(k as string, baja as boolean) as boolean
         end if
         if k = "back" or k = "OK" or k = "options"
             quitaCapa(m.enlace) : m.enlace = invalid : m.vista = m.vistaM : m.enVista = 0
+        end if
+        return true
+    end if
+    if m.vista = "vuelo"
+        if k = "OK"
+            m.vuelo.lejos = not m.vuelo.lejos
+        else if k = "back" or k = "options"
+            cierraVuelo(true)
+            if k = "options" then abreMenu()
         end if
         return true
     end if
