@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v47 (27 dic 2026): el instructor en vivo
+
+- `vuela/js/corrige.js`: `mira(x)` dice qué está mal en este instante según la parte del vuelo (carrera, subida, ruta, final, tocar, frenar) y `Corrige` decide cuándo decirlo: espera a que el error dure, no habla si ya lo estás arreglando, urge lo que urge, no repite encima y dice «eso» cuando queda. `mem.err` guarda lo que más te falla y con eso empieza el siguiente vuelo. No quita puntos.
+- Habla con la voz del teléfono, sin ruido de radio (`Frecuencia.junto`). En Ajustes del vuelo > Instructor: hablando, por escrito o no.
+- `enVivo()` en `app.js` arma lo que mira. No se mete en la pérdida, la barrena ni mientras vuela el instructor o el automático.
+
+Deshacer: `git revert` hasta c53d7ac (v46).
+
 ## v46 (27 dic 2026): la noche
 
 - `vuela/js/faroles.js`: un farol por cada tramo de calle real. Salen de las mismas losas `datos/n` (red de calles de Overture), hasta 6,500 por losa en teléfono y nueve losas alrededor; de lejos se pinta una muestra. También arma las luces de las pistas y las azules de rodaje (del plano `datos/aero`). Las pintan los dos motores: `PuntosGL` y `motor/src/luces.ts`.
