@@ -136,19 +136,20 @@ export class Apoyo {
   mueve(dt, px, py, pie) {
     const a = this.av, o = a.o, c = a.ctl, w = a.w;
     if (o.tierra) {
-      c.alabeo = px * 0.5; const lib = this.on ? Math.max(0, o.cab - 0.13) * 14 + Math.max(0, w[1]) * 1.6 : 0; c.cabeceo = cl(Math.max(py, this.on ? c.freno * 0.6 : -1) - lib, -1, 1); c.comp += (0.06 - c.comp) * Math.min(1, dt); c.timon = cl((pie || px) * 0.95, -1, 1); this.reinicia(); return;
+      c.alabeo = cl(px * (this.ped ? 0.6 : this.on ? 0.2 : 0.5) - (this.on ? 2.5 * o.ala + 0.6 * w[0] : 0), -1, 1); const lib = this.on ? Math.max(0, o.cab - 0.13) * 14 + Math.max(0, w[1]) * 1.6 : 0; c.cabeceo = cl(Math.max(py, this.on ? c.freno * 0.6 : -1) - lib, -1, 1); c.comp += (0.06 - c.comp) * Math.min(1, dt); c.timon = cl((this.ped ? pie : pie || px) * 0.95, -1, 1); this.reinicia(); return;
     }
     if (!this.on) { c.cabeceo = py; c.alabeo = px; c.timon = pie; return; }
     if (Math.abs(py) > 0.03) this.cab = cl(this.cab + py * 0.22 * dt * (py > 0 ? 1 : 1.1), -0.42, 0.42);
     this.cab += cl(o.cab - this.cab, -0.12, 0.12) * Math.min(1, dt * (Math.abs(py) > 0.03 ? 1.4 : 0.12));
     if (Math.abs(px) > 0.03) this.ala = cl(this.ala + px * 0.5 * dt, -0.72, 0.72);
-    else if (Math.abs(this.ala) < 0.07) this.ala *= Math.exp(-dt * 1.5);
+    else if (Math.abs(this.ala) < (this.ped ? 0.012 : 0.07)) this.ala *= Math.exp(-dt * 1.5);
     // no deja jalar hasta la pérdida: la nariz cede cuando suena la bocina
     if (!this.libre && (o.aviso > 0.4 || o.perdida > 0.1)) this.cab = Math.min(this.cab, o.cab - 0.05);
     if (Math.abs(py) <= 0.03) this.cab += (cl(this.cab, -0.055, 0.17) - this.cab) * Math.min(1, dt * 0.5);
     const ep = this.cab - o.cab; this.iE = cl(this.iE + 1.1 * ep * dt, -0.9, 0.9);
     c.comp = this.iE; c.cabeceo = cl(3.4 * ep - 0.75 * w[1], -1, 1);
     const ea = this.ala - o.ala; this.iA = cl(this.iA + 0.35 * ea * dt, -0.3, 0.3); c.alabeo = cl(2.0 * ea - 0.42 * w[0] + this.iA, -1, 1);
-    const wz = 9.81 / Math.max(25, o.tas) * Math.sin(o.ala) * Math.cos(o.cab); this.iT = cl(this.iT + 0.7 * o.beta * dt, -0.7, 0.7); c.timon = cl(pie + 0.42 * c.alabeo + 1.6 * o.beta + this.iT - 1.5 * (w[2] - wz), -1, 1);
+    const wz = 9.81 / Math.max(25, o.tas) * Math.sin(o.ala) * Math.cos(o.cab); const be = o.beta + (this.ped ? pie * 0.21 : 0); // con pedales, el pie pide cuánto atravesar el avión
+    this.iT = cl(this.iT + 0.7 * be * dt, -0.9, 0.9); c.timon = cl(pie * (this.ped ? 0.5 : 1) + 0.42 * c.alabeo + 1.6 * be + this.iT - 1.5 * (w[2] - (this.ped && pie ? 0 : wz)), -1, 1);
   }
 }

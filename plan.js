@@ -109,6 +109,8 @@ function repaso(h) {
     for (const i of V.items || []) { const b = i.menos < 4; R.push({ k: i.k, t: i.t, bien: b, d: i.d, v: i.v }); if (!b && REPASO[i.k]) F.push({ k: i.k, d: `${i.d}${i.v ? ': ' + i.v : ''}`, p: i.menos / 2, t: REPASO[i.k][0], l: REPASO[i.k][1], v: REPASO[i.k][2] }); }
     if (V.mal) F.push({ k: V.mal, d: V.d || '', p: 50, t: REPASO[V.mal][0], l: REPASO[V.mal][1], v: REPASO[V.mal][2] });
   }
+  // con viento cruzado de verdad, salirse del centro se repasa en esa lección
+  if (h.plan && CAMPOS[h.plan.ic]) { const x = pista(h.plan.ic, h.plan.m, h.plan.rw); if (x.cruzado >= 6) for (const f of F) if (f.k === 'eje' || f.k === 'fuera') { f.l = 'tec-3'; f.v = 'cru'; } }
   F.sort((a, b) => b.p - a.p); return { n: Math.round(n), filas: R, fallas: F };
 }
 const P = { CAMPOS, IND, orden, numDia, reportes, pista, mejorPista, MISIONES, mision, carga, necesita, limAdelante, viento, torre, enVuelo, colacion, REPASO, repaso, QUEMA, RODAJE };

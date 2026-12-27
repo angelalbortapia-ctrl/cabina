@@ -26,3 +26,7 @@ No sirve para navegación real ni para planear vuelos.
 ## Tu vuelo de hoy
 
 `#esc-hoy` junta todo en un vuelo: reporte real de Toluca, Puebla o Cuernavaca (se turnan por día), pista, decisión de salir, carga, radio, un circuito en Vuela y el repaso con la lección que toca. La lógica va sin pantalla en `plan.js` (pruebas en `tests/plan.test.js`), las pantallas en `hoy.js` y el vuelo en `vuela/?v=hoy`, que lee el plan de `localStorage` (`cabina-hoy`) y deja ahí el resultado. La carrera y el ascenso salen de `vuela/js/rinde.js`, que despega el mismo modelo de vuelo sin dibujarlo.
+
+## Lecciones que se vuelan
+
+Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela abre `vuela/?v=<vuelo>&l=<lección>`, Vuela guarda el resultado en `cabina-lecvuelo` y regresa a la lección. El de viento cruzado es el único con pedales (`apo.ped`): el pie pide cuánto atravesar el avión y las alas ya no se nivelan solas. La lección «Viento cruzado» sale del *Airplane Flying Handbook* de la FAA (FAA-H-8083-3C, cap. 9) y del manual del 172S.

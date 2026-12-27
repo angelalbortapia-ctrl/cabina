@@ -465,7 +465,15 @@ materias: [
    'Fuego en motor en vuelo: corta combustible (mezcla pobre y válvula cerrada), cierra calefacción, aumenta el planeo para apagar el fuego y aterriza.',
    'Fuego eléctrico: máster fuera, todo eléctrico fuera, ventila si no hay llamas y aterriza.',
    'Aterrizaje forzoso: prefiere campos largos, sin cables, contra el viento y con pendiente cuesta arriba. Toca lo más lento posible con alas niveladas. Abre puertas antes del contacto en muchos modelos para que no se traben.'
-  ], k:['Velocidad, campo, causa, comunica','Fuego en motor: corta combustible','Toca lento y nivelado']}
+  ], k:['Velocidad, campo, causa, comunica','Fuego en motor: corta combustible','Toca lento y nivelado']},
+  {t:'Viento cruzado', p:[
+   'El viento casi nunca viene derecho con la pista. La parte que te pega de lado es el viento por el seno del ángulo: con 12 nudos a 30° son 6 cruzados; a 90° son los 12 completos.',
+   'Cessna demostró el 172S con 15 nudos cruzados. No es un límite del avión, es hasta donde se probó. El tuyo lo pone tu instructor y es más bajo.',
+   'Hay dos formas de que el viento no te saque del eje. Cangrejo: alas niveladas y la nariz apuntando un poco hacia el viento. Ala baja: bajas el ala del lado del viento y con el pedal contrario mantienes la nariz derecha con la pista. La FAA recomienda el ala baja en la mayoría de los casos y se pueden combinar: cangrejo en final y ala baja al llegar.',
+   'Al redondear no niveles las alas. Si las nivelas, el viento te empieza a llevar y tocas de lado. La primera llanta en tocar es la del lado del viento, luego la otra y al final la de nariz.',
+   'Tocar atravesado o yéndote de lado carga el tren hacia un costado, que no está hecho para eso. Si ya vas abajo y no estás alineado, gas y al aire.',
+   'En la carrera el viento quiere levantarte el ala y voltearte la nariz hacia él. Alerón hacia el viento, cada vez más conforme frenas, y la dirección con los pedales.'
+  ], k:['Cruzado = viento × seno del ángulo','Ala baja al viento y pedal contrario','Toca primero la llanta del lado del viento','En la carrera, alerón al viento']}
  ],
  tarjetas:[
   ['Falla de motor en vuelo: primer paso','Velocidad de mejor planeo.'],
@@ -477,7 +485,9 @@ materias: [
   ['Rodaje con viento de frente por la izquierda','Alerón izquierdo arriba (bastón hacia el viento).'],
   ['Fuego en motor en vuelo','Mezcla pobre, combustible cerrado, aumentar velocidad, aterrizar.'],
   ['Fuego eléctrico','Máster fuera y cargas fuera.'],
-  ['Motor y al aire','Potencia completa, actitud de ascenso, flaps por etapas.']
+  ['Motor y al aire','Potencia completa, actitud de ascenso, flaps por etapas.'],
+  ['Viento de 12 nudos a 30° de la pista: componente cruzada','6 nudos (12 × seno de 30°).'],
+  ['Viento cruzado demostrado del 172S','15 nudos. Es lo probado, no un límite.']
  ],
  quiz:[
   {q:'Tras una falla de motor en vuelo, lo primero es:',o:['Llamar MAYDAY','Establecer la velocidad de mejor planeo','Reiniciar el motor','Bajar flaps'],a:1,e:'Velocidad antes que todo.'},
@@ -490,7 +500,9 @@ materias: [
   {q:'Fuego en el motor en vuelo. Lo correcto es:',o:['Encender la bomba','Cortar el combustible y aterrizar','Subir','Apagar la radio'],a:1,e:'Sin combustible el fuego pierde alimento.'},
   {q:'El campo ideal para un aterrizaje forzoso es:',o:['Corto y cuesta abajo','Largo, sin cables y contra el viento','Con árboles para frenar','Una carretera con tráfico'],a:1,e:'Pendiente cuesta arriba también ayuda.'},
   {q:'En el run-up revisas:',o:['Solo el combustible','Magnetos, calefacción al carburador, succión y controles','La radio solamente','El transponder'],a:1,e:'Según la lista del avión.'},
-  {q:'Para un motor y al aire, retraes los flaps:',o:['Todos de golpe','Por etapas, con ascenso positivo','Antes de dar potencia','No se retraen'],a:1,e:'Evitas hundirte.'}
+  {q:'Para un motor y al aire, retraes los flaps:',o:['Todos de golpe','Por etapas, con ascenso positivo','Antes de dar potencia','No se retraen'],a:1,e:'Evitas hundirte.'},
+  {q:'Aterrizas con viento cruzado de la izquierda y ala baja. ¿Qué llanta toca primero?',o:['La de nariz','La principal derecha','La principal izquierda','Las dos principales a la vez'],a:2,e:'La del lado del viento; después baja la otra y al final la de nariz.'},
+  {q:'Ya tocaste con viento cruzado de la derecha. En la carrera, los alerones van:',o:['Neutros','Hacia la derecha, y más conforme frenas','Hacia la izquierda','Dan igual en el suelo'],a:1,e:'El viento quiere levantar el ala derecha; el alerón hacia el viento la mantiene abajo.'}
  ]
 }
 ],

@@ -43,3 +43,14 @@ test('repaso: vuelo perfecto 100, y lo más grave va primero', () => {
   const x = P.repaso({ ...b, clima: { bien: 0, pbien: 1 }, vuelo: { ...b.vuelo, n: 80, items: [{ k: 'contacto', t: 'Contacto', d: 'Duro', v: '400 pies/min', menos: 20 }] } });
   assert.equal(x.fallas[0].k, 'clima'); assert.equal(x.fallas[1].k, 'contacto'); assert.equal(x.n, 78);
 });
+test('con 6 nudos cruzados o más, salirse del centro manda a viento cruzado', () => {
+  const h = { clima: { bien: 1, pbien: 1 }, carga: { k: 'bien' }, radio: [{ bien: 1 }], plan: { ic: 'MMPB', rw: '17', m: { wdir: 270, wspd: 10 } }, vuelo: { n: 80, radio: [], items: [{ k: 'eje', t: 'Eje', d: 'A un lado', v: '14 m', menos: 14 }] } };
+  assert.equal(P.repaso(h).fallas.find((x) => x.k === 'eje').v, 'cru'); h.plan.m.wspd = 3; assert.equal(P.repaso(h).fallas.find((x) => x.k === 'eje').v, 'mex');
+});
+test('cada vuelo que pide la escuela existe en Vuela', () => {
+  const app = fs.readFileSync(path.join(__dirname, '../vuela/js/app.js'), 'utf8'), esc = fs.readFileSync(path.join(__dirname, '../escuela.js'), 'utf8');
+  const ids = [...app.matchAll(/id: '(\w+)', t: '/g)].map((x) => x[1]), M = global.window.ESCUELA.materias;
+  const pide = [...esc.matchAll(/'(\w{3}-\d)': \['(\w+)', '/g)]; assert.equal(pide.length, 6);
+  for (const [, l, v] of pide) { assert.ok(ids.includes(v), v); const [m, i] = l.split('-'); assert.ok(M.find((x) => x.id === m).lecciones[+i], l); }
+  for (const x of Object.values(P.REPASO)) if (x[2]) assert.ok(ids.includes(x[2]), x[2]);
+});

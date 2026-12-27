@@ -115,7 +115,7 @@ function subject(mid) {
   <div class="group">${m.lecciones.map((l, i) => `
     <button class="item" data-go="#esc-l-${m.id}-${i}">
       <span class="lnum${S.read[m.id + '-' + i] ? ' done' : ''}">${S.read[m.id + '-' + i] ? '✓' : i + 1}</span>
-      <span class="t"><b>${esc(l.t)}</b><small>${l.p.length} párrafos · ${Math.max(2, Math.round(l.p.join(' ').split(/\s+/).length / 200))} min</small></span>
+      <span class="t"><b>${esc(l.t)}</b><small>${l.p.length} párrafos · ${Math.max(2, Math.round(l.p.join(' ').split(/\s+/).length / 200))} min${VUELA[m.id + '-' + i] ? (lecVuelo(m.id + '-' + i) ? ` · la volaste: ${lecVuelo(m.id + '-' + i).mejor}` : ' · se vuela') : ''}</small></span>
       <svg class="ch"><use href="#i-chev"/></svg></button>`).join('')}</div>
   <div class="gt">Practicar</div>
   <div class="group">
@@ -125,9 +125,24 @@ function subject(mid) {
   </div>`;
 }
 
+// lecciones que terminan en un vuelo; el resultado lo deja Vuela en cabina-lecvuelo
+const VUELA = {
+  'aer-1': ['per', 'Haz una pérdida', 'A 3,000 pies del suelo quitas el gas, jalas hasta que deja de volar y lo recuperas sin perder altura.'],
+  'atc-1': ['cir', 'Vuela el circuito', 'Despegas de Cuernavaca, das la vuelta por los cinco tramos y regresas a aterrizar.'],
+  'tec-3': ['cru', 'Aterriza con viento cruzado', 'Final a Puebla con el viento por la derecha. Aquí sí llevas pedales.'],
+  'met-1': ['tol', 'Despega de Toluca', 'A 8,466 pies vas a sentir la carrera larga y el ascenso flojo.'],
+  'tec-1': ['mex', 'Aterriza en el AICM', 'Final de 4 millas a la 05 izquierda, estabilizado a 65 nudos.'],
+  'tec-2': ['cue', 'Aterriza sin motor', 'Se te apaga a 2,500 pies sobre Cuernavaca. Planea a 68 nudos y llega.'],
+};
+const lecVuelo = (id) => store.get('lecvuelo', {})[id];
+function vuelaCard(id) {
+  const v = VUELA[id]; if (!v) return ''; const r = lecVuelo(id), f = r?.it?.[0];
+  return `<div class="card vlec"><small>${r ? `La volaste: ${r.n} de 100${r.mejor > r.n ? `, tu mejor es ${r.mejor}` : ''}` : 'Ahora hazlo tú'}</small><b>${esc(v[1])}</b><p>${r ? (r.mal ? `Terminó en: ${esc(r.mal.toLowerCase())}. Lee otra vez los pasos y vuelve.` : f ? `Para la próxima: ${esc(f[0].toLowerCase())}, ${esc(f[2])}. ${esc(f[1])}.` : 'Sin fallas que marcar.') : esc(v[2])}</p><a class="btn alink${r && !r.mal && r.n >= 80 ? ' gray' : ''}" href="vuela/?v=${v[0]}&l=${id}">${r ? 'Volar otra vez' : 'Volar'}</a></div>`;
+}
 function lesson(mid, i) {
   const m = byId[mid]; const l = m?.lecciones[i]; if (!l) return subject(mid);
-  const id = mid + '-' + i, done = !!S.read[id], next = m.lecciones[i + 1];
+  const id = mid + '-' + i; if (!S.read[id] && lecVuelo(id)) { S.read[id] = Date.now(); touchDay(); save(); }
+  const done = !!S.read[id], next = m.lecciones[i + 1], fly = vuelaCard(id);
   box().innerHTML = `
   <a class="back" href="#esc-m-${mid}"><svg><use href="#i-back"/></svg>${esc(m.nombre)}</a>
   <div class="lesson">
@@ -137,7 +152,8 @@ function lesson(mid, i) {
     ${l.k?.length ? `<div class="keys"><b>Para el examen</b><ul>${l.k.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : ''}
   </div>
   ${/METAR|TAF/.test(l.t) ? `<button class="btn gray" style="margin-bottom:10px" data-go="#esc-wx">Leer el METAR real de ${esc(S.icao)}</button>` : ''}
-  <button class="btn" data-act="read" data-id="${id}" data-next="${next ? `#esc-l-${mid}-${i + 1}` : `#esc-q-${mid}`}">${done ? (next ? 'Siguiente lección' : 'Hacer el quiz') : (next ? 'Leída, siguiente' : 'Leída, hacer el quiz')}</button>`;
+  ${fly}
+  <button class="btn${fly ? ' gray' : ''}" data-act="read" data-id="${id}" data-next="${next ? `#esc-l-${mid}-${i + 1}` : `#esc-q-${mid}`}">${done ? (next ? 'Siguiente lección' : 'Hacer el quiz') : (next ? 'Leída, siguiente' : 'Leída, hacer el quiz')}</button>`;
 }
 
 // ---------- tarjetas (repaso espaciado) ----------
@@ -580,7 +596,7 @@ function show(h) {
   let w;
   if (h === 'escuela') { FC = null; if (QZ && (QZ.kind === 'q' || QZ.done)) QZ = null; home(); }
   else if ((w = h.match(/^esc-m-(\w+)$/))) subject(w[1]);
-  else if ((w = h.match(/^esc-l-(\w+)-(\d+)$/))) lesson(w[1], +w[2]);
+  else if ((w = h.match(/^esc-l-(\w+)-(\d+)$/))) { lesson(w[1], +w[2]); const r = lecVuelo(w[1] + '-' + w[2]); if (r && S.vioVuelo !== r.t) { S.vioVuelo = r.t; save(); $('#esc .vlec')?.scrollIntoView({ block: 'center' }); return; } } // recién aterrizado: directo al resultado
   else if ((w = h.match(/^esc-fc(?:-(\w+))?$/))) flash(w[1] || null);
   else if ((w = h.match(/^esc-q-(\w+)$/))) quiz(w[1]);
   else if (h === 'esc-ex') exam();
