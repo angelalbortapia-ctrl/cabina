@@ -14,6 +14,9 @@ async function alturas(u, q, w, h) {
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); const p = x.getImageData(0, 0, w, h).data, o = new Float32Array(w * h);
   for (let i = 0; i < o.length; i++) o[i] = (p[i * 4] * 256 + p[i * 4 + 1]) * q; return o;
 }
+// el relieve original trae un bloque falso de 800 m de alto cerca de Milpa Alta: se quita y se rellena con lo de alrededor
+const MALO = [[-23300, -20600, 9500, 12000]];
+export function parcha(d, G, L0 = MALO) { for (const [n0, n1, e0, e1] of L0) { const i0 = Math.floor((e0 / KX + LON0 - G.lon) * G.d), i1 = Math.ceil((e1 / KX + LON0 - G.lon) * G.d), j0 = Math.floor((G.lat - LAT0 - n1 / KY) * G.d), j1 = Math.ceil((G.lat - LAT0 - n0 / KY) * G.d), w = i1 - i0; if (i0 < 1 || j0 < 1 || i1 > G.w - 2 || j1 > G.h - 2) continue; const at = (i, j) => d[j * G.w + i]; for (let j = j0 + 1; j < j1; j++) for (let i = i0 + 1; i < i1; i++) { const u = (i - i0) / w, v = (j - j0) / (j1 - j0); d[j * G.w + i] = ((1 - u) * at(i0, j) + u * at(i1, j) + (1 - v) * at(i, j0) + v * at(i, j1)) / 2; } for (let k = 0; k < 260; k++) for (let j = j0 + 1; j < j1; j++) for (let i = i0 + 1; i < i1; i++) { const q = j * G.w + i; d[q] += ((d[q - 1] + d[q + 1] + d[q - G.w] + d[q + G.w]) / 4 - d[q]) * 1.6; } } return d; }
 const cub = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 
 export const GLSL_ALTURA = /* glsl */`
@@ -148,7 +151,7 @@ export class Mundo {
   async carga(paso) {
     const cu = (n, p) => p.then((x) => { paso(n); return x; });
     const [fina, lejos, suelo, sueloL, capas, aero] = await Promise.all([cu(34, alturas('datos/relieve.webp', 1, F.w, F.h)), cu(6, alturas('datos/lejos.png', 8, L.w, L.h)), cu(24, imagen('datos/suelo.webp')), cu(3, imagen('datos/lejos.webp')), cu(10, imagen('datos/capas.webp')), cu(3, fetch('datos/aero.json').then((r) => r.json()))]);
-    this.fina = fina; this.lejos = lejos; this.aero = aero;
+    parcha(fina, F); this.fina = fina; this.lejos = lejos; this.aero = aero;
     const tf = (d, w, h) => { const t = new T.DataTexture(d, w, h, T.RedFormat, T.FloatType); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; };
     const ti = this.ti = (b, an = 8) => { const t = new T.Texture(b); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = an; t.needsUpdate = true; return t; };
     this.num = document.createElement('canvas'); this.num.width = 256; this.num.height = 12 * 256; this.tNum = new T.CanvasTexture(this.num); this.tNum.flipY = true;
