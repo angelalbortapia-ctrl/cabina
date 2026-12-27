@@ -38,7 +38,7 @@ V_ATR = lado([(.720, .432), (1.225, .415), (1.462, .245), (1.440, .150), (1.385,
 MALETA = lado([(1.302, .070), (1.712, .070), (1.712, -.470), (1.302, -.515)], .055)
 def abre(L, h=.03):  # contorno que empieza y termina en la línea de arriba: (z, y) en medio
     z0, z1 = L[0], L[-1]; m = curva(L[1:-1], 6) if len(L) > 6 else np.array(L[1:-1]); return z0, m, z1
-PARAB = [(-.846, None), (-.800, .190), (-.730, .158), (-.640, .124), (-.550, .104), (-.460, .096), (-.395, .100), (-.352, .122), (-.334, .165), (-.300, .290), (-.262, .420), (-.236, .505), ('t', -.236, .72), ('t', -.258, .42), ('t', -.284, .18), (-.300, None)]
+PARAB = [(-.846, None), (-.800, .190), (-.730, .158), (-.640, .124), (-.550, .104), (-.460, .096), (-.374, .098), (-.322, .118), (-.300, .160), (-.266, .290), (-.232, .420), (-.216, .486), ('t', -.211, .86), ('t', -.214, .66), ('t', -.222, .42), ('t', -.229, .20), (-.232, None)]
 LUNETA = [(1.300, None), ('t', 1.300, .3), ('t', 1.312, .7), (1.335, .488), (1.362, .455), (1.405, .392), (1.460, .318), (1.520, .264), (1.570, .243), (1.625, .246), (1.690, .264), (1.745, .282), ('t', 1.783, .55), (1.800, None)]
 def a_zt(L, enc=0.):
     R = [(p[0], 0. if p[1] is None else T_(p[0], p[1], enc)) if p[0] != 't' else None for p in L]
@@ -125,7 +125,24 @@ XF, XA, XP = (.600, 2.845), (2.865, 5.175), 5.30
 def ala_fija():
     m = Malla(); pc = perf_cerrado(.02, .12, 0, 1); m.junta(rejilla(np.array([anillo(x, pc, g, b, .6, c) for x, g, b, c in ((.16, .80, .016, .56), (.26, .93, .006, .60), (.36, 1, .001, .66), (.44, 1, 0, .75), (.50, 1, 0, .88), (.54, 1, 0, 1), (.594, 1, 0, 1))]), cod(W), cv=True, tope=35, tapa0=True, tapa1=True)); m.junta(tramo([.594, .8, 1.05, 1.35, 1.7, 2.05, 2.27, 2.74, 2.855, 3.2, 3.6, 4.0, 4.4, 4.8, 5.183], perf_delante(), cod(W))); pc = perf_cerrado(.02, .12, 0, 1); G = [anillo(x, pc) for x in (5.183, 5.24, XP)]
     for t in np.linspace(0, PI / 2, 10)[1:]: G.append(anillo(XP + .20 * math.sin(t), pc, max(.04, math.cos(t) ** .8), .018 * math.sin(t), .45, .55 + .45 * math.cos(t) ** .75))
-    m.junta(rejilla(np.array(G), cod(W), cv=True, tope=45, tapa0=True, tapa1=True)); return m
+    m.junta(rejilla(np.array(G), cod(W), cv=True, tope=45, tapa0=True, tapa1=True)); return saca(m)
+def saca(m, lim=.66, hondo=.004):
+    """quita del ala lo que quedaría adentro de la cabina"""
+    r = Malla()
+    for P, N, A in zip(m.P, m.N, m.A):
+        k = P[..., 0].min(1) < lim; r.P.append(P[~k]); r.N.append(N[~k]); r.A.append(A[~k]); P, N, A = P[k], N[k], A[k]
+        for _ in range(3):
+            if not len(P): break
+            h = lambda Q: (lambda a, b, c: np.concatenate([np.stack(t, 1) for t in ((a, (a + b) / 2, (a + c) / 2), ((a + b) / 2, b, (b + c) / 2), ((a + c) / 2, (b + c) / 2, c), ((a + b) / 2, (b + c) / 2, (a + c) / 2))]))(Q[:, 0], Q[:, 1], Q[:, 2]); g = np.linalg.norm(P - np.roll(P, 1, 1), axis=2).max(1) > .075; P, N, A = np.concatenate([P[~g], h(P[g])]), np.concatenate([N[~g], h(N[g])]), np.concatenate([A[~g], np.tile(A[g], (4, 1))])
+        N = N / np.linalg.norm(N, axis=2, keepdims=True).clip(1e-9); c = P; d = np.ones(len(P), bool)
+        for i in range(len(P)):
+            for q in P[i]:
+                z = cl(q[2], -1.7, 4.8); x, y, _, _ = sec(round(float(z), 2), hondo); yy = float(q[1]); w = float(np.interp(-yy, -y, x)) if yy < y[0] else -1
+                if abs(q[0]) >= w: d[i] = False
+                x, y, _, _ = sec(round(float(z), 2), .020); w = float(np.interp(-yy, -y, x)) if yy < y[0] else -1
+                if abs(q[0]) < w: d[i] = True; break
+        r.P.append(P[~d]); r.N.append(N[~d]); r.A.append(A[~d])
+    return r
 def flap(): return tramo(np.linspace(*XF, 9), perf_atras(), cod(S_))
 def aleron(): return tramo(np.linspace(*XA, 9), perf_atras(), cod(S_))
 BIS_F = (ala_pt(XF[0], .74, -.015), ala_pt(XF[1], .74, -.015)); BIS_A = (ala_pt(XA[0], .748, .010), ala_pt(XA[1], .748, .010))

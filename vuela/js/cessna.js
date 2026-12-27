@@ -4,7 +4,7 @@
 import * as T from '../lib187/three.module.min.js';
 import { FUENTE, COLORES } from './pintura.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a);
-const MOD = 3; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
+const MOD = 4; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
  export const ALTO = .088;   // el tren aplastado: lo que baja el piso
 export async function cargaCessna() { if (D) return; const u = (n) => new URL(`../modelo/${n}?m=${MOD}`, import.meta.url), [b, r] = await Promise.all([fetch(u('c172.bin')).then((q) => { if (!q.ok) throw new Error('modelo'); return q.arrayBuffer(); }), fetch(u('c172.json')).then((q) => q.json())]); const n = new DataView(b).getUint32(4, true), c = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); D = { b, o: 8 + n, p: c.piezas }; REF = r; }
 // lo mismo sirve para cualquier archivo hecho con modelo/base.py
@@ -20,10 +20,10 @@ export function cristal(m) { m.userData.sol = SOLV; m.userData.den = DENTRO; m.o
 export function vestir(m, u) { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u, REFC);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aC; varying vec3 vOb, vNo; varying vec4 vAc; varying vec3 vWoP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position; vNo = normal; vAc = aC; vWoP = (modelMatrix * vec4(position, 1.0)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb, vNo; varying vec4 vAc; varying vec3 vWoP; uniform vec3 uB, uC1, uC2, uRc, uRh, uRs; uniform float uDis, uUso; uniform mat3 normalMatrix;\n' + FUENTE)
-    .replace('#include <color_fragment>', 'vec3 cW = fwidth(vOb); float cE = max(max(cW.x, cW.y), cW.z), cK = floor(vAc.x + .5); vec4 cP = cabPinta(vOb, normalize(vNo), vColor.rgb, cK, cE, uB, uC1, uC2, uDis, uUso); diffuseColor.rgb *= cP.rgb;')
+    .replace('#include <color_fragment>', 'vec3 cW = fwidth(vOb); float cE = max(max(cW.x, cW.y), cW.z), cK = floor(vAc.x + .5); vec4 cP = cabPinta(vOb, normalize(vNo), vColor.rgb, cK, cE, uB, uC1, uC2, uDis, uUso); diffuseColor.rgb *= cP.rgb * (cK > 7.5 && cK < 19.5 ? mix(.62, 1., vAc.y) : 1.);')
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.92, vAc.z, cP.w);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vAc.w;')
     .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + normalMatrix * cabRelieve(vOb, normalize(vNo), cK, cE));')
-    .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vAc.y; reflectedLight.indirectSpecular *= vAc.y * vAc.y; reflectedLight.directDiffuse *= mix(1., vAc.y, .3);')
+    .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vAc.y; reflectedLight.indirectSpecular *= vAc.y * vAc.y; reflectedLight.directDiffuse *= mix(1., vAc.y, cK > 7.5 && cK < 19.5 ? .55 : .3);')
     .replace('#include <opaque_fragment>', '{ float lac = cP.w * ((cK > .5 && cK < 7.5) || (cK > 20.5 && cK < 25.5) ? 1. : 0.); outgoingLight *= mix(1., .80, lac); vec3 dv = normalize(vWoP - cameraPosition), nr = normalize((vec4(normal, 0.) * viewMatrix).xyz + cabOnda(vOb, cK) * (1. - smoothstep(.004, .03, cE))); float Fr = pow(1. - clamp(abs(dot(dv, nr)), 0., 1.), 5.); outgoingLight += cabCielo(reflect(dv, nr), uRc, uRh, uRs) * ((.075 + 1.05 * Fr) * lac + vAc.w * (1. - vAc.z) * .45) * vAc.y * vAc.y; }\n#include <opaque_fragment>'); };
   m.customProgramCacheKey = () => 'cessna'; m.userData.u = u; return m; }
 

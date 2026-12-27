@@ -47,6 +47,13 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v60 (27 dic 2026): la Cessna por dentro, de la mitad para arriba
+
+- `modelo/interior.py` arma lo de arriba de la 172S desde la misma cáscara del avión: cielo de paneles, molduras con reborde en parabrisas y ventanas, repisa, paneles de piel en las puertas, consola con bocina y luces, y ventilas de aire. Postes más delgados: el parabrisas se recorrió 3 cm hacia atrás en las orillas.
+- Las viseras son de mica ahumada y bajan al tocarlas (`Tablero.techo`, `tocaTecho`). La luz del techo prende al tocar la consola. Las dos se mueven sin acercar la vista (`deTecho` en `app.js`).
+- Códigos nuevos de pintura: 16 tela lisa, 17 piel, 18 plástico moldeado. El 8 quedó en dos tonos sin costuras. La sombra horneada ahora también oscurece el color en los códigos 8 a 19, en los dos motores.
+- `saca()` en `c172.py` quita del ala lo que se metía a la cabina. La esquina del capelo ya no se asoma por el cofre.
+
 ## v59 (27 dic 2026): de cualquier aeropuerto a cualquier otro
 
 - **Escoge salida y destino** (`x-via`, `aeromx.js`, `largo.js`): Toluca, AICM, Los Cabos, Cancún, Guadalajara, Monterrey y Puerto Vallarta, en King Air. `planViaje` prueba todas las pistas contra el relieve y se queda la ruta más corta que libra los cerros con margen. Las 42 combinaciones se revisaron; Los Cabos a Cancún no se deja porque no alcanza el combustible con reserva.
