@@ -61,6 +61,7 @@ vec4 cabPinta(vec3 p, vec3 n, vec3 base, float cod, float e, vec3 b, vec3 c1, ve
   else if(cod < 12.5){ return vec4(vec3(0.075, 0.077, 0.085) * (0.55 + 0.9 * cabAz(floor(p.xz * 520.0))), 0.0); }
   else if(cod < 13.5){ return vec4(base, 0.0); }
   else if(cod < 14.5){ float gr = cabRu(p.xy * 900.0) * (1.0 - smoothstep(0.0004, 0.0016, e)); float ma = cabRu(p.xy * 13.0) * 0.6 + cabRu(p.xy * 41.0) * 0.4; return vec4(base * (0.90 + 0.13 * gr + 0.10 * ma), 0.80 + 0.20 * ma); }
+  else if(cod > 18.5){ float te = cabRu(p.zy * 620.0 + p.xx * 300.0) * (1.0 - smoothstep(0.0008, 0.003, e)); if(p.y > 0.305){ v = vec3(0.67, 0.635, 0.565) * (0.98 + 0.025 * te); } else { v = vec3(0.046, 0.048, 0.053) * (0.86 + 0.24 * te); } return vec4(v, 0.0); }
   else if(cod > 15.5 && cod < 16.5){ float te = cabRu(p.xz * 640.0 + p.yy * 300.0) * (1.0 - smoothstep(0.0008, 0.003, e)); return vec4(base * (0.98 + 0.025 * te), 0.0); }
   else if(cod > 16.5 && cod < 17.5){ vec2 q = p.xz * 260.0 + p.yy * vec2(210.0, 170.0); float ci = 1.0 - smoothstep(0.0008, 0.0032, e); float gr = cabRu(q) * 0.6 + cabRu(q * 2.3) * 0.4; float ma = cabRu(p.xz * 9.0 + p.yy * 11.0); return vec4(base * (0.90 + 0.12 * ma + 0.12 * (gr - 0.4) * ci), 0.62); }
   else if(cod > 17.5 && cod < 18.5){ float gr = cabRu(p.xz * 820.0 + p.yy * 610.0) * (1.0 - smoothstep(0.0005, 0.0020, e)); return vec4(base * (0.94 + 0.10 * gr), 0.80); }
@@ -78,7 +79,7 @@ vec3 cabRelieve(vec3 p, vec3 n, float cod, float e){ vec3 d = vec3(0.0); if(e > 
   else if(cod < 3.5){ float a = fract(p.x / 0.0889) - 0.5; float s = a / 0.11; float k = 1.0 - smoothstep(0.006, 0.012, e); d = xx * (s * exp(-s * s) * 0.85 * k); }
   else if(cod < 4.5){ float bi = p.z - 4.85 - (p.y - 0.21) * 0.508; float le = p.z - 4.33 - (p.y - 0.70) * 0.865; g = cabRn(p.y, abs(bi) - 0.035, 0.028, e); d = d + yy * g.x + zz * g.y * sign(bi); g = cabRn(p.y, le - 0.19, 0.030, e) * step(bi, 0.0); d = d + yy * g.x + zz * g.y; float k0 = (fract((p.y - 0.12 * bi - 0.20) / 0.285) - 0.5) * 0.285; g = cabRn(p.z, k0, 0.030, e); d = d + zz * g.x + yy * g.y; }
   else if(cod < 5.5){ float a = (x - 0.32) / 0.302; float dx = (fract(a + 0.5) - 0.5) * 0.302; g = cabRn(p.z, dx, 0.028, e) * step(0.2, x); d = d + zz * g.x + xx * g.y * sign(p.x); float le = p.z - 4.075 - 0.168 * x; g = cabRn(p.x, le - 0.20, 0.026, e); d = d + xx * g.x + zz * g.y; }
-  else if(cod > 15.5 && cod < 16.5){ return d; }
+  else if(cod > 18.5 || (cod > 15.5 && cod < 16.5)){ return d; }
   else if(cod > 16.5 && cod < 17.5){ vec2 q = p.xz * 250.0 + p.yy * vec2(210.0, 170.0); float k = 0.34 * (1.0 - smoothstep(0.0006, 0.0026, e)); d = vec3(cabRu(q) - cabRu(q + vec2(0.7, 0.0)), cabRu(q + vec2(3.0)) - cabRu(q + vec2(3.0, 3.7)), cabRu(q) - cabRu(q + vec2(0.0, 0.7))) * k; }
   else if(cod > 14.5){ vec2 q = p.xy * 620.0 + p.zz * 580.0; float k = 0.20 * (1.0 - smoothstep(0.0003, 0.0013, e)); d = vec3(cabRu(q) - cabRu(q + vec2(0.7, 0.0)), cabRu(q + vec2(3.0)) - cabRu(q + vec2(3.0, 3.7)), cabRu(q) - cabRu(q + vec2(0.0, 0.7))) * k * (1.0 - 0.6 * step(17.5, cod)); }
   else if(cod > 13.5){ vec2 q = p.xy * 900.0; d = vec3(cabRu(q) - cabRu(q + vec2(0.7, 0.0)), cabRu(q) - cabRu(q + vec2(0.0, 0.7)), 0.0) * 0.20 * (1.0 - smoothstep(0.0003, 0.0013, e)); }

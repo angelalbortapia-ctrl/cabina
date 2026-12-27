@@ -1,6 +1,6 @@
 # Cabina del King Air: tres pantallas de 8 x 10 pulgadas, panel del piloto automático bajo el capelo, subpaneles y pedestal con
 # seis palancas. Marco propio como en tablero.py: x derecha, y arriba, z hacia el piloto. -> vuela/modelo/ktab.bin
-import time, gzip; import king as Q; from king import sec as secK, S0, H0, Sp, Th; import tablero as B; from tablero import *; from mano import mano, brazo, piernas
+import time, gzip; import king as Q; from king import sec as secK, S0, H0, Sp, Th; import tablero as B; from tablero import *; from mano import mano, brazo, piernas; import interior as I_
 PZ, PY, INC = 2.235 - S0, 2.000 - H0, .10
 def anch(y, zl): x, yy, d = secK(max(.8, PZ + zl + S0), .05); return float(np.interp(-(y + PY + H0), -yy, x))
 PV = {'pfd': (-.372, .0480), 'mfd': (0., .0480), 'pf2': (.372, .0480)}; PW, PH = .2540, .1905; BW, BH = .2960, .2230; YB = -.0800; YS = -.2050; LAK = C('#5b5e63', 14, .62); LAK2 = C('#4c4f54', 14, .64)
@@ -91,23 +91,27 @@ def corte():
 def tren_palanca(): return caja((0, 0, .020), (.0060, .012, .042), ACE, .0015).junta(torno([(.006, -.007), (.0170, -.007), (.0190, -.004), (.0190, .004), (.0170, .007), (.006, .007)], (0, 0, .046), C('#e8e6df', 0, .3), 'x', 30, 40))
 def rueda_k():
     k = 54; t = np.arange(k * 2) / (k * 2) * 2 * PI; e = 1 - .030 * (np.cos(t * 27) > 0); G = [np.c_[np.full(k * 2, x), r * (e if b else 1) * np.sin(t), r * (e if b else 1) * np.cos(t)] for r, x, b in ((.030, -.008, 0), (.072, -.009, 0), (.078, -.007, 1), (.078, .007, 1), (.072, .009, 0), (.030, .008, 0))]; return rejilla(np.array(G), C('#141517', 15, .7), cv=True, tope=40).junta(tubo([(-.02, 0, 0), (.02, 0, 0)], .012, ACE, 14))
-def alto_():                                              # tablerito del techo, entre los dos parabrisas
-    m = caja((0, 0, 0), (.30, .020, .20), LAK2, .008)
-    for i in range(5):
-        for j in range(2): m.junta(torno([(.0110, 0), (.0110, .010), (.0085, .013), (0, .013)], (0, 0, 0), PER, 'y', 20).mueve(np.diag([1, -1, -1]), (-.11 + i * .055, -.010, -.05 + j * .09)))
+KT_ = [(-.128 + i * .0427, z) for z in (-.030, .036) for i in range(7)]   # perillas del techo: dos hileras de siete
+def alto_():                                              # tablero de luces del techo, cara hacia abajo
+    G = []
+    for d, y in ((0, .012), (0, -.004), (.004, -.0115), (.011, -.0145)): L = desfasa(rect(-.165, -.090, .165, .090, .022, 7), d); G.append(np.c_[L[:, 0], np.full(len(L), y), L[:, 1]])
+    m = rejilla(np.array(G), I_.GRA, cv=True, tope=45); ab = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0.]])
+    m.junta(plancha(rect(-.153, -.078, .153, .078, .012, 6), [], LAK2, .0145, .002, .001).mueve(ab))
+    for i, (x, z) in enumerate(KT_): m.junta(perilla(0, 0, .0098 if i != 3 else .0125, .0125, 0, k=26, moleta=13).junta(raya(0, 0, .0098, .0125, 0, 35 - (i * 47) % 90)).mueve(ab, (x, -.0145, z)))
+    for x in (-.144, .144):
+        for z in (-.069, .069): m.junta(vis(0, 0, 0, .0030, int(x * 900) % 80).mueve(ab, (x, -.0145, z)))
     return m
 def cabina_k():
     """viseras, cinturones, costados con consola y tiradores: en el marco del avión"""
-    m = Malla(); NIL = C('#3b3a38', 15, .85); y = lambda h: h - H0; z = lambda s: s - S0
+    m = Malla(); NIL = C('#43464b', 18, .62); y = lambda h: h - H0; z = lambda s: s - S0
     for s in (-1, 1):
-        m.junta(caja((s * .30, y(2.535), z(2.90)), (.34, .012, .13), C('#1d2430', 0, .3), .005, rot((1, 0, 0), 24)), tubo([(s * .13, y(2.565), z(2.83)), (s * .47, y(2.565), z(2.83))], .0045, ACE, 10))
-        w = Q.sec(3.0, .05)[0].max(); m.junta(caja((s * (w - .055), y(1.62), z(2.93)), (.10, .20, .86), NIL, .025), caja((s * (w - .055), y(1.725), z(2.95)), (.085, .012, .55), C('#8a8375', 15, .85), .005))
-        cin = C('#2c2e31', 12, .95); xs = s * .30; m.junta(cinto([(xs + s * .10, y(2.40), z(3.42)), (xs + s * .09, y(2.18), z(3.33)), (xs + s * .03, y(1.85), z(3.17)), (xs - s * .09, y(1.58), z(3.02))], .046, cin, (0, .2, -1)))
+        w = Q.sec(3.0, .05)[0].max(); m.junta(caja((s * (w - .055), y(1.62), z(2.93)), (.10, .20, .86), NIL, .025), caja((s * (w - .055), y(1.725), z(2.95)), (.085, .012, .55), C('#7a4b2c', 17, .55), .005))
+        cin = C('#4a4c50', 16, .95); xs = s * .30; m.junta(cinto([(xs + s * .10, y(2.40), z(3.42)), (xs + s * .09, y(2.18), z(3.33)), (xs + s * .03, y(1.85), z(3.17)), (xs - s * .09, y(1.58), z(3.02))], .046, cin, (0, .2, -1)))
     return m
 if __name__ == '__main__':
     t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'ktab.bin'); RAY = int(os.environ.get('RAYOS', 48)); ty = lambda m, *t: Malla().junta(m).mueve(t=t); mv = lambda f: f()
     tab = Malla().junta(lamina(), subpaneles(), guia_(), pedestal_k()); cap = capelo_k(); vo = volante(); FOZ = plancha(rect(-.70, -.95, .70, .14, .01), [], OSC, -.13); vols = [ty(volante(), s * .325, -.0745, .175) for s in (-1, 1)]
     s = sombra([tab, cap], [tab, cap, FOZ] + vols, RAY, .30, .0006, .06); P = {'tab': (tab, s[0]), 'cap': (cap, s[1]), 'foz': (FOZ, None)}
     for n, m in dict(vol=vo, pod=poder(), pas=paso_(), cor=corte(), tre=tren_palanca(), fla=flapis(), roc=roca(PER2), roj=roca(ROJ, .0142), com=rueda_k(), ped=pedal(), cps=compas(), alt=alto_(), man=mano(), bra=brazo(), pir=piernas()).items(): P[n] = (m, sombra([m], [m], RAY, .06, .0006, .15)[0])
-    cab = cabina_k(); P['cab'] = (cab, sombra([cab], [cab], RAY, .08, .0008, .25)[0]); c = exporta(RUTA, P); b = open(RUTA, 'rb').read(); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, 'tri', sum(d['c'] for d in c['piezas'].values()) // 3, len(b), 'gz', len(gzip.compress(b)), round(time.time() - t0, 1), 's', 'ancho', round(anch(.05, 0), 3))
-    json.dump({'pz': PZ, 'py': PY, 'inc': INC, 'pv': PV, 'pw': [PW, PH], 'bw': [BW, BH], 'rc': RC, 'rv': RV, 'eqk': EQK, 'swx': SWX, 'sy': SY, 'tx': TX, 'yb': YB, 'ys': YS, 'ped': [YP, .245, .030, .300], 'xp': XP}, open(RUTA.replace('.bin', '.json'), 'w'))
+    P['vsb'], P['vsm'] = [(q, None) for q in I_.visera()]; cab = cabina_k(); P['cab'] = (cab, sombra([cab], [cab], RAY, .08, .0008, .25)[0]); c = exporta(RUTA, P); b = open(RUTA, 'rb').read(); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, 'tri', sum(d['c'] for d in c['piezas'].values()) // 3, len(b), 'gz', len(gzip.compress(b)), round(time.time() - t0, 1), 's', 'ancho', round(anch(.05, 0), 3))
+    json.dump({'pz': PZ, 'py': PY, 'inc': INC, 'pv': PV, 'pw': [PW, PH], 'bw': [BW, BH], 'rc': RC, 'rv': RV, 'eqk': EQK, 'swx': SWX, 'sy': SY, 'tx': TX, 'yb': YB, 'ys': YS, 'ped': [YP, .245, .030, .300], 'xp': XP, 'kt': KT_}, open(RUTA.replace('.bin', '.json'), 'w'))

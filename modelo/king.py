@@ -53,9 +53,7 @@ def fuselaje():
     P, N, f, en = cascara(); piel = Malla(); piel.tri(P[f[en == 0]], N[f[en == 0]], cod(KF, .28)); vid = Malla(); w = en > 0; vid.tri(P[f[w]], N[f[w]], (.02, .025, .03, 0, .05, 0)); m = Malla(); g = (*lin('#1c1d20'), 0, .55, 0)
     for l in (PAR, TRI, LAD): m.junta(marco(l, g))
     for l in VEN: m.junta(marco(l, (*lin('#c9ccd0'), 0, .3, .6), -.010, .006, .003))
-    P, N, f, en = cascara(.045, 1.95, 9.0, 1.35); fo = Malla(); fo.tri(P[f[en == 0]], N[f[en == 0]], cod(8, .9)); fo.reves(); j = Malla()   # forro de adentro y canto de las ventanas
-    for l in (PAR, TRI, LAD) + tuple(VEN[:5]): A = np.array([Sp(s, cl(t / LT)) for s, t in l]); B = np.array([Sp(s, cl(t / LT), .045) for s, t in l]); j.junta(rejilla(np.array([A, B]).transpose(1, 0, 2), (*lin('#8f8b82'), 0, .8, 0), cu=True, tope=60))
-    return piel, vid, m, fo, j
+    return piel, vid, m
 # ---- ala: tramo central recto y ala de afuera en flecha hacia adelante del borde de salida
 XK, XT = 3.14, 8.06; DIE = .1045
 def est(x):
@@ -199,6 +197,6 @@ def adentro():
     for s in (4.35, 5.55):
         for x in (-.40, .40): q = asiento(0, 0, 0).mueve(rot((0, 1, 0), 180) if s < 5 else None, (0, 0, 0)); m.junta(q.mueve(t=(x, 1.38 - H0, s - S0)))
     fh = lambda s: max(1.055, float(FK[2](s)) + .10); fw = lambda s: float(np.interp(-fh(s), -sec(s, .05)[1][100:], sec(s, .05)[0][100:])) - .005; G = [[(x * fw(s), fh(s) - H0, s - S0) for x in (-1, 0, 1)] for s in np.linspace(1.98, 8.6, 14)]; q = rejilla(np.array(G), cod(12, .95)); q = q if q.N[0][0, 0, 1] > 0 else q.reves(); m.junta(q)
-    for s, sg, c in ((8.6, -1, cod(8, .9)),): A = [Sp(s, t, .045) for t in np.linspace(0, 1, 40)]; A = A + [p * [-1, 1, 1] for p in A[::-1]]; ce = np.mean(A, 0); q = malla([[ce, A[i], A[(i + 1) % 80]] for i in range(80)], c); q.N[0][:] = [0, 0, sg]; m.junta(q)
-    for sx in (-1, 1): m.junta(caja((sx * .50, 1.75 - H0, 3.62 - S0), (.42, 1.35, .03), cod(8, .9), .01))   # medio mamparo entre cabina y pasajeros
+    for s, sg, c in ((8.6, -1, cod(19, .9)),): A = [Sp(s, t, .045) for t in np.linspace(0, 1, 40)]; A = A + [p * [-1, 1, 1] for p in A[::-1]]; ce = np.mean(A, 0); q = malla([[ce, A[i], A[(i + 1) % 80]] for i in range(80)], c); q.N[0][:] = [0, 0, sg]; m.junta(q)
+    for sx in (-1, 1): m.junta(caja((sx * .50, 1.75 - H0, 3.62 - S0), (.42, 1.35, .03), cod(19, .9), .01))   # medio mamparo entre cabina y pasajeros
     return m
