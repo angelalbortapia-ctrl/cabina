@@ -738,7 +738,7 @@ body.replaying .peek{display:none!important}
 
 /* ---------- pantalla ancha: barra lateral ---------- */
 .sidebtn{display:none}
-@media (min-width:900px){
+@media (min-width:900px) and (min-height:561px){
  #app{left:84px}
  .tabs{top:0;bottom:0;left:0;right:auto;width:84px;height:auto;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;padding:var(--s4) 0 calc(var(--sab) + var(--s4));border-top:0;border-right:1px solid var(--line)}
  .tabs .brand{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 0 18px;font-size:13px;font-weight:600}
@@ -775,7 +775,7 @@ body.replaying .peek{display:none!important}
  .rainbar{left:auto;right:70px;width:340px;bottom:40px}
  body.replaying .rainbar{bottom:40px;right:70px}
 }
-@media (min-width:900px) and (max-width:1400px){ body.replaying .rainbar{bottom:180px} }
+@media (min-width:900px) and (max-width:1400px) and (min-height:561px){ body.replaying .rainbar{bottom:180px} }
 @keyframes sl{from{opacity:0;transform:translateX(-16px)}}
 
 /* ---------- movimiento reducido ---------- */
@@ -786,7 +786,7 @@ body.replaying .peek{display:none!important}
 
 /* ---------- hoja del avión en el teléfono: chip, tira, mitad y completa (v16) ---------- */
 /* Solo se anima transform; el alto de la hoja no cambia. El mapa queda libre lo más posible. */
-@media (max-width:899px){
+@media (max-width:899px),(max-height:560px){
  .sheet{bottom:var(--tabh);height:88dvh;max-height:none;overflow:hidden;display:flex;flex-direction:column;transform:translate3d(0,110%,0);transition:transform 280ms var(--e-out);will-change:transform;overscroll-behavior:none}
  .sheet.in{animation:none}
  .sheet.drag{transition:none}
@@ -806,7 +806,7 @@ body.replaying .peek{display:none!important}
 }
 .mapveil.nomap{padding-bottom:calc(var(--hoja, var(--tabh)) + 84px)}
 #b-zen{display:none}
-@media (max-width:899px){ #b-zen{display:grid} }
+@media (max-width:899px),(max-height:560px){ #b-zen{display:grid} }
 /* tira: 88 px con lo esencial y botones rápidos; arrastrable y deslizable de lado para cambiar de avión */
 .tira{flex:none;padding:2px var(--s4) 10px;touch-action:none;user-select:none;-webkit-user-select:none}
 .st-a{display:flex;align-items:center;gap:var(--s2);min-height:38px}
@@ -839,7 +839,7 @@ body.zen .recentrar{bottom:calc(var(--sab) + 14px)}
 .card.lost{padding:var(--s4)}
 .card.lost b{font-size:var(--t3)}
 .card.lost p{color:var(--ink2);margin:6px 0 12px}
-@media (max-width:899px){
+@media (max-width:899px),(max-height:560px){
  body.con-avion .maplibregl-ctrl-bottom-right,body.con-avion .maplibregl-ctrl-bottom-left{bottom:calc(var(--hoja, 0px) + 4px)}
  body.zen .maplibregl-ctrl-bottom-right,body.zen .maplibregl-ctrl-bottom-left{bottom:calc(var(--sab) + 4px)}
 }
@@ -936,3 +936,25 @@ body.zen .recentrar{bottom:calc(var(--sab) + 14px)}
 .avance{margin:0 2px var(--s5)}.avance div{display:flex;align-items:baseline;gap:8px}.avance b{font-size:40px;line-height:1.1;letter-spacing:-.5px}.avance span{color:var(--ink2);font-size:16px}.avance i,.mat i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}.avance u,.mat u{display:block;height:100%;background:var(--acc);border-radius:3px}.avance p{margin:0;color:var(--ink2);font-size:14px}
 .mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:18px 12px;margin-bottom:var(--s5)}.mat{text-align:left;min-width:0;align-self:start}.mat img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:var(--r3);background:var(--sunk)}.mat i{height:4px;margin:8px 2px 6px}.mat b{display:block;font-size:16px;line-height:1.22;margin:0 2px}.mat small{display:block;font-size:13px;color:var(--ink2);margin:2px 2px 0}
 .portadaM{position:relative;border-radius:var(--r3);overflow:hidden;margin:6px 0 var(--s4)}.portadaM img{display:block;width:100%;height:auto;aspect-ratio:16/8;object-fit:cover}.portadaM h1{position:absolute;left:0;right:0;bottom:0;margin:0;padding:44px 16px 12px;color:#fff;font-size:28px;line-height:1.1;background:linear-gradient(rgba(12,24,40,0),rgba(12,24,40,.72))}
+
+/* ---------- teléfono acostado: la barra se va a la izquierda y todo lo alto queda para el contenido ---------- */
+@media (orientation:landscape) and (max-height:560px){
+ :root{--tabh:0px;--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
+ #app{left:calc(66px + var(--sal))}
+ .tabs{top:0;bottom:0;left:0;right:auto;width:calc(66px + var(--sal));height:auto;flex-direction:column;padding:6px 0 max(6px,var(--sab)) var(--sal);border-top:0;border-right:1px solid var(--line)}
+ .tabs a{padding:0;min-height:0}
+ body.con-avion .tabs{display:flex!important}body.zen .tabs{display:none!important}body.zen #app{left:0}
+ .page{padding:14px calc(18px + var(--sar)) calc(22px + var(--sab)) 18px}
+ .topbar{left:var(--s2);right:auto;width:min(340px,46%);margin:0}
+ .fabs{top:var(--s2);right:calc(var(--s2) + var(--sar))}.fab{height:42px}body.con-avion .fabs,body.hs-chip .fabs{top:var(--s2)}
+ .pop{top:var(--s2);right:calc(62px + var(--sar));max-height:calc(100dvh - 20px)}
+ .legend{top:auto;bottom:calc(74px + var(--sab));left:var(--s2)}.status{top:var(--s2);left:62%;max-width:26vw}
+ .peek{left:var(--s2);right:auto;width:min(360px,52%);bottom:calc(var(--s2) + var(--sab))}
+ .sheet{left:var(--s2);right:auto;width:min(390px,54%);margin:0;height:94dvh}
+ .chipav{left:var(--s2);transform:none}
+ .rainbar,.replay{left:calc(var(--s2) + min(360px,52%) + 8px);right:calc(62px + var(--sar))}.rainbar{bottom:var(--s2)}.replay{left:var(--s2);bottom:var(--s2)}body.replaying .rainbar{bottom:112px;left:var(--s2)}
+ .modal{align-items:center;padding-left:calc(66px + var(--sal))}.modalcard{border-radius:var(--r3);max-height:94dvh}
+ .hoyc.foto{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);column-gap:18px;grid-template-rows:auto auto auto;align-content:start;min-height:210px;padding:16px var(--s4)}.hoyc.foto img{grid-column:1;grid-row:1/20;width:calc(100% + var(--s4));height:calc(100% + 32px);min-height:210px;aspect-ratio:auto;margin:-16px 0 -16px calc(-1*var(--s4))}.hoyc.foto>:not(img){grid-column:2}
+ .mapveil.nomap{padding:70px 72px 80px var(--s3)}
+ #v-ajustes .pagehead{margin-bottom:10px}
+}

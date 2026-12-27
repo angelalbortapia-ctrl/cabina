@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=28"><link rel="stylesheet" href="queja.css?v=28">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -111,6 +111,7 @@
    <label class="row"><span>SIGMET (tormentas, turbulencia, ceniza)</span><input type="checkbox" class="sw" id="o-sigmet"></label>
    <label class="row"><span>Espacios aéreos (FIR y TMA)</span><input type="checkbox" class="sw" id="o-air"></label>
    <p class="hint" id="o-cielo-hint">El radar de lluvia solo cubre en México la zona de CDMX, Guadalajara, Los Cabos, la península de Yucatán y la frontera norte.</p>
+   <button type="button" class="nogusta" data-queja>Esto no me gusta</button>
   </aside>
   <!-- barra de lluvia y repetición -->
   <div class="rainbar glass" id="rainbar" hidden></div>
@@ -122,22 +123,26 @@
   <div class="pagehead back"><a class="link" href="#ajustes"><svg><use href="#i-back"/></svg>Ajustes</a><button class="link" id="b-csv">Exportar</button></div>
   <h1 class="bigt" style="max-width:720px;margin:0 auto 14px">Bitácora</h1>
   <div id="bit"></div>
+  <button type="button" class="nogusta" data-queja>Esto no me gusta</button>
  </section>
 
  <!-- ATIS -->
  <section class="view page" id="v-atis" data-v="atis" hidden>
   <div id="atis"></div>
+  <button type="button" class="nogusta" data-queja>Esto no me gusta</button>
  </section>
 
  <!-- ESCUELA -->
  <section class="view page" id="v-escuela" data-v="escuela" hidden>
   <div id="esc"></div>
+  <button type="button" class="nogusta" data-queja>Esto no me gusta</button>
  </section>
 
  <!-- AJUSTES -->
  <section class="view page" id="v-ajustes" data-v="ajustes" hidden>
   <div class="pagehead"><h1>Ajustes</h1></div>
   <div id="aj"></div>
+  <button type="button" class="nogusta" data-queja>Esto no me gusta</button>
  </section>
 </main>
 
@@ -153,13 +158,14 @@
 <div class="modal" id="modal" hidden><div class="modalcard" id="modalcard"></div></div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="data.js?v=27"></script>
-<script src="aeropuertos.js?v=27"></script>
-<script src="mundo.js?v=27"></script>
-<script src="siluetas.js?v=27"></script>
-<script src="nucleo.js?v=27"></script>
-<script src="app.js?v=27"></script>
-<script src="atis.js?v=27"></script>
-<script src="cielo.js?v=27"></script>
+<script src="data.js?v=28"></script>
+<script src="aeropuertos.js?v=28"></script>
+<script src="mundo.js?v=28"></script>
+<script src="siluetas.js?v=28"></script>
+<script src="nucleo.js?v=28"></script>
+<script src="queja.js?v=28"></script>
+<script src="app.js?v=28"></script>
+<script src="atis.js?v=28"></script>
+<script src="cielo.js?v=28"></script>
 </body>
 </html>

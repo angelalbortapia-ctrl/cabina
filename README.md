@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v28 (26 dic 2026): parado o acostado
+
+- Cabina entera se acomoda a como tengas el iPhone. Acostado, la barra pasa a la izquierda (`style.css`, bloque «teléfono acostado», alto menor a 561 px) y la hoja del avión se abre a un lado. El diseño de computadora pide además 561 px de alto.
+- Vuela ya no gira el dibujo a la fuerza: se quitaron `giro` y `vuelta`. Parado se vuela con mensajes arriba e instrumentos y mandos abajo (`.parado`). Al girar sigue el mismo vuelo, y si inclinas, el centro se toma de nuevo (`inc.recentra`).
+- `queja.js` y `queja.css`: «Esto no me gusta», al final de cada pantalla, en las capas del radar, en la pausa y en los ajustes de Vuela. Manda app, pantalla, texto y versión al buzón de Albor. Sin red se guarda en `cabina-quejas` y sale después.
+
+Pruebas: `rota.js` (diez pantallas), `girav.js` (vuelo, resultado, repetición, hangar y hojas a medio giro), `rs.js`, `quejas.js` (buzón simulado). Deshacer: volver a 52cb831 (v27).
+
 ## v27 (26 dic 2026): inclinar para volar y sentir el avión
 
 - `vuela/js/inclina.js`: el iPhone como volante. Usa `deviceorientation` convertido a la dirección de «arriba», así vale parado o casi acostado y en los dos sentidos (si lo acuestas al revés, el dibujo se voltea: `vuelta`). El ladeo pide alabeo directo (`apo.dir`), acercar la orilla de arriba sube la nariz. Se centra solo cuando lo tienes quieto y con **Centrar**. Sensibilidad e inversión en Ajustes. La palanca sigue y manda mientras la tocas. El permiso se pide en un toque; si dice que no, se queda la palanca.

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b7c4cf">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css"><link rel="stylesheet" href="../queja.css">
 <link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/losas.js"><link rel="modulepreload" href="js/ciudad.js"><link rel="modulepreload" href="js/cessna.js"><link rel="modulepreload" href="js/tablero.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="js/rinde.js"><link rel="modulepreload" href="js/radio.js"><link rel="modulepreload" href="js/ir.js"><link rel="modulepreload" href="js/casa.js"><link rel="modulepreload" href="js/inclina.js"><link rel="modulepreload" href="js/sentir.js"><link rel="modulepreload" href="js/carrera.js"><link rel="modulepreload" href="js/rutas.js"><link rel="modulepreload" href="js/instructor.js"><link rel="modulepreload" href="js/piloto.js"><link rel="modulepreload" href="js/repite.js"><link rel="modulepreload" href="js/hangar.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
 <script>addEventListener('error',(e)=>{if(!window.__listo&&e.message)document.getElementById('cargaT').textContent='No se pudo abrir el simulador en este aparato. Cierra otras apps y vuelve a entrar.'});window.__pre={};for(const u of ['relieve.webp','lejos.png','suelo.webp','lejos.webp','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
 </head>
@@ -50,5 +50,6 @@
 <div id="velo"></div>
 <div id="fin" hidden><div class="hoja" id="finHoja"></div></div>
 <div id="carga"><img id="cartel" alt=""><script>{const h=+new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',hour12:false,hour:'2-digit'}).format(new Date())%24,q=new URLSearchParams(location.search);let m=4;try{m=JSON.parse(localStorage.getItem('cabina-vuela')||'{}').hora??4}catch{}const g=m===4?(h>=18||h<6?'noche':h===17||h===6?'ocaso':'dia'):['dia','dia','ocaso','noche'][m];if(!q.get('v')&&!q.get('ir'))document.getElementById('cartel').src='img/hangar-'+g+'.webp'}</script><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M60 3c2.4 0 3.4 4 3.4 9l45 5.4v4.8L63.4 23l-1 9 9 2.6v2.2L60 36l-11.4.8v-2.2l9-2.6-1-9-45-.8v-4.8l45-5.4c0-5 1-9 3.4-9z" fill="#1d3a5f"/></svg><div><i id="barra"></i></div><p id="cargaT">Abriendo el hangar</p><a href="../#radar" id="cargaR">Volver al menú</a></div>
+<script src="../queja.js"></script>
 <script type="module" src="js/app.js"></script>
 </body></html>
