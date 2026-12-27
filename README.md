@@ -47,6 +47,13 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v43 (27 dic 2026): viento de montaña y revisión antes de volar
+
+- `vuela/js/montana.js`: con más de unos 6 nudos, el aire sube por la ladera que le da de frente y baja y revuelve del otro lado. La forma sale del terreno real (`mundo.altura`) y de tu viento; las cantidades son un modelo sencillo, no un pronóstico. Criterio de cuidado: AIM de la FAA, 7-6-7. El instructor lo dice cuando ya te está bajando. El Paso de Cortés ahora trae 20 nudos del oeste.
+- `vuela/js/revision.js`: ocho lugares por avión, con 0 a 3 fallas al azar que se ven en el modelo. Lo que se te pasa (`rev.toma` → `S.pas`, `pasaFallas` en `app.js`) sale en el siguiente vuelo que empiece en tierra: la cuerda, las calzas, el seguro o la correa te detienen; la funda deja la velocidad en cero; el agua hace toser el motor; el aceite bajo lo amarra; la toma tapada quita fuerza; el tapón vacía el tanque. Resta 8 puntos por cada una.
+
+Deshacer: `git revert` hasta 9f8d042 (v42).
+
 ## v42 (27 dic 2026): tu avión, peso y gasolina
 
 - `vuela/js/mio.js`: dos hojas que se abren en el hangar sin tapar el avión. **Pintura**: tres diseños, color, franja, filo y matrícula, uno por avión (`mem.pinta`), por fuera, en la placa del tablero, en la radio y en la repetición. **Peso y gasolina** (`mem.carga`): la Cessna con la envolvente y los brazos de la sección 6 del manual (los mismos de `plan.js`); el King Air solo peso total y peso sin combustible, porque sus brazos no están verificados.
