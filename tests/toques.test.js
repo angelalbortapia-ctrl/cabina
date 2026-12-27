@@ -1,0 +1,2 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
+test('vuelo: lo que se toca dentro de #vuelo recibe los toques', () => { const c = fs.readFileSync(path.join(__dirname, '../vuela/estilo.css'), 'utf8'); for (const s of ['.redondo', '#asiento', '#gas', '#radio', '#accion', '#centra', '#lista', '#zonaP']) assert.ok(c.split('}').some((r) => { const [a, b] = r.split('{'); return b && a.split(',').some((x) => x.trim().split('\n').pop() === s) && /pointer-events:auto/.test(b); }), s); });
