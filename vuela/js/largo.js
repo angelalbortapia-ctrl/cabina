@@ -15,6 +15,7 @@ export const CABOS = [
 ];
 export function largos(K) { const { av, radio } = K, S = () => K.S;
   return [{ id: 'r-cab', t: 'De Los Cabos al AICM', solo: 'k', ruta: 1, largo: 1, pista: null, com: '118.90', d: '690 millas en King Air. Despegas junto al mar, cruzas a 24,000 pies y llegas a la ciudad entre los cerros. Con el piloto automático son unos 12 minutos.',
+    de: 'Los Cabos', origen() { const p = K.pistas().find((q) => q.ic === 'MMSD'); return K.enPista(p, 70); },
     pon() { const p0 = this.sal = K.pistas().find((p) => p.ic === 'MMSD'), a = K.enPista(p0, 70), s = S(); this.p = K.pistas().find((p) => p.ic === 'MMMX' && p.id1 === '05R'); this.com = '118.90'; K.mundo.mexico(a.e, a.n); av.pon({ n: a.n, e: a.e, rumbo: p0.rumbo }); K.T0(3300); K.aire([p0.elev, 24, 1014]); K.alza(1.1); K.viento(170, 8); K.turb(.18); s.dec = []; s.min = 9e9; s.oro = 0;
       const W = CABOS.map(([nom, la, lo, h, vel, ve]) => ({ nom, ...K.aLocal(la, lo), h: h * FT, vel, ve })); W.unshift({ nom: 'La salida', ...K.enPista(p0, p0.L + 5200), h: 2600 * FT, vel: 74 });
       W.forEach((w, i) => { const z = W[Math.min(W.length - 1, i + 1)], y = W[Math.max(0, i - 1)]; Object.assign(K.aro(w.n, w.e, w.h, Math.atan2(z.e - y.e, z.n - y.n), i > 1 ? 420 : 260), { crucero: 1, nom: w.nom, vel: w.vel, ve: w.ve }); });
