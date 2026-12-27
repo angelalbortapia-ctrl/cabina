@@ -27,8 +27,8 @@ export class Faroles {
   get faltan() { return this.cola + this.listas.length; }
 }
 /** luces de cada pista: bordes, umbral verde, final rojo y la fila de aproximación. D apunta hacia donde alumbra */
-export function lucesPista(mundo) { const P = [], K = [], D = [], pon = (p, s, t, c, d = 0) => { const e = p.e0 + p.ue * s + p.un * t, n = p.n0 + p.un * s - p.ue * t; P.push(e, mundo.altura(n, e) + .35, n); K.push(...c); D.push(p.ue * d, p.un * d); }, bl = [1, .86, .62], am = [1, .55, .12], ve = [.10, 1, .42], ro = [1, .07, .04];
-  for (const p of mundo.pistas) { const W = p.ancho / 2 + 1.5, n = Math.round(p.L / 60);
+export function lucesPista(mundo) { const P = [], K = [], D = [], pon = (p, s, t, c, d = 0) => { const e = p.e0 + p.ue * s + p.un * t, n = p.n0 + p.un * s - p.ue * t; P.push(e, (p.mx ? p.elev : mundo.altura(n, e)) + .35, n); K.push(...c); D.push(p.ue * d, p.un * d); }, bl = [1, .86, .62], am = [1, .55, .12], ve = [.10, 1, .42], ro = [1, .07, .04];
+  for (const p of mundo.todas) { const W = p.ancho / 2 + 1.5, n = Math.round(p.L / 60);
     for (let i = 0; i <= n; i++) for (const l of [-1, 1]) { const s = i / n * p.L; pon(p, s, W * l, s > p.L - 600 ? am : bl, -1); pon(p, s, W * l, s < 600 ? am : bl, 1); }
     for (let t = -W; t <= W + .1; t += W / 5) { pon(p, -1, t, ve, -1); pon(p, p.L + 1, t, ve, 1); pon(p, 0, t, ro, 1); pon(p, p.L, t, ro, -1); }
     for (let i = 1; i <= 7; i++) for (let q = -1; q <= 1; q++) { pon(p, -60 * i, q * 1.4, bl, -1); pon(p, p.L + 60 * i, q * 1.4, bl, 1); if (i === 5) for (const l of [-9, -6, 6, 9]) { pon(p, -300, l + q, bl, -1); pon(p, p.L + 300, l + q, bl, 1); } } }

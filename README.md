@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v59 (27 dic 2026): de cualquier aeropuerto a cualquier otro
+
+- **Escoge salida y destino** (`x-via`, `aeromx.js`, `largo.js`): Toluca, AICM, Los Cabos, Cancún, Guadalajara, Monterrey y Puerto Vallarta, en King Air. `planViaje` prueba todas las pistas contra el relieve y se queda la ruta más corta que libra los cerros con margen. Las 42 combinaciones se revisaron; Los Cabos a Cancún no se deja porque no alcanza el combustible con reserva.
+- **Pistas que cambian:** los lugares 6 y 7 de los sombreadores son del aeropuerto de fuera más cercano (`mundo.ponMx`). En WebGPU van en uniformes (`suelo.ts` `alDia`). Plataforma y calle de rodaje: `uPlat`.
+- **Terminales y ciudades:** `campos.mx` hace terminal, torre, hangares y aviones. `casasMx` inventa las casas sobre la mancha urbana de Natural Earth. El lugar de las terminales está estimado.
+- **Clima real por aeropuerto** (`climaReal`, `llegaClima`): el METAR de salida al empezar y el de llegada al acercarte; el viento cambia poco a poco.
+- La app revisa si hay versión nueva al volver a ella y dice su número en Ajustes > Más.
+- Para deshacer: `git revert` del commit de esta versión.
+
 ## v58 (27 dic 2026): botones con más funciones y ajustes en cuatro apartados
 
 - **Botones de la pantalla** (`dosUsos` en `app.js`): un toque sigue igual; dejarlo apretado hace otra cosa. AP: panel del piloto automático (rumbo, altura, seguir la ruta y, en el King Air, velocidad). Flaps: los sube un punto. Vista: voltea hacia atrás. Sonido: quita o pone los audífonos. Freno: dos toques seguidos ponen el de estacionamiento.
