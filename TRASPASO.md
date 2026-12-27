@@ -1,6 +1,6 @@
 # Traspaso de Cabina
 
-Estado al 27 de diciembre de 2026. Publicado: **v52** (`main`; voces nuevas y «Tu vuelo en vivo» en Roku). La v51 (`9bc6e86`) arregló el botón del asiento. La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
+Estado al 27 de diciembre de 2026. Publicado: **v53** (el mando, ráfagas, cámara y «Con tu música»). Antes, la **v52** (`main`; voces nuevas y «Tu vuelo en vivo» en Roku). La v51 (`9bc6e86`) arregló el botón del asiento. La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
 
 La cabina (`vuela/`) está explicada módulo por módulo en `README.md`. Léelo antes de cambiar algo.
 
@@ -70,7 +70,7 @@ La base se comparte con otras apps del mismo dueño.
 - Se acomoda parado y acostado. Al inclinar el teléfono, el avión no se mueve solo.
 - No debe trabarse en el iPhone: la calidad baja sola.
 - No perder el avance guardado en el teléfono (`mem`).
-- La Cessna y el King Air se quedan los dos. El avión por fuera ya gustó: no rehacerlo.
+- La Cessna y el King Air se quedan los dos. El 27 de diciembre Angel pidió aviones más realistas por dentro y por fuera: ya se pueden rehacer.
 - Publicar por partes ya probadas, y decir qué no se ha visto en un iPhone real.
 - Datos de aviación revisados en su fuente. Lo estimado o simulado se dice.
 - Sirve para estudiar; no reemplaza a un instructor ni la información oficial.
