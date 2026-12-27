@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v58 (27 dic 2026): botones con más funciones y ajustes en cuatro apartados
+
+- **Botones de la pantalla** (`dosUsos` en `app.js`): un toque sigue igual; dejarlo apretado hace otra cosa. AP: panel del piloto automático (rumbo, altura, seguir la ruta y, en el King Air, velocidad). Flaps: los sube un punto. Vista: voltea hacia atrás. Sonido: quita o pone los audífonos. Freno: dos toques seguidos ponen el de estacionamiento.
+- **Tablero:** pantalla de vuelo, quita o pone los cerros; columna del motor, cambia el mapa por la lista de la ruta; panel de audio, audífonos; transpondedor, IDENT; computadora del King, seguir la ruta; panel de presión del King, gas solo.
+- **Gas solo** (`sistemas.js` `gasSolo`): guarda la velocidad entre 95 y 250 nudos. Probado a 170 y 200 nudos subiendo y nivelado: varía unos 4 nudos. Se quita al mover el gas o tocar la pista.
+- **Ajustes:** Volar, Cielo, Sonido y Más. Se quitó escoger los gráficos «De antes»; quedan de respaldo y solo entran si los completos fallan.
+- Para deshacer: `git revert` del commit de esta versión.
+
 ## v57 (27 dic 2026): los aviones de ahora, y una cabina completa
 
 - **Cessna:** pasa a la 172S de hoy: dos pantallas, un solo respaldo de vidrio (el GI 275 va en lugar de los tres relojes, según el folleto de Textron), cargadores USB, viseras recogidas y pintura nueva. Los relojes redondos quedan solo en las lecciones que los enseñan.
