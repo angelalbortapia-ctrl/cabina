@@ -47,6 +47,10 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v51 (27 dic 2026): el botón del asiento
+
+El panel del asiento se abría pero no recibía toques (`#vuelo` los deja pasar y a `#asiento` le faltaba `pointer-events`), así que el vuelo se quedaba detenido. Prueba: `toca.js` lo opera con toques en cuatro tamaños de pantalla, parado y acostado. Deshacer: `git revert` hasta 2a0b3e3 (v50).
+
 ## v50 (27 dic 2026): el asiento, la radio y el vidrio
 
 - **Asiento** (`ASI`, `abreAsi` en `app.js`): en la cabina, el botón de la silla abre acercamiento, altura, distancia e inclinación, con tres posiciones hechas. Con dos dedos también se acerca. Se guarda aparte para parado y acostado en `mem.cam`. De fábrica la vista ahora enseña más ventana.

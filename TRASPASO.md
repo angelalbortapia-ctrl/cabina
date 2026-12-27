@@ -1,6 +1,6 @@
 # Traspaso de Cabina
 
-Estado al 27 de diciembre de 2026. Publicado: **v50** (`main`, commit `2a0b3e3`). La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
+Estado al 27 de diciembre de 2026. Publicado: **v51** (`main`; arregla el botón del asiento). La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
 
 La cabina (`vuela/`) está explicada módulo por módulo en `README.md`. Léelo antes de cambiar algo.
 
@@ -32,6 +32,7 @@ La cabina (`vuela/`) está explicada módulo por módulo en `README.md`. Léelo 
 |---|---|
 | `nov.sh`, `tres.sh`, `jun.sh` | Capturas de un vuelo en un segundo dado |
 | `mis.sh PUERTO vuelo azar segundos` | Vuela una misión |
+| `toca.js` | El asiento con toques reales |
 | `fo.sh`, `fo2.sh`, `mon.sh` | Fotos de la misión y monumentos de cerca |
 | `emg.sh`, `emg2.sh`, `sor.sh` | Emergencias (Cessna y King Air) y fallas sorpresa |
 | `cor.sh`, `leccion.sh`, `cesv.sh`, `comv.sh` | Instructor en vivo, lecciones, rutas y vuelo completo |
