@@ -14,6 +14,9 @@ export const C172 = {
   ],
   golpes: [['hélice', [2.05, 0, 0.80]], ['cola', [-5.0, 0, 0.1]], ['ala izquierda', [0.1, -5.5, -0.95]], ['ala derecha', [0.1, 5.5, -0.95]], ['panza', [0.2, 0, 0.62]]],
 };
+// El ala en diez pedazos, cinco por lado: dónde va cada uno (m desde el centro), cuánta ala es y cuánto está torcido.
+// La 172 tiene la punta 3 grados más abajo que la raíz, por eso la pérdida empieza junto al fuselaje.
+const TIRAS = [[.8, 1.6, 1.5], [2.05, 1.47, .75], [3.15, 1.35, 0], [4.2, 1.22, -.75], [5.1, .85, -1.5]].flatMap(([y, a, t]) => [[-y, a, t * D2R], [y, a, t * D2R]]); { const s = TIRAS.reduce((q, t) => q + t[1], 0); for (const t of TIRAS) t[1] /= s; }
 // aire en calma y estándar; el juego la reemplaza por la de cada vuelo
 export function atmosfera(alt, elev = 0, tC = 15, qnh = 1013.25) {
   const p = qnh * 100 * Math.pow(Math.max(0.2, 1 - 0.0065 * alt / 288.15), 5.25588);
@@ -27,7 +30,7 @@ export class Avion {
     this.masa = 1080; this.pos = [0, 0, 0]; this.v = [0, 0, 0]; this.q = [1, 0, 0, 0]; this.w = [0, 0, 0];
     this.ctl = { cabeceo: 0, alabeo: 0, timon: 0, comp: 0, gas: 0, flaps: 0, freno: 0, park: false, motor: true };
     this.flap = 0; this.rpm = 700; this.roto = null; this.golpe = null; this.o = { ias: 0, tas: 0, alt: 0, agl: 0, vs: 0, rumbo: 0, cab: 0, ala: 0, gs: 0, track: 0, alfa: 0, beta: 0, g: 1, tierra: true, rpm: 700, hp: 0, bola: 0, giro: 0, perdida: 0, aviso: 0, rueda: 0 };
-    this.t = 0; this.tAire = 0; this.mezcla = 1; this.pisa = [0, 0, 0]; this.toques = [];
+    this.t = 0; this.tAire = 0; this.mezcla = 1; this.pisa = [0, 0, 0]; this.toques = []; this.facil = false; this.s = new Float64Array(10);
   }
   pon({ n = 0, e = 0, alt = null, rumbo = 0, vel = 0, cab = 0, gas = 0 }) {
     const g = this.aire.suelo(n, e), tierra = alt === null;
@@ -36,7 +39,7 @@ export class Avion {
     this.q = [cy * cp, -sy * sp, cy * sp, sy * cp];
     this.v = [vel * Math.cos(rumbo), vel * Math.sin(rumbo), 0]; this.w = [0, 0, 0];
     Object.assign(this.ctl, { cabeceo: 0, alabeo: 0, timon: 0, comp: 0, gas, flaps: 0, freno: 0, park: tierra, motor: true });
-    this.flap = 0; this.rpm = 700 + gas * 1700; this.roto = null; this.golpe = null; this.t = 0; this.tAire = 0; this.o.tierra = tierra; this.pisa = tierra ? [1, 1, 1] : [0, 0, 0]; this.toques = [];
+    this.flap = 0; this.rpm = 700 + gas * 1700; this.roto = null; this.golpe = null; this.t = 0; this.tAire = 0; this.o.tierra = tierra; this.pisa = tierra ? [1, 1, 1] : [0, 0, 0]; this.toques = []; this.s.fill(0); this.gota = 0;
   }
   paso(dt) {
     const A = C172, c = this.ctl, o = this.o, q = this.q, w = this.w, pos = this.pos, v = this.v;
@@ -67,21 +70,27 @@ export class Avion {
     const elev = c.cabeceo + c.comp, de = elev > 0 ? elev * 26 * D2R : elev * 21 * D2R; // + = jalar
     const da = c.alabeo * 17 * D2R, dr = c.timon * 17 * D2R;
     const aS = (16.2 - 3.6 * f) * D2R, CLa = 5.05, CL0 = 0.27 + 0.72 * f;
-    const lin = CL0 + CLa * alfa, sep = suave(aS - 1.2 * D2R, aS + 5.5 * D2R, alfa) + suave(-14 * D2R, -20 * D2R, alfa);
-    const placa = 1.05 * Math.sin(2 * alfa), CLala = lin * (1 - sep) + placa * sep;
+    const lin = CL0 + CLa * alfa, k = 0.0555 * suelo, fa = this.facil; let sep = 0, CLala = lin, B = 0, X = 0, Z = 0, Lx = 0, Nz = 0;
+    if (fa) { sep = suave(aS - 1.2 * D2R, aS + 5.5 * D2R, alfa) + suave(-14 * D2R, -20 * D2R, alfa); CLala = lin * (1 - sep) + 1.05 * Math.sin(2 * alfa) * sep; }
+    else { // cada pedazo de ala siente su propio aire: el que baja se topa el viento más de frente y se cae primero
+      const s = this.s; for (let i = 0; i < 10; i++) { const [y, ar, tw] = TIRAS[i], ui = Math.max(3, u - w[2] * y), wi = wz + w[0] * y * 0.75, ab = Math.atan2(wi, ui), ai = ab + tw, al = Math.abs(y) > 2.6 ? (y > 0 ? -da : da) : 0, si = aS - 0.22 * Math.max(0, al);
+        // ya despegado, el aire no se vuelve a pegar hasta que bajas la nariz unos 4 grados más
+        const va = Math.max(suave(si - 1.0 * D2R, si + 6 * D2R, ai), s[i] > 0.5 ? suave(si - 5.5 * D2R, si - 2.5 * D2R, ai) : 0, suave(-14 * D2R, -20 * D2R, ai)); s[i] += (va - s[i]) * Math.min(1, dt * (va > s[i] ? 8 : 4)); const h = s[i]; sep += ar * h;
+        const l0 = CL0 + CLa * ab + 1.55 * al, sa = Math.sin(ai), lp = 1.9 * sa * Math.cos(ai) + 0.42 * Math.exp(-(((ai - 0.33) / 0.2) ** 2)) * Math.sign(ai), cL = l0 * (1 - h) + lp * h, cD = (0.012 + k * l0 * l0) * (1 - h) + (0.06 + 1.9 * sa * sa) * h, q2 = Math.min(3, (ui * ui + wi * wi) / (V * V)) * ar, c1 = Math.cos(ab), s1 = Math.sin(ab), x1 = (cL * s1 - cD * c1) * q2, z1 = (-cL * c1 - cD * s1) * q2; X += x1; Z += z1; Lx += y / A.b * z1; Nz -= 1.9 * y / A.b * x1; }
+      B = suave(0.02, 0.22, sep); CLala *= 1 - B; }
     const CL = (CLala + 3.9 * qh - 0.36 * de) * act;
-    const k = 0.0555 * suelo;
-    const CD = 0.0335 + 0.012 * f + 0.041 * f * f + k * CLala * CLala * (1 - sep) + sep * (0.12 + 1.6 * Math.sin(alfa) ** 2) + 0.17 * beta * beta;
+    const CD = 0.0335 - 0.012 * B + 0.012 * f + 0.041 * f * f + k * (fa ? CLala * CLala * (1 - sep) : lin * lin * (1 - B)) + (fa ? sep * (0.12 + 1.6 * Math.sin(alfa) ** 2) : 0) + 0.17 * beta * beta;
     const CY = -0.31 * beta + 0.187 * dr;
-    this.gota = (this.gota || 0) + (sep * (Math.sin(this.t * 1.7) * 0.05 + beta * 0.6 + rh * 0.9) - (this.gota || 0)) * Math.min(1, dt * 5);
+    if (fa) this.gota = (this.gota || 0) + (sep * (Math.sin(this.t * 1.7) * 0.05 + beta * 0.6 + rh * 0.9) - (this.gota || 0)) * Math.min(1, dt * 5); else this.gota = 0;
     const estela = 1 + 0.55 * cl(T / (qS / A.S * areaD + 60), 0, 2) * 0.35;                  // la cola vive en el soplo de la hélice
-    const Cl = (-0.089 * beta - 0.47 * (1 - 0.8 * sep) * ph + (0.09 + 0.17 * CLala) * rh + 0.165 * da * (1 - 0.7 * sep) + 0.0147 * dr + this.gota) * act - 0.0012 * c.gas * act;
+    const Cl = (-0.089 * beta - 0.47 * (fa ? 1 - 0.8 * sep : 1 - 0.93 * B) * ph + (0.09 * (1 - B) + 0.17 * CLala) * rh + 0.165 * da * (fa ? 1 - 0.7 * sep : 1 - B) + 0.0147 * dr + this.gota) * act - 0.0012 * c.gas * act;
     const Cm = (0.028 - 0.93 * alfa - 16.5 * qh + 1.16 * de * estela - 0.02 * f - 0.20 * sep) * act;
-    const Cn = (0.068 * beta - 0.03 * ph - 0.105 * rh - 0.009 * da * (0.4 + CLala) + 0.066 * dr * estela - 0.0075 * c.gas * cl(30 / V, 0, 1.6)) * act;
+    const Cn = (0.068 * beta - 0.03 * (1 - B) * ph - 0.105 * (1 - 0.6 * B) * rh - 0.009 * da * (1 - B) * (0.4 + CLala) + 0.066 * dr * estela - 0.0075 * c.gas * cl(30 / V, 0, 1.6)) * act;
     // viento relativo -> ejes del cuerpo
     const ca = Math.cos(alfa), sa = Math.sin(alfa), L = CL * qS, Dg = CD * qS;
     let Fx = T - Dg * ca + L * sa, Fy = CY * qS, Fz = -Dg * sa - L * ca;
     let Mx = Cl * qS * A.b, My = Cm * qS * A.c, Mz = Cn * qS * A.b;
+    if (B > 0) { const q = qS * act * B; Fx += X * q; Fz += Z * q; Mx += Lx * q * A.b; Mz += Nz * q * A.b; }
     // tren
     const alto = alt - sue; let N3 = 0, tierra = false, rueda = 0;
     if (alto < 6) {
@@ -152,5 +161,7 @@ export class Apoyo {
     const ea = this.ala - o.ala; this.iA = cl(this.iA + 0.35 * ea * dt, -0.3, 0.3); c.alabeo = cl(2.0 * ea - 0.42 * w[0] + this.iA, -1, 1);
     const wz = 9.81 / Math.max(25, o.tas) * Math.sin(o.ala) * Math.cos(o.cab); const be = o.beta + (this.ped ? pie * 0.21 : 0); // con pedales, el pie pide cuánto atravesar el avión
     this.iT = cl(this.iT + 0.7 * be * dt, -0.9, 0.9); c.timon = cl(pie * (this.ped ? 0.5 : 1) + 0.42 * c.alabeo + 1.6 * be + this.iT - 1.5 * (w[2] - (this.ped && pie ? 0 : wz)), -1, 1);
+    // con el ala despegada el alerón la tira más: lo suelta, frena el giro con el pie y, si no jalas, baja la nariz
+    const pe = a.facil ? 0 : suave(0.12, 0.4, o.perdida); if (pe > 0) { c.alabeo *= 1 - 0.95 * pe; c.timon = cl(c.timon * (1 - pe) + pe * (pie - (this.libre ? 1.1 : 2.6) * w[2]), -1, 1); this.iA *= 1 - pe * dt * 4; this.iT *= 1 - pe * dt * 4; if (py < 0.05) { this.iE = Math.min(this.iE, this.iE * (1 - 3 * pe * dt)); c.comp = this.iE * (1 - pe); c.cabeceo = Math.min(c.cabeceo, 0.1 - 0.5 * pe); this.cab = Math.min(this.cab, o.cab); } }
   }
 }

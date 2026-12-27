@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v32 (27 dic 2026): pérdida y barrena
+
+- `vuela/js/vuelo.js`: pasada la pérdida, el ala se calcula en diez pedazos (cinco por lado), cada uno con su ángulo, su torcido (3 grados menos en la punta) y su propio despegue del aire. Un pedazo despegado no se recupera hasta bajar unos 4 grados (histéresis). De ahí salen solas la caída de un ala, el alerón que empeora la pérdida y la barrena. Antes de la pérdida todo sigue igual: `node vuela/pruebas/manual.mjs` cumple los mismos nueve números del manual.
+- Lección «Barrena» (`bar`): a mano y con pedales. Pide el orden del manual: gas fuera, alerones al centro, pedal contrario a fondo, palanca adelante. Califica orden, altura perdida, velocidad y fuerza al recoger. Las vueltas y la altura son del modelo, no medidas en un avión.
+- Ajustes > Cómo se porta el avión: «Fácil» regresa a la física de antes (`av.facil`). Las ayudas (`Apoyo`) sueltan el alerón y frenan el giro con el pie dentro de la pérdida.
+- Ideas de JSBSim (histéresis) y Aircraft-Physics (ala por secciones); el código es propio.
+
+Deshacer: volver a 85f409f (v31).
+
 ## v31 (27 dic 2026): el hangar de noche
 
 Con el motor nuevo el hangar salía a oscuras de noche: vuelven sus lámparas (`viste.ts`) y la luz del piso (`faro` en `terreno.ts`). Deshacer: volver a b7cfd61 (v30).
