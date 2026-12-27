@@ -4,7 +4,9 @@ import { abs, attribute, cameraPosition, positionWorld, clamp, dFdx, dFdy, dot, 
 import * as THREE from 'three/webgpu';
 
 export const R = 6371008.8, RAD = Math.PI / 180, LAT0 = 19.4, LON0 = -99.1, KX = R * RAD * Math.cos(LAT0 * RAD), KY = R * RAD, LOSA = 5120;
-const F = { lon: -100.5, lat: 20, w: 3072, h: 2048, d: 1024 }, L = { lon: -108, lat: 26, w: 1280, h: 1024, d: 64 };
+const F = { lon: -100.5, lat: 20, w: 3072, h: 2048, d: 1024 }, L = { lon: -118, lat: 33, w: 2048, h: 1280, d: 64 };
+// la ventana que se mueve contigo fuera del Valle: ver Ventana en vuela/js/mundo.js
+export const VN = 1024, VE = KX / 240, VS = KY / 240;
 type N = any;
 const f = float;
 
@@ -16,9 +18,12 @@ export function crearMarco() {
 export type Marco = ReturnType<typeof crearMarco>;
 
 export function crearRelieve(mundo: any, marco: Marco) {
-  const u = mundo.u, tF = u.uFina.value, tL = u.uLejos.value, tN = u.uNorm.value;
+  const u = mundo.u, tF = u.uFina.value, tL = u.uLejos.value, tN = u.uNorm.value, uVC = uniform(new THREE.Vector4()), hh = new THREE.DataTexture(new Float32Array(VN * VN), VN, VN, THREE.RedFormat, THREE.FloatType), hN = new THREE.DataTexture(new Uint8Array(VN * VN * 2).fill(127), VN, VN, THREE.RGFormat); hh.needsUpdate = true; hN.generateMipmaps = true; hN.minFilter = THREE.LinearMipmapLinearFilter; hN.magFilter = THREE.LinearFilter; hN.unpackAlignment = 1; hN.anisotropy = 4; hN.needsUpdate = true; /* la tarjeta deja 16 imágenes por sombreador: la foto y las normales del Valle y las de la ventana se turnan el mismo lugar (uFue 0 o 1) */ const nT = texture(tN), uFue = uniform(0);
   const celF = (en: N) => vec2(en.x.mul(1 / KX).add(LON0 - F.lon).mul(F.d), f(F.lat - LAT0).sub(en.y.mul(1 / KY)).mul(F.d));
   const celL = (en: N) => vec2(en.x.mul(1 / KX).add(LON0 - L.lon).mul(L.d), f(L.lat - LAT0).sub(en.y.mul(1 / KY)).mul(L.d));
+  const celV = (en: N) => vec2(en.x.sub(uVC.x).div(VE), uVC.y.sub(en.y).div(VS));
+  /** cuánto pesa la ventana en ese punto */
+  const enV = (en: N) => { const p = celV(en), a = smoothstep(vec2(2), vec2(60), p).mul(smoothstep(vec2(VN - 61), vec2(VN - 3), p).oneMinus()); return a.x.mul(a.y).mul(uVC.z); }, uvV = (en: N) => celV(en).add(.5).div(VN), uvL = (en: N) => celL(en).div(vec2(L.w, L.h));
   const lee = (t: N, x: N, y: N, w: number, h: number) => textureLoad(t, ivec2(clamp(x, int(0), int(w - 1)), clamp(y, int(0), int(h - 1)))).x;
   const bil = (t: N, p: N, w: number, h: number) => { const i = ivec2(floor(p)).toVar(), g = p.sub(floor(p)).toVar(); return mix(mix(lee(t, i.x, i.y, w, h), lee(t, i.x.add(1), i.y, w, h), g.x), mix(lee(t, i.x, i.y.add(1), w, h), lee(t, i.x.add(1), i.y.add(1), w, h), g.x), g.y); };
   const cub = (a: N, b: N, c: N, d: N, t: N) => b.add(t.mul(0.5).mul(c.sub(a).add(t.mul(a.mul(2).sub(b.mul(5)).add(c.mul(4)).sub(d).add(t.mul(b.sub(c).mul(3).add(d).sub(a)))))));
@@ -27,14 +32,14 @@ export function crearRelieve(mundo: any, marco: Marco) {
   const pistas = mundo.pistas as any[];
   const conPistas = (en: N, h: N) => { for (const p of pistas) { const q = en.sub(vec2(p.e0, p.n0)).toVar(), s = q.x.mul(p.ue).add(q.y.mul(p.un)).toVar(), t = abs(q.x.mul(p.un).sub(q.y.mul(p.ue))); const dd = length(vec2(max(max(s.negate().sub(260), s.sub(p.L + 260)), f(0)), max(t.sub(160), f(0)))); const x = clamp(f(1).sub(dd.div(420)), f(0), f(1)).toVar(); h.assign(mix(h, f(p.elev), x.mul(x).mul(f(3).sub(x.mul(2))))); } };
   /** fina = true: la misma curva de tres grados que lee la física */
-  const altura = (fina: boolean) => Fn(([en]: [N]) => { const p = celF(en).toVar(), d = dentro(p).toVar(), h = f(0).toVar(); If(d.lessThan(1), () => { h.assign(bil(tL, celL(en), L.w, L.h)); }); If(d.greaterThan(0), () => { h.assign(mix(h, fina ? bic(tF, p, F.w, F.h) : bil(tF, p, F.w, F.h), d)); }); if (fina) conPistas(en, h); return h; });
+  const altura = (fina: boolean) => Fn(([en]: [N]) => { const p = celF(en).toVar(), d = dentro(p).toVar(), h = f(0).toVar(); If(d.lessThan(1), () => { const v = enV(en).toVar(); If(v.lessThan(1), () => { h.assign(max(bil(tL, celL(en), L.w, L.h), f(0))); }); If(v.greaterThan(0), () => { h.assign(mix(h, max(fina ? bic(hh, celV(en), VN, VN) : bil(hh, celV(en), VN, VN), f(0)), v)); }); }); If(d.greaterThan(0), () => { h.assign(mix(h, fina ? bic(tF, p, F.w, F.h) : bil(tF, p, F.w, F.h), d)); }); if (fina) conPistas(en, h); return h; });
   const alturaFina = altura(true), alturaBasta = altura(false);
   const uvMapa = (en: N) => vec2(en.x.mul(1 / KX).add(LON0 - F.lon).div(3), f(F.lat - LAT0).sub(en.y.mul(1 / KY)).div(2));
   const enMapa = (uv: N) => { const b = smoothstep(vec2(0), vec2(0.02), uv).mul(smoothstep(vec2(0.98), vec2(1), uv).oneMinus()); return b.x.mul(b.y); };
-  const sampleTerrainDemTSL = (xz: N) => { const en = marco.en(xz), uv = uvMapa(en), n = texture(tN, uv).xy.mul(2).sub(1).mul(enMapa(uv)); const d = positionWorld.xz.sub(cameraPosition.xz); /* la altura ya viene de los vértices */ return vec4(positionWorld.y.add(dot(d, d).div(2 * 6_371_000)), n.x, n.y, f(1)); };
+  const sampleTerrainDemTSL = (xz: N) => { const en = marco.en(xz), uv = uvMapa(en), em = enMapa(uv).toVar(), n = nT.sample(mix(uv, uvV(en), uFue)).xy.mul(2).sub(1).mul(mix(em, enV(en), uFue)); const d = positionWorld.xz.sub(cameraPosition.xz); /* la altura ya viene de los vértices */ return vec4(positionWorld.y.add(dot(d, d).div(2 * 6_371_000)), n.x, n.y, f(1)); };
   const sampleTerrainSunTSL = Fn(([xz, sol, _w]: [N, N, N]) => { const en = marco.en(xz).toVar(), h0 = bil(tF, celF(en), F.w, F.h).add(6).toVar(), hz = f(-1).toVar(); for (const d of [140, 300, 600, 1100, 1900, 3200, 5200]) { const q = en.add(vec2(sol.x, sol.z.negate()).mul(d)), p = celF(q); hz.assign(max(hz, lee(tF, int(p.x), int(p.y), F.w, F.h).sub(h0).div(d))); } return mix(f(1), smoothstep(f(-0.05), f(0.05), sol.y.sub(hz)), f(0.85)); });
   const uno = () => f(1);
-  return { samplers: { computeMidWeightTSL: uno, computeDetailWeightTSL: uno, sampleTerrainDemTSL, sampleTerrainSunTSL }, alturaFina, alturaBasta, uvMapa, enMapa, celF };
+  return { samplers: { computeMidWeightTSL: uno, computeDetailWeightTSL: uno, sampleTerrainDemTSL, sampleTerrainSunTSL }, alturaFina, alturaBasta, uvMapa, enMapa, celF, uVC, enV, uvV, uvL, hh, hN, tN, nT, uFue };
 }
 export type Relieve = ReturnType<typeof crearRelieve>;
 

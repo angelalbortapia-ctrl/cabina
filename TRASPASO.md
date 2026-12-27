@@ -1,6 +1,6 @@
 # Traspaso de Cabina
 
-Estado al 27 de diciembre de 2026. Publicado: **v53** (el mando, ráfagas, cámara y «Con tu música»). Antes, la **v52** (`main`; voces nuevas y «Tu vuelo en vivo» en Roku). La v51 (`9bc6e86`) arregló el botón del asiento. La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
+Estado al 27 de diciembre de 2026. Publicado: **v54** (Los Cabos y México completo). La **v53** (el mando, ráfagas, cámara y «Con tu música»). Antes, la **v52** (`main`; voces nuevas y «Tu vuelo en vivo» en Roku). La v51 (`9bc6e86`) arregló el botón del asiento. La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
 
 La cabina (`vuela/`) está explicada módulo por módulo en `README.md`. Léelo antes de cambiar algo.
 
@@ -12,7 +12,7 @@ La cabina (`vuela/`) está explicada módulo por módulo en `README.md`. Léelo 
 
 ## 2. Lo que falta, en este orden
 
-1. **Todo México:** terreno, foto y aeropuertos reales del país. Hace falta bajar datos de `s3.amazonaws.com`, `elevation-tiles-prod.s3.amazonaws.com`, `sentinel-cogs.s3.us-west-2.amazonaws.com` y `overturemaps-us-west-2.s3.us-west-2.amazonaws.com`; la red de la sesión del 27 de diciembre los bloqueó. Idea de armado: por regiones, cada una con su origen (`LAT0`, `LON0`, `F`, `L` de `mundo.js`), porque esos números van escritos en los sombreadores de los dos motores.
+1. **Todo México:** el terreno ya está (v54, `traspaso/datos/mexico.py`, sin usar los sitios bloqueados). Falta: más aeropuertos (hoy solo Los Cabos; las pistas van fijas en los sombreadores, máximo 8), plataformas y ciudades fuera del Valle, y foto de 10 m, que sí pide `sentinel-cogs.s3...`.
 2. **Carrera de piloto:** horas, licencias y aviones. `bitacora.js` ya guarda las horas de cada vuelo en `mem.libro`.
 3. **El cielo de ahorita:** clima, viento y hora reales de donde está. La ubicación, solo con permiso.
 
