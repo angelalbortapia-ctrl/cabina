@@ -47,6 +47,13 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v52 (27 dic 2026): voces nuevas y tu vuelo en la tele
+
+- **Voces** (`datos/voz2/`): todas se volvieron a grabar con Supertonic 3, cuatro voces de hombre, una por papel. El reclamo era que el instructor sonaba a robot: era una voz de 8 kHz. Ahora el instructor va a 24 kHz y la radio a 16, con un codificador que busca el menor ruido (`adpcm.c`), uniones más suaves y frases más largas de un solo aliento (vientos, autorizaciones, alturas y tráfico completos), y los filtros de radio e interfono (`_voz` en `sonido.js`) aprietan menos. Se arman igual que antes; se rehacen con `lista.mjs`, `graba.py` y `adpcm.c`, que están en la rama de trabajo.
+- **Tu vuelo en vivo** (`vuela/js/entele.js` y `roku/app/components/Vuelo.*`): si la tele está enlazada, el juego manda cada dos segundos posición, altura, velocidad y rastro del avión del simulador. La tele abre sola el mapa con la trayectoria pintada por altura; al aterrizar enseña la nota y la final vista de lado contra la senda de 3 grados. OK cambia entre seguir al avión y ver todo el vuelo. Se apaga en Ajustes, Tu tele. Viaja solo el avión del juego, nunca tu ubicación. Hay que instalar otra vez `roku/Cabina-Roku.zip` (versión 1.1).
+- Servidor: `tele_vuela`, `tele_vuelo` y la tabla `tele.vuelo` (al final de `supabase/tele.sql`). Lo que ya existía no se tocó.
+- Deshacer: `git revert` hasta 9bc6e86 (v51). En Supabase: `drop function public.tele_vuela(uuid, jsonb), public.tele_vuelo(text, bigint); drop table tele.vuelo;`
+
 ## v51 (27 dic 2026): el botón del asiento
 
 El panel del asiento se abría pero no recibía toques (`#vuelo` los deja pasar y a `#asiento` le faltaba `pointer-events`), así que el vuelo se quedaba detenido. Prueba: `toca.js` lo opera con toques en cuatro tamaños de pantalla, parado y acostado. Deshacer: `git revert` hasta 2a0b3e3 (v50).
@@ -54,7 +61,7 @@ El panel del asiento se abría pero no recibía toques (`#vuelo` los deja pasar 
 ## v50 (27 dic 2026): el asiento, la radio y el vidrio
 
 - **Asiento** (`ASI`, `abreAsi` en `app.js`): en la cabina, el botón de la silla abre acercamiento, altura, distancia e inclinación, con tres posiciones hechas. Con dos dedos también se acerca. Se guarda aparte para parado y acostado en `mem.cam`. De fábrica la vista ahora enseña más ventana.
-- **Voces** (`vuela/js/voces.js`, `datos/voz1/`): la voz del teléfono no se puede pasar por un filtro, así que las frases van grabadas por pedazos (784, unos 3 MB) y se arman como los avisos automáticos: matrículas, números y rumbos se juntan al momento. Si falta una palabra, habla la voz del teléfono. Son sintéticas (Kokoro y Piper, ver `datos/LICENCIAS.md`); no son grabaciones de controladores.
+- **Voces** (`vuela/js/voces.js`): la voz del teléfono no se puede pasar por un filtro, así que las frases van grabadas por pedazos (784, unos 3 MB) y se arman como los avisos automáticos: matrículas, números y rumbos se juntan al momento. Si falta una palabra, habla la voz del teléfono. Son sintéticas (Kokoro y Piper, ver `datos/LICENCIAS.md`); no son grabaciones de controladores.
 - **Radio e interfono** (`sonido.js`): la torre, el centro y los demás pasan por banda de VHF (300 a 2,700 Hz), volumen emparejado, saturación y estática que crece con la distancia. El instructor va por el interfono, más limpio. El motor baja cuando alguien habla y, con los audífonos puestos (Ajustes), pierde lo agudo. Lo que contestas bien también se oye salir.
 - **Motor**: se suma el zumbido real de un Lycoming grabado dentro de una cabina (CC0) que sigue tus RPM. Es de un helicóptero Robinson; el motor es de la misma marca que el de la 172S, no el mismo. Las turbinas del King Air siguen generadas.
 - **Vidrio**: polvo, rayitas y resplandor en el parabrisas cuando vas contra el sol (`cabVidrio` en `pintura.js`, los dos motores).

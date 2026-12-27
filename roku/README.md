@@ -16,7 +16,11 @@ App de uso personal para Roku, hecha con BrightScript y SceneGraph. No está en 
 Se escoge en la tele y se guarda solo ahí. Ninguna petición la lleva: las distancias se calculan en la tele.
 
 ## El iPhone maneja la tele
-`tele.js` en la web y `supabase/tele.sql`. La tele pide un código de seis letras que dura diez minutos; el iPhone lo escribe o lee el QR. Solo viaja qué avión se tocó. Para quitarlo: `drop schema tele cascade` y las cinco funciones `public.tele_*`.
+`tele.js` en la web y `supabase/tele.sql`. La tele pide un código de seis letras que dura diez minutos; el iPhone lo escribe o lee el QR. Viaja qué avión se tocó y, si vuelas en el simulador, la posición del avión del juego. Para quitarlo: `drop schema tele cascade` y las siete funciones `public.tele_*`.
+
+## Tu vuelo en vivo
+`components/Vuelo.*` pinta lo que manda `vuela/js/entele.js`. Con un vuelo en pantalla la tele pregunta cada 1.7 segundos; sin vuelo, cada 4. Prueba: `node arma/prueba/vuelo.mjs` hace un vuelo de mentira y `manda-vuelo.js` se lo pasa al simulador.
+
 
 ## Límites
 El tablero es lo que alcanza a ver el radar, no el horario oficial. Las posiciones vienen de redes de aficionados y pueden ir unos segundos atrás.

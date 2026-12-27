@@ -1,8 +1,8 @@
 // Corre la app en el simulador y sigue un guion: "t:tecla" o "t=foto.png" separados por espacio (t en segundos).
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), http = require('http');
 const B = require('./node_modules/brs-node/bin/brs.node.js'), { createCanvas, ImageData } = require('canvas');
-const P = +(process.env.PUERTO || 8099), dir = process.env.SALIDA || '/home/user/sim/fotos'; fs.mkdirSync(dir, { recursive: true });
-const app = fs.mkdtempSync('/tmp/roku-'); fs.cpSync('/home/user/cabina/roku/app', app, { recursive: true });
+const P = +(process.env.PUERTO || 8099), dir = process.env.SALIDA || __dirname + '/fotos'; fs.mkdirSync(dir, { recursive: true });
+const app = fs.mkdtempSync('/tmp/roku-'); fs.cpSync(path.join(__dirname, '../../app'), app, { recursive: true });
 const L = `http://127.0.0.1:${P}`; fs.writeFileSync(app + '/source/fuentes.brs', `function fuentes() as object
  return { trafico: [ { n: "airplanes.live", u: "${L}/trafico?{la}{lo}{r}", h: "${L}/hex?h={hex}" }, { n: "adsb.fi", u: "${L}/trafico?b{la}{lo}{r}", h: "${L}/hex?h={hex}" } ], clima: "${L}/wx", cabina: "${L}/cabina", rpc: "${L}/rpc/", clave: "", web: "https://angelalbortapia-ctrl.github.io/cabina/" }
 end function`);

@@ -5,5 +5,5 @@
 - `lejos.png`, `lejos.webp`: Copernicus DEM GLO-90, © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH, proporcionado por la Unión Europea y la ESA.
 - `e/`, `torres2.bin`, `n/`, `aero/`, `aero.json`, `capas.webp`: derivados de Overture Maps Foundation (diciembre de 2026), con datos de © colaboradores de OpenStreetMap, Microsoft y Google. Base de datos bajo la licencia abierta ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 - `nubes-*.webp`: hechas para esta app.
-- `voz1/`: voces sintéticas hechas para esta app con Kokoro-82M (Apache 2.0) y la voz «claude» es_MX de Piper (Apache 2.0). No son de personas ni de controladores reales.
+- `voz2/`: voces sintéticas hechas para esta app con Supertonic 3 de Supertone (pesos con licencia OpenRAIL-M, que deja publicar los audios; código MIT). No son de personas ni de controladores reales.
 - `son1/lycoming.bin`: a partir de «Helicopter interior of a Robinson», de geoffvt (freesound.org, sonido 862786), CC0 1.0.

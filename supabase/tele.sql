@@ -95,3 +95,33 @@ end $$;
 revoke all on function tele.pasa(text, int) from public, anon, authenticated;
 revoke all on function public.tele_abre(text), public.tele_une(text), public.tele_manda(uuid, jsonb), public.tele_lee(text, bigint), public.tele_suelta(text) from public;
 grant execute on function public.tele_abre(text), public.tele_une(text), public.tele_manda(uuid, jsonb), public.tele_lee(text, bigint), public.tele_suelta(text) to anon;
+
+-- ---------- Tu vuelo del simulador en la tele (migración tele_vuelo_en_vivo, 27 dic 2026) ----------
+-- El iPhone deja cómo va el avión del juego cada dos segundos y la tele lo recoge. Solo se guarda lo último y nunca la ubicación de nadie.
+create table tele.vuelo (tv text primary key references tele.enlace (tv) on delete cascade, n bigint not null default 0, v jsonb not null, t timestamptz not null default now());
+alter table tele.vuelo enable row level security;
+revoke all on tele.vuelo from public, anon, authenticated;
+
+create function public.tele_vuela(p_llave uuid, p_v jsonb) returns json language plpgsql security definer set search_path = '' as $$
+declare h text; vi timestamptz; k int;
+begin
+  if p_v is null or jsonb_typeof(p_v) <> 'object' or length(p_v::text) > 12000 or coalesce(p_v->>'id', '') !~ '^[0-9a-z]{4,16}$' then return json_build_object('error', 'vuelo'); end if;
+  select tv, visto into h, vi from tele.enlace where llave = p_llave and enlazada;
+  if h is null then return json_build_object('error', 'enlace'); end if;
+  insert into tele.vuelo as w (tv, n, v) values (h, 1, p_v)
+  on conflict (tv) do update set n = w.n + 1, v = excluded.v, t = now() where w.t < now() - interval '700 milliseconds' or excluded.v ? 'fin';
+  return json_build_object('ok', true, 'encendida', vi > now() - interval '45 seconds');
+end $$;
+
+create function public.tele_vuelo(p_tv text, p_desde bigint) returns json language plpgsql security definer set search_path = '' as $$
+declare w tele.vuelo;
+begin
+  select q.* into w from tele.vuelo q join tele.enlace e on e.tv = q.tv
+  where q.tv = encode(sha256(convert_to(coalesce(p_tv, ''), 'UTF8')), 'hex') and e.enlazada and q.t > now() - case when q.v ? 'fin' then interval '3 minutes' else interval '45 seconds' end;
+  if w.tv is null then return json_build_object('n', 0); end if;
+  if w.n = p_desde then return json_build_object('n', w.n); end if;
+  return json_build_object('n', w.n, 'hace', round(extract(epoch from now() - w.t)::numeric, 1), 'v', w.v);
+end $$;
+
+revoke all on function public.tele_vuela(uuid, jsonb), public.tele_vuelo(text, bigint) from public;
+grant execute on function public.tele_vuela(uuid, jsonb), public.tele_vuelo(text, bigint) to anon;

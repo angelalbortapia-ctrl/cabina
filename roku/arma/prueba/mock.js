@@ -6,7 +6,7 @@ const S = [["0d0e3a","VOI1396",18.7499,-99.874,30000,416,113,"A20N"],["0d0db8","
 const A = { MMMX:['MEX','Mexico City',19.4363,-99.0721],MMUN:['CUN','Cancun',21.0365,-86.8771],MMMY:['MTY','Monterrey',25.7785,-100.107],MMTJ:['TIJ','Tijuana',32.5411,-116.97],MMGL:['GDL','Guadalajara',20.5218,-103.311],LEMD:['MAD','Madrid',40.4719,-3.5626],KATL:['ATL','Atlanta',33.6367,-84.4281],LFPG:['CDG','Paris',49.0128,2.55],MMSM:['NLU','Santa Lucía',19.7458,-99.0153],MMMD:['MID','Merida',20.937,-89.6577],KSEA:['SEA','Seattle',47.449,-122.309],MMTG:['TGZ','Tuxtla Gutiérrez',16.5636,-93.0225],SAEZ:['EZE','Buenos Aires',-34.8222,-58.5358],KJFK:['JFK','New York',40.6398,-73.7789],MMPR:['PVR','Puerto Vallarta',20.6801,-105.254],MMVR:['VER','Veracruz',19.1459,-96.1873] };
 const R = { VOI1396:'MMPR-MMMX',AMX188:'MMMX-MMTJ',AFR6722:'KATL-MMSM',VIV1358:'MMMX-MMMY',DAL589:'KATL-MMMX',VIV7305:'MMMY-MMMX',DAL585:'KATL-MMMX',SLI2041:'MMTG-MMMX',VOI1253:'MMMD-MMTJ',VOI710:'MMMX-MMTJ',IBE0308:'MMMX-LEMD',AMX121:'MMMX-KSEA',IBE0311:'LEMD-MMMX',VIV2286:'KJFK-MMMX',VIV4008:'MMMY-MMSM',AMX556:'MMMX-MMMD',VOI803:'MMUN-MMMX',AMX695:'SAEZ-MMMX',VIV1025:'MMMX-MMUN',VOI1712:'MMMX-MMGL',VIV3104:'MMUN-MMSM',AMX403:'KJFK-MMMX' };
 const t0 = Date.now(), ap = (k) => ({ i: k, a: A[k][0], n: A[k][1], c: A[k][1], la: A[k][2], lo: A[k][3] });
-let n = 0, orden = null, abierta = false; const log = [];
+let vue = null, vN = 0, vT = 0, n = 0, orden = null, abierta = false; const log = [];
 const lista = () => { const s = (Date.now() - t0) / 1000; return S.map(([hex, flight, la, lo, alt, gs, tr, t, vs]) => { const d = alt === 'ground' ? 0 : gs * 0.000514444 * s / 111.195, r = tr * Math.PI / 180; const v = vs ?? (({ A321: 1800, A320: hex === 'a699b0' ? 2100 : -1400, B738: hex === 'ad526b' ? 1900 : -1500, A359: hex === '347388' ? 1300 : -1700 })[t] || 0); return { hex, flight: flight + ' ', r: 'XA-' + flight.slice(-3), t, alt_baro: alt === 'ground' ? alt : Math.round(alt + v * s / 60), gs, track: tr, baro_rate: v, lat: +(la + d * Math.cos(r)).toFixed(5), lon: +(lo + d * Math.sin(r) / Math.cos(la * Math.PI / 180)).toFixed(5), category: 'A3', seen_pos: 1, squawk: '1200' }; }); };
 http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x'); let b = ''; q.on('data', (c) => b += c); q.on('end', () => {
@@ -23,8 +23,9 @@ http.createServer((q, r) => {
     if (u.pathname.startsWith('/rpc/')) { const f = u.pathname.slice(5), d = JSON.parse(b || '{}');
       if (f === 'tele_abre') { abierta = true; return j({ codigo: 'K7M2QX' }); }
       if (f === 'tele_suelta') { abierta = false; n = 0; return j({ ok: true }); }
+      if (f === 'tele_vuelo') { if (!vue) return j({ n: 0 }); return j(d.p_desde === vN ? { n: vN } : { n: vN, hace: (Date.now() - vT) / 1000, v: vue }); }
       if (f === 'tele_lee') return j({ enlazada: n > 0, nueva: n === 1, n, o: orden }); }
-    if (u.pathname === '/manda') { n++; orden = JSON.parse(b || '{}'); return j({ n }); }
+    if (u.pathname === '/manda') { const o = JSON.parse(b || '{}'); if (o.vuelo) { vue = o.vuelo; vN++; vT = Date.now(); return j({ vN }); } n++; orden = o; return j({ n }); }
     if (u.pathname === '/log') return j(log);
     r.writeHead(404); r.end();
   });
