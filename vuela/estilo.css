@@ -182,3 +182,17 @@ html:not(.parado) .rodando.enCabina #guia{top:auto;bottom:calc(12px + var(--b));
 #vuelo:has(#dice.zona:not([hidden])) .botones,#vuelo:has(#dice.zona:not([hidden])) #zonaP{display:none}
 
 #cualAv{margin:0 0 12px}
+
+/* la lista de emergencia: se palomea sola y cada renglón te acerca la pieza */
+#lista{pointer-events:auto;position:absolute;left:calc(12px + var(--l));top:calc(112px + var(--t));width:min(256px,30%);background:rgba(255,255,255,.93);border-radius:14px;padding:4px 5px 6px;font-size:14px;line-height:1.2;color:#14202c;z-index:2;box-shadow:0 2px 14px rgba(0,0,0,.18)}
+#lista .cab{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;background:none;font:inherit;color:#a11a12;padding:8px 9px;text-align:left}#lista .cab .num{color:#566473;white-space:nowrap}
+#lista ol{list-style:none;margin:0;padding:0}#lista li button{position:relative;display:block;width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:8px 8px 8px 31px;border-radius:9px}#lista li button::before{content:'';position:absolute;left:9px;top:50%;width:12px;height:12px;margin-top:-7.5px;border:1.5px solid #8593a1;border-radius:50%}
+#lista .va button{background:#fff1d6;font-weight:600}#lista .ya button{color:#66727e}#lista .ya button::before{background:#1f9d5b;border-color:#1f9d5b;box-shadow:inset 0 0 0 2.5px #fff}
+#lista.chica ol,#lista.corta li:not(.va){display:none}#lista.chica{width:auto}
+.parado #lista{top:calc(152px + var(--t));width:min(250px,64vw)}.parado #vuelo:has(#dice:not([hidden])) #lista{top:calc(196px + var(--t))}
+#vuelo:has(#lista:not([hidden]):not(.chica)) #frec{display:none}
+
+/* bitácora */
+.sumas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px 14px;margin:4px 0 6px}.sumas div{display:flex;flex-direction:column}.sumas b{font-size:22px;line-height:1.15}.sumas span{font-size:14px;color:#566473}.sumas .gr{grid-column:1/-1}.sumas .gr b{font-size:44px;letter-spacing:-.02em}
+.libro{list-style:none;margin:0;padding:0}.libro li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--linea)}.libro li:first-child{border-top:0}.libro div{display:flex;flex-direction:column;gap:2px;min-width:0}.libro div.num{text-align:right;flex:none}.libro span,.libro small{font-size:14px;color:#566473}.libro .mal{color:#a11a12}
+.bita .bots{margin-top:14px}

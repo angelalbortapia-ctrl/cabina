@@ -50,6 +50,8 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 ## v47 (27 dic 2026): el instructor en vivo
 
 - `vuela/js/corrige.js`: `mira(x)` dice qué está mal en este instante según la parte del vuelo (carrera, subida, ruta, final, tocar, frenar) y `Corrige` decide cuándo decirlo: espera a que el error dure, no habla si ya lo estás arreglando, urge lo que urge, no repite encima y dice «eso» cuando queda. `mem.err` guarda lo que más te falla y con eso empieza el siguiente vuelo. No quita puntos.
+- `vuela/js/fallas.js`: las emergencias. `LISTAS` son las listas (pasos, pieza del tablero y cómo se sabe que ya); `Lista` es la tarjeta que se palomea sola y acerca la pieza al tocar un renglón; `emergencias(K)` da los vuelos `e-motor`, `e-fuego`, `e-luz`, `e-vacio` y `e-uno` (King Air); `sorpresa(K)` mete una falla en un vuelo cualquiera si está prendida en Ajustes (apagada de fábrica); `Lumbre` es el fuego y el humo. Orden y velocidades: lista de emergencia de la 172S. Lo del vacío es de práctica general, no de esa lista.
+- `vuela/js/bitacora.js`: apunta solo cada vuelo de más de un minuto en el aire en `mem.libro` (800 vuelos; lo más viejo se suma en `mem.libroS`), totales, hoja y CSV. Vive solo en el teléfono.
 - Habla con la voz del teléfono, sin ruido de radio (`Frecuencia.junto`). En Ajustes del vuelo > Instructor: hablando, por escrito o no.
 - `enVivo()` en `app.js` arma lo que mira. No se mete en la pérdida, la barrena ni mientras vuela el instructor o el automático.
 

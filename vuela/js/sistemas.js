@@ -7,20 +7,20 @@ export const SW = { alt: ['Alternador', 'Carga la batería con el motor. Sin él
 export class Sistemas {
   constructor(av) { this.av = av; this.f = {}; this.listo(0); }
   // todo prendido y en su lugar, como en cualquier vuelo que ya empezó
-  listo(noche) { Object.assign(this, { alt: 1, bat: 1, bom: 0, far: 1, ate: noche ? 1 : 0, rod: 0, nav: 1, est: 1, pit: 0, avi: 1, llave: 3, sel: 1, mez: 1, auto: true, gal: [21, 20.5], vol: 28, amp: 2, carga: 1, tOil: 185, pOil: 70, vac: 5, ceba: 0, tm: 0, frio: false, egt: 0, gph: 0, caeD: 95, caeI: 75, f: {}, clic: null }); this.mot = this.av.ctl.motor; if (!this.mot) this.f.motor = 1; this.kap = { on: false, l: 'HDG', v: 'ALT', hdg: 0, alt: 0, vs: 0 }; this.av.mezcla = 1; this.av.caida = 0; this.av.marcha = 0; }
+  listo(noche) { Object.assign(this, { alt: 1, bat: 1, bom: 0, far: 1, ate: noche ? 1 : 0, rod: 0, nav: 1, est: 1, pit: 0, avi: 1, llave: 3, sel: 1, cor: 1, mez: 1, auto: true, gal: [21, 20.5], vol: 28, amp: 2, carga: 1, tOil: 185, pOil: 70, vac: 5, ceba: 0, tm: 0, frio: false, egt: 0, gph: 0, caeD: 95, caeI: 75, f: {}, clic: null }); this.mot = this.av.ctl.motor; if (!this.mot) this.f.motor = 1; this.kap = { on: false, l: 'HDG', v: 'ALT', hdg: 0, alt: 0, vs: 0 }; this.av.mezcla = 1; this.av.caida = 0; this.av.marcha = 0; }
   // estacionado y apagado; el selector queda en un tanque, como pide la lista de apagado
   apaga() { for (const k of ['alt', 'bat', 'bom', 'far', 'ate', 'rod', 'nav', 'est', 'pit', 'avi']) this[k] = 0; this.llave = 0; this.sel = 2; this.mez = 0; this.auto = false; this.vol = 24.6; this.amp = 0; this.tOil = 75; this.pOil = 0; this.vac = 0; this.frio = true; this.av.ctl.motor = false; this.mot = false; this.f = {}; this.av.rpm = 0; this.av.o.rpm = 0; }
   // la mezcla que da más fuerza a esta altura: a nivel del mar toda rica, en Toluca bastante menos
   get mejor() { return cl(1 - (this.av.o.alt || 0) / FT * 4.4e-5, .45, 1); }
   get corr() { return this.bat && this.carga > .02 || this.alt && this.av.rpm > 900 && !this.f.alt; }
   get tanque() { const g = this.gal; return this.sel === 0 ? g[0] : this.sel === 2 ? g[1] : g[0] + g[1]; }
-  mueve(id, v) { if (id === 'llave') this.llave = cl(v ?? (this.llave + 1) % 5, 0, 4); else if (id === 'sel') this.sel = cl(v ?? (this.sel + 1) % 3, 0, 2); else if (id === 'mez') { this.mez = cl(v, 0, 1); this.auto = false; } else if (id in SW) this[id] = v ?? (this[id] ? 0 : 1); this.clic = id; }
+  mueve(id, v) { if (id === 'llave') this.llave = cl(v ?? (this.llave + 1) % 5, 0, 4); else if (id === 'sel') this.sel = cl(v ?? (this.sel + 1) % 3, 0, 2); else if (id === 'cor') this.cor = v ?? (this.cor ? 0 : 1); else if (id === 'mez') { this.mez = cl(v, 0, 1); this.auto = false; } else if (id in SW) this[id] = v ?? (this[id] ? 0 : 1); this.clic = id; }
   paso(dt) { const a = this.av, c = a.ctl, o = a.o, r = a.rpm, f = this.f; if (this.mot && !c.motor) f.motor = 1; else if (!this.mot && c.motor) f.motor = 0; /* lo que apaga el ejercicio es falla; no vuelve con la llave */ if (this.auto) this.mez = this.mejor;
-    const chispa = this.llave > 0, gas = this.tanque > .2 && !f.gasolina, rica = this.mez > .12; if (this.bom && this.bat && rica) this.ceba += dt; else if (!c.motor) this.ceba = Math.max(0, this.ceba - dt * .04);
+    const chispa = this.llave > 0, gas = this.tanque > .2 && (!f.gasolina || this.bom && this.bat) && this.cor !== 0, rica = this.mez > .12; if (this.bom && this.bat && rica) this.ceba += dt; else if (!c.motor) this.ceba = Math.max(0, this.ceba - dt * .04);
     a.marcha = this.llave === 4 && this.corr && !c.motor ? 1 : 0; if (a.marcha) { this.tm += dt; if (this.tm > 1.5 && (this.ceba > 1.8 || !this.frio) && gas && !f.motor) { c.motor = true; this.tc = 4.5; this.frio = false; } } else this.tm = 0;
     if (c.motor) { this.tc = Math.max(0, (this.tc || 0) - dt); if (!chispa || !gas || !rica && !this.tc || f.motor) c.motor = false; }
     // en vuelo la hélice sigue girando: si vuelve lo que faltaba, prende sola
-    else if (!f.motor && chispa && gas && rica && o.ias > 28 && r > 380 && !this.frio) { this.vu = (this.vu || 0) + dt; if (this.vu > 1.2) { c.motor = true; this.vu = 0; } } else this.vu = 0;
+    else if (!f.motor && chispa && gas && rica && o.ias > 25 && r > 380 && !this.frio) { this.vu = (this.vu || 0) + dt; if (this.vu > 1.2) { c.motor = true; this.vu = 0; } } else this.vu = 0;
     // mezcla: pobre de más tose; rica de más en altura ahoga
     const m = this.mejor, d = this.mez - m, ef = d > 0 ? 1 - .75 * d * d - .06 * d : 1 - 2.6 * d * d; this.ef = cl(ef, .15, 1); a.mezcla = this.auto || !c.motor ? 1 : this.ef; if (this.tc > 0) a.mezcla = 1;
     const cae = this.llave === 1 ? this.caeD : this.llave === 2 ? this.caeI : 0; a.caida = cae * cl(r / 1800, 0, 1.3) * (c.motor ? 1 : 0);
