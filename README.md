@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v34 (27 dic 2026): el avión nuevo por fuera
+
+- `modelo/`: la 172S armada desde cero con Python y Blender (`pip install bpy`), a sus medidas publicadas: 8.28 m de largo, 11.0 de envergadura, hélice de 1.93, entre ejes 1.63. `base.py` son las herramientas (superficies, recortes, normales, sombra horneada con 64 rayos por punto, archivo de salida), `c172.py` las piezas, `gente.py` piloto e instructor, `arma.py` escribe `vuela/modelo/c172.bin` (1.9 MB, 0.9 comprimido) y `c172.json` (ejes y luces). La forma salió de medir fotos y planos; no se copió ningún modelo.
+- `vuela/js/pintura.js`: pintura, remaches, juntas, mugre, telas y el disco de la hélice, por posición en el avión. Se escribe una sola vez en GLSL sencillo y `aWgsl()` la pasa a WGSL para el motor nuevo. Tres dibujos y colores ya listos (`gala()` en `cessna.js`); falta la pantalla para escogerlos.
+- `vuela/js/cessna.js` carga el modelo y mueve alerones, flaps, elevador, timón, puertas (`abre`), rueda de nariz y hélice. El disco de la hélice sale de cuánto barre la pala en un sesentavo de segundo.
+- Motor nuevo: el reflejo del cielo tiene horizonte definido, y lo transparente (vidrios, luces, hélice) ya no se pierde contra las nubes.
+- Si cambias el modelo, sube `MOD` en `cessna.js`.
+
+Pruebas: 61 de unidad, los dos motores de día, atardecer y noche, las cinco vistas, el paso de un motor al otro en vuelo. Sin ver en un iPhone real: fluidez y calor. Deshacer: volver a d9fafcb (v33).
+
 ## v33 (27 dic 2026): Cabina en la tele
 
 - `roku/`: la app para Roku, con radar, avión que pasa cerca y tablero. Se instala a mano; cómo se arma y de dónde salen los datos, en `roku/README.md`.

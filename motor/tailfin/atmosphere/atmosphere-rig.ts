@@ -100,9 +100,9 @@ export function createAtmosphereLightingRig(params: {
   const ground = uniform(palette.groundBounceColor);
   const dir = normalize(positionLocal);
   const sky = evalSkyRadiance(dir, float(0), float(1));
-  const envCol = mix(ground, sky, smoothstep(float(-0.4), float(0.04), dir.y)) as any;
+  const envCol = mix(ground, sky, smoothstep(float(-0.05), float(0.015), dir.y)) as any; // Cabina: horizonte definido, para que la lámina refleje cielo y piso
   // Cabina: reflejos menos azules, para que el avión blanco se vea blanco
-  envMat.colorNode = mix(envCol, (envCol.x.mul(0.3).add(envCol.y.mul(0.5)).add(envCol.z.mul(0.2)) as any).toVec3(), float(0.5));
+  envMat.colorNode = mix(envCol, (envCol.x.mul(0.3).add(envCol.y.mul(0.5)).add(envCol.z.mul(0.2)) as any).toVec3(), float(0.3));
   environmentScene.add(new THREE.Mesh(skyGeo, envMat));
   let environment: ReturnType<typeof pmrem.fromScene> | null = null;
   let lastPmremWeather: WeatherPreset | null = null;

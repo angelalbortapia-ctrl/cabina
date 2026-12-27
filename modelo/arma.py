@@ -1,0 +1,16 @@
+# python3 modelo/arma.py  ->  vuela/modelo/c172.bin
+import time; from c172 import *; from gente import cuerpo
+t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'c172.bin'); RAY = int(os.environ.get('RAYOS', 64))
+par = lambda m: Malla().junta(m, m.espejo())
+piel, vid, pta, vpt = fuselaje_(); forr, forp = forro(); foc, mica = faros(); cu = Malla().junta(par(piel), par(sello()), nariz(), par(ala_fija()), par(estab()), deriva(), lomo(), par(tirante()), par(pierna()), detalles(), foc)
+mar = marcos_ = marcos(); lis = listón(V_PTA, -.004, .010, .0035, (*lin('#1b1c1e'), 0, .6, 0)); cu.junta(par(mar)); puerta = Malla().junta(pta, forp, manija(), lis)
+den = Malla().junta(par(forr), asiento(-.25), asiento(.25), banca(), piso()); pil = cuerpo(-.25, lado=-1, gorra='#1d3a5f'); cop = cuerpo(.25, camisa='#2f4b66', piel=lin('#8f6548'), volante=False)
+polp = par(polaina(*EP, .98, .205, RP, .315)); poln = polaina(0, EN[1], EN[2], .84, .175, RN, .27); fl, al, el = flap(), aleron(), par(elevador()); ti = timon(); nar = tren_nariz(); llp, lln = llanta(RP, .155), llanta(RN, .125); llp2 = par(llanta(RP, .155).mueve(t=EP)); lln2 = llanta(RN, .125).mueve(t=EN); hel, con = helice(), cono()
+P = {'cu': cu, 'pd': puerta, 'pi': puerta.espejo(), 'den': den, 'pil': pil, 'cop': cop, 'polp': polp, 'poln': poln, 'fd': fl, 'fi': fl.espejo(), 'ad': al, 'ai': al.espejo(), 'el': el, 'ti': ti, 'nar': nar}
+print('formas', round(time.time() - t0, 1), {k: sum(len(p) for p in m.P) for k, m in P.items()}, 'llanta', sum(len(p) for p in llp.P)); obst = list(P.values()) + [llp2, lln2, Malla().junta(hel, con).mueve(None, HE)]
+fuera = [k for k in P if k not in ('den', 'pil', 'cop')]; som = dict(zip(fuera, sombra([P[k] for k in fuera], obst, RAY, 1.5))); dent = ['den', 'pil', 'cop']; som.update(zip(dent, sombra([P[k] for k in dent], obst, RAY, .8, minimo=.10)))
+s2 = sombra([llp, lln, hel, con], [llp], 32, .3); print('sombra', round(time.time() - t0, 1))
+Z = {k: (P[k], som[k]) for k in P}; Z.update(llp=(llp, s2[0]), lln=(lln, s2[1]), hel=(hel, None), con=(con, None), vid=(Malla().junta(par(vid), mica), None), vpd=(vpt, None), vpi=(vpt.espejo(), None), mat=(Malla().junta(calca_lado(1), calca_lado(-1)), None), mata=(Malla().junta(calca_ala(1, True), calca_ala(-1, False)), None))
+os.makedirs(os.path.dirname(RUTA), exist_ok=True); c = exporta(RUTA, Z); r = lambda p: [round(float(q), 4) for q in p]
+ref = {'he': r(HE), 'ep': r(EP), 'en': r(EN), 'bf': [r(BIS_F[0]), r(BIS_F[1])], 'ba': [r(BIS_A[0]), r(BIS_A[1])], 'be': r((0, YH, est_h(0)[1])), 'bt': [r((0, .05, est_v(.05)[1])), r((0, 1.5, est_v(1.5)[1]))], 'bp': [r(S(-.262, T_(-.262, -.36))), r(S(-.215, T_(-.215, .40)))], 'nav': r(ala_pt(XP + .165, .2, 0)), 'cola': r((0, 1.556, est_v(1.57)[2] + .02)), 'faro': r((0, 1.70, est_v(1.6)[1] - .13)), 'ate': r(ala_pt(-3.47, 0, 0) + [0, 0, -.03])}
+open(RUTA.replace('.bin', '.json'), 'w').write(json.dumps(ref)); import gzip; b = open(RUTA, 'rb').read(); print(ref); print('triángulos', sum(d['c'] for d in c['piezas'].values()) // 3, 'vértices', sum(d['n'] for d in c['piezas'].values()), 'bytes', len(b), 'gz', len(gzip.compress(b)), round(time.time() - t0, 1), 's')
