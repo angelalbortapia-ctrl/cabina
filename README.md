@@ -47,6 +47,12 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v61 (27 dic 2026): el King Air por dentro, de la mitad para arriba
+
+- `modelo/interior_king.py`: molduras en todas las ventanas, cielo de paneles, repisa, paneles de piel, bocinas, aire, luces de lectura y agarraderas. El forro usa el código 19 (dos tonos con el corte más alto).
+- Tablero de luces del techo con 14 perillas. El acomodo de letreros sale del manual del B200; el lugar exacto de cada perilla es aproximado. Tocar la izquierda sube la luz del tablero y tocar la derecha prende la de cabina; las demás son de adorno.
+- Viseras que bajan al tocarlas, igual que en la Cessna (`techo` se comparte entre los dos tableros).
+
 ## v60 (27 dic 2026): la Cessna por dentro, de la mitad para arriba
 
 - `modelo/interior.py` arma lo de arriba de la 172S desde la misma cáscara del avión: cielo de paneles, molduras con reborde en parabrisas y ventanas, repisa, paneles de piel en las puertas, consola con bocina y luces, y ventilas de aire. Postes más delgados: el parabrisas se recorrió 3 cm hacia atrás en las orillas.
