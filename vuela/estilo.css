@@ -155,3 +155,11 @@ button:focus-visible{outline:3px solid #2c7be0;outline-offset:2px}
 .parado #centra{right:14px;bottom:calc(184px + var(--b))}.parado .conPies #centra{left:auto;right:14px;bottom:calc(282px + var(--b))}.parado #vuelo:has(#radio:not([hidden])) #centra{display:none}
 .parado #repT{right:64px;flex-wrap:wrap;gap:2px 12px}.parado #repN{width:auto;left:14px;right:14px;max-width:none;transform:none;flex-wrap:wrap}
 #fin .fila button:first-child{flex:1 0 100%}
+
+/* volar inclinando: la palanca se vuelve un indicador chico y la pantalla queda para ver alrededor */
+#vuelo.inclina:not(.dedo) #zonaP{display:none}#vuelo.inclina #palanca:not(.on){transform:scale(.62);transform-origin:100% 100%;opacity:.7}#vuelo.inclina #palanca:not(.on)::after{content:'';position:absolute;inset:59px;border-radius:50%;border:2px solid rgba(255,255,255,.8)}
+#centra{right:calc(124px + var(--r));background:#fff;color:var(--azul);font-size:16px;padding:0 20px}.parado #centra{right:14px;bottom:calc(126px + var(--b))}.parado .conPies #centra{bottom:calc(282px + var(--b))}
+.nivel{margin:14px auto 2px;width:min(230px,70%)}.nivel svg{display:block;width:100%;fill:var(--azul);overflow:visible}.nivel svg g{transform-origin:0 0}
+.nivel{position:relative;padding:16px 0}.nivel::before{content:'';position:absolute;left:-10%;right:-10%;top:50%;border-top:2px dashed #b9c6d4}
+.acostado .cen .nivel{width:150px;margin-top:6px;padding:10px 0}
+#hojaC h4{margin:16px 0 7px;font-size:15px;font-weight:600}.raya{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--tinta2);min-height:44px}.raya input{flex:1;min-width:0;height:44px;accent-color:var(--azul)}.mandoS h3:first-child{margin-top:22px}.maneja{display:block;margin:6px auto 0}

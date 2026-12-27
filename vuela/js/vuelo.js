@@ -148,14 +148,22 @@ export class Apoyo {
       c.alabeo = cl(px * (this.ped ? 0.6 : this.on ? 0.2 : 0.5) - (this.on ? 2.5 * o.ala + 0.6 * w[0] : 0), -1, 1); const lib = this.on ? Math.max(0, o.cab - 0.13) * 14 + Math.max(0, w[1]) * 1.6 : 0; c.cabeceo = cl(Math.max(py, this.on ? c.freno * 0.6 : -1) - lib, -1, 1); c.comp += (0.06 - c.comp) * Math.min(1, dt); c.timon = cl((this.ped ? pie : pie || px) * 0.95, -1, 1); this.reinicia(); return;
     }
     if (!this.on) { c.cabeceo = py; c.alabeo = px; c.timon = pie; return; }
-    if (Math.abs(py) > 0.03) this.cab = cl(this.cab + py * 0.22 * dt * (py > 0 ? 1 : 1.1), -0.42, 0.42);
-    this.cab += cl(o.cab - this.cab, -0.12, 0.12) * Math.min(1, dt * (Math.abs(py) > 0.03 ? 1.4 : 0.12));
+    // con el teléfono inclinado la nariz obedece a cuánto lo inclinas, no a cuánto tiempo: derecho es volar nivelado
+    if (this.dirY != null) {
+      const gam = Math.asin(cl(o.vs / Math.max(20, o.tas), -0.5, 0.5)), niv = cl((o.cab - gam) / Math.max(0.6, Math.cos(o.ala)), -0.09, 0.085); this.nv = this.nv == null ? niv : this.nv + (niv - this.nv) * Math.min(1, dt * 0.9);
+      const y = this.dirY, vm = a.flap > 0.5 ? 27.5 : 31.5; let q = this.nv + y * (y > 0 ? 0.17 : 0.24); if (y > -0.2 && o.agl > 15 && o.ias < vm + 2 && !this.libre) q -= cl((vm + 2 - o.ias) * 0.022, 0, 0.16);
+      this.cab += cl(q - this.cab, -0.42 * dt, 0.38 * dt);
+    } else {
+      this.nv = null;
+      if (Math.abs(py) > 0.03) this.cab = cl(this.cab + py * 0.22 * dt * (py > 0 ? 1 : 1.1), -0.42, 0.42);
+      this.cab += cl(o.cab - this.cab, -0.12, 0.12) * Math.min(1, dt * (Math.abs(py) > 0.03 ? 1.4 : 0.12));
+    }
     if (this.dir != null) this.ala += cl(this.dir * 0.56 - this.ala, -1.3 * dt, 1.3 * dt);
     else if (Math.abs(px) > 0.03) this.ala = cl(this.ala + px * 0.5 * dt, -0.72, 0.72);
     else if (Math.abs(this.ala) < (this.ped ? 0.012 : 0.07)) this.ala *= Math.exp(-dt * 1.5);
     // no deja jalar hasta la pérdida: la nariz cede cuando suena la bocina
     if (!this.libre && (o.aviso > 0.4 || o.perdida > 0.1)) this.cab = Math.min(this.cab, o.cab - 0.05);
-    if (Math.abs(py) <= 0.03) this.cab += (cl(this.cab, -0.055, 0.17) - this.cab) * Math.min(1, dt * 0.5);
+    if (this.dirY == null && Math.abs(py) <= 0.03) this.cab += (cl(this.cab, -0.055, 0.17) - this.cab) * Math.min(1, dt * 0.5);
     const ep = this.cab - o.cab; this.iE = cl(this.iE + 1.1 * ep * dt, -0.9, 0.9);
     c.comp = this.iE; c.cabeceo = cl(3.4 * ep - 0.75 * w[1], -1, 1);
     const ea = this.ala - o.ala; this.iA = cl(this.iA + 0.35 * ea * dt, -0.3, 0.3); c.alabeo = cl(2.0 * ea - 0.42 * w[0] + this.iA, -1, 1);

@@ -47,6 +47,12 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v35 (27 dic 2026): el control de inclinar, rehecho
+- **Qué fallaba:** el cero se ponía solo con la primera postura quieta (la de tocar el menú), así que el avión se la pasaba jalando o empujando; la inclinación pedía velocidad de cabeceo y unos grados de más se iban acumulando hasta la picada; y si empujabas de más, una corrección automática volteaba los dos ejes.
+- **`js/inclina.js`:** el cero lo pone él («Agárralo como vas a volar» → Listo, o Centrar en vuelo) y nunca cambia solo. Zona quieta en grados, cinco pasos de respuesta y filtro del temblor. Usa solo la gravedad, sin integrar, así que no se corre con el tiempo.
+- **`js/vuelo.js`, `Apoyo.dirY`:** inclinar pide un ángulo, no un tiempo: derecho es volar nivelado y soltarse regresa a nivelado. Cerca de la velocidad de pérdida baja la nariz, salvo en las prácticas de pérdida.
+- Inclinando, la pantalla ya no es palanca: el dedo sirve para ver alrededor. En pausa, «Cómo lo vuelas» cambia a palanca en pantalla.
+
 ## v34 (27 dic 2026): el avión nuevo por fuera
 
 - `modelo/`: la 172S armada desde cero con Python y Blender (`pip install bpy`), a sus medidas publicadas: 8.28 m de largo, 11.0 de envergadura, hélice de 1.93, entre ejes 1.63. `base.py` son las herramientas (superficies, recortes, normales, sombra horneada con 64 rayos por punto, archivo de salida), `c172.py` las piezas, `gente.py` piloto e instructor, `arma.py` escribe `vuela/modelo/c172.bin` (1.9 MB, 0.9 comprimido) y `c172.json` (ejes y luces). La forma salió de medir fotos y planos; no se copió ningún modelo.
