@@ -46,3 +46,9 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Instructor** (`instructor.js`, `piloto.js`): enseña, suelta y toma los mandos; 8 puntos por vez. Se apaga en Ajustes del vuelo.
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
+
+## v25: lo que se veía básico
+- Cabina del avión del radar (`ir.js`): poste, sello, visera, limpiador y consola dibujados; las perillas son adorno, porque el radar no dice qué lleva seleccionado el piloto.
+- Azoteas (`Azoteas` en `ciudad.js`): tinacos y cuartos en las casas a menos de 650 m, inventados sobre edificios reales. Se apagan en calidad 1.
+- Con la hora en «Ahora», los vuelos de noche se hacen de día; quien quiera noche la escoge en Ajustes del vuelo.
+- `tests/carrera.test.js`: el orden y los mínimos de la carrera.

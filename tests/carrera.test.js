@@ -1,0 +1,11 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const lee = () => import('data:text/javascript;base64,' + fs.readFileSync(path.join(__dirname, '../vuela/js/carrera.js')).toString('base64'));
+test('la carrera se gana en orden y con el mínimo', async () => { const { cuenta, carrera } = await lee(), m = {};
+  assert.equal(cuenta(m, 'cir', { n: 95, ayudas: 0 }), null, 'el solo no cuenta antes del primer vuelo');
+  assert.equal(cuenta(m, 'pri', { n: 40 }), null); assert.equal(cuenta(m, 'pri', { n: 62 }).id, 'pri');
+  assert.equal(cuenta(m, 'cir', { n: 90, ayudas: 1 }), null, 'con ayuda del instructor no es solo'); assert.equal(cuenta(m, 'cir', { n: 71, ayudas: 0 }).id, 'solo');
+  assert.equal(cuenta(m, 'r-pue', { n: 66, ayudas: 1 }).id, 'ruta'); assert.equal(carrera(m).hechos, 3); });
+test('el examen pide las tres seguidas', async () => { const { cuenta, sigVuelo, carrera } = await lee(), m = { carrera: { v: 1, pri: { n: 1 }, solo: { n: 1 }, ruta: { n: 1 } } };
+  assert.equal(sigVuelo(m), 'per'); cuenta(m, 'per', { n: 80, ayudas: 0 }); assert.equal(sigVuelo(m), 'cue'); cuenta(m, 'cue', { n: 50, ayudas: 0 }); assert.equal(sigVuelo(m), 'per', 'una mala y vuelves a empezar');
+  for (const v of ['per', 'cue']) assert.equal(cuenta(m, v, { n: 75, ayudas: 0 }), null); assert.equal(cuenta(m, 'cru', { n: 75, ayudas: 0 }).id, 'examen'); assert.equal(carrera(m).sig, null); });
+test('lo que ya habías volado cuenta', async () => { const { carrera } = await lee(); assert.equal(carrera({ hist: [{}], mejor: { cir: 82 } }).sig.id, 'ruta'); assert.equal(carrera({ hist: [{}], mejor: {} }).sig.id, 'solo'); });

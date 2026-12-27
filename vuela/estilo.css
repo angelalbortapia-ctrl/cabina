@@ -95,8 +95,8 @@ button:focus-visible{outline:3px solid #2c7be0;outline-offset:2px}
 /* ir en un avión del radar */
 .enIr .tira,.enIr #guia,.enIr #radio,.enIr #aviso,.enIr .mandos,.enIr .teclas,.enIr #queVista,.enIr #bVista,.enIr #bSon{display:none!important}
 #ir{position:absolute;inset:0}#irMarco{position:absolute;left:0;top:0;overflow:visible}
-#irT{pointer-events:auto;position:absolute;left:0;right:0;bottom:0;background:#c9ced3;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:9px;justify-items:center;touch-action:manipulation}
-#irP{position:relative;width:min(100%,350px,42vh);border-radius:12px;border:5px solid #34393f;background:#0c0d0f;line-height:0}#irP canvas{width:100%;aspect-ratio:360/280;border-radius:7px}
+#irT{pointer-events:auto;position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#24272b,#4b525a 46px,#5d656e 60%,#4a5058);padding:4px 12px calc(12px + env(safe-area-inset-bottom));display:grid;gap:9px;justify-items:center;touch-action:manipulation}
+#irP{position:relative;width:min(100%,350px,42vh);border-radius:12px;border:6px solid #1f2226;background:#0c0d0f;line-height:0;box-shadow:0 0 0 1px #757d86,0 3px 10px rgba(0,0,0,.45),inset 0 0 0 1px #000}#irC{width:min(100%,360px);height:34px;display:block}@media(max-height:700px){#irC{display:none}#irT{padding-top:10px}}#irP canvas{width:100%;aspect-ratio:360/280;border-radius:7px}
 #irP button{position:absolute;border:0;padding:0;background:none}#irI{width:100%;max-width:460px;background:#fff;border-radius:14px;padding:10px 13px 12px}
 #irN{display:grid;grid-template-columns:auto 1fr auto;gap:0 8px;align-items:baseline}#irN b{font-size:18px}#irN span{color:var(--tinta2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#irN em{font-style:normal;white-space:nowrap;font-size:13px;color:var(--verde)}#irN em.v{color:var(--ambar)}
 #irX{min-height:143px;display:flex;flex-direction:column;justify-content:space-between;font-size:15px;line-height:1.36}#irX p{margin:6px 0 0}#irX .bien{color:var(--verde);font-weight:700}#irX .mal{color:var(--rojo)}
@@ -136,3 +136,4 @@ button:focus-visible{outline:3px solid #2c7be0;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .ganaste{background:#fff4dc;border-radius:14px;padding:11px 14px;margin:8px 0 10px;font-size:15px}.ganaste b{display:block;font-size:17px}
 .acostado #portada{justify-content:flex-end}.acostado #portada .cab{position:absolute;left:0;right:0;top:0}
+.acostado #irC{display:none}.acostado #irT{background:linear-gradient(90deg,#2c3035,#565d66 30px,#4b525a)}

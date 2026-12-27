@@ -56,6 +56,25 @@ export class Ciudad {
     if (this.T) this.T.s.visible = so; }
 }
 
+// lo que hay en las azoteas de cerca: tinacos y cuartitos, solo en las casas a menos de 650 metros
+const VZ = /* glsl */`precision highp float; attribute vec3 P; attribute vec4 Q; attribute vec3 K; uniform vec2 uCamEN; uniform float uCamAlt; varying vec3 vN, vRel, vC; varying float vAl;
+void main(){ vec2 u=vec2(cos(Q.w),sin(Q.w)), v=vec2(u.y,-u.x); vec2 q=P.xy+u*position.x*Q.x+v*position.z*Q.z-uCamEN; float lej=smoothstep(650.,480.,length(P.xy-uCamEN)), y=P.z+position.y*Q.y*lej; vRel=vec3(q.x,y-uCamAlt-dot(q,q)*7.85e-8,-q.y); vec2 nn=u*normal.x+v*normal.z; vN=vec3(nn.x,normal.y,-nn.y); vC=K; vAl=y; gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(vRel,1.); }`;
+const FZ = /* glsl */`precision highp float; varying vec3 vN, vRel, vC; varying float vAl; ${GLSL_AIRE}
+void main(){ vec3 n=normalize(vN); float d=length(vRel); vec3 am=mix(uCAmb,vec3(dot(uCAmb,vec3(.33)))*vec3(1.08,1.,.92),.55), dir=vRel/d; vec3 o=vC*(uCSol*max(dot(n,uSol),0.)+am*(.62+.36*n.y)+uCSol*uSol.y*.10*(1.-n.y)); o+=uCSol*pow(max(dot(reflect(dir,n),uSol),0.),24.)*.10; o=bruma(o,dir,d,vAl); gl_FragColor=vec4(o,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+export class Azoteas {
+  constructor(escena, u, tope = 4200) { this.tope = this.lleno = tope; this.g = new T.Group(); escena.add(this.g); this.x = this.y = 1e9; const m = new T.ShaderMaterial({ vertexShader: VZ, fragmentShader: FZ, uniforms: u }); const cil = new T.CylinderGeometry(.5, .5, 1, 9, 1).translate(0, .5, 0), caja = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+    this.m = [cil, caja].map((b) => { const g = new T.InstancedBufferGeometry(); g.index = b.index; g.attributes.position = b.attributes.position; g.attributes.normal = b.attributes.normal; for (const [k, n] of [['P', 3], ['Q', 4], ['K', 3]]) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(tope * n), n).setUsage(T.DynamicDrawUsage)); g.instanceCount = 0; const q = new T.Mesh(g, m); q.frustumCulled = false; this.g.add(q); return g; }); }
+  mueve(C, ciudad) { this.g.visible = this.lleno > 0 && C.agl < 520; if (!this.g.visible || Math.hypot(C.e - this.x, C.n - this.y) < 60 && ciudad.tot === this.tot) return; this.x = C.e; this.y = C.n; this.tot = ciudad.tot; const n = [0, 0], R2 = 650 * 650, pon = (k, e, no, y, a, h, b, an, r, g, z) => { if (n[k] >= this.lleno) return; const G = this.m[k].attributes, i = n[k]++; G.P.array.set([e, no, y], i * 3); G.Q.array.set([a, h, b, an], i * 4); G.K.array.set([r, g, z], i * 3); };
+    for (const o of ciudad.L.values()) for (const p of o.p) { if (C.e < p.x0 - 650 || C.e > p.x0 + 3210 || C.n < p.y0 - 650 || C.n > p.y0 + 3210) continue; const A = p.g.attributes.A.array, S = p.g.attributes.S.array, N = p.g.instanceCount * .84; for (let i = 0; i < N; i++) { const e = p.x0 + A[i * 4] / 65535 * 2560, no = p.y0 + A[i * 4 + 1] / 65535 * 2560; if ((e - C.e) ** 2 + (no - C.n) ** 2 > R2) continue; const z = A[i * 4 + 2], w8 = z >> 8, l8 = z & 255, q = A[i * 4 + 3], h = q & 255, an = (q >> 8) / 255 * Math.PI, l = l8 * l8 / 160, w = w8 * w8 / 160; if (h > 20 || Math.min(l, w) < 5 || l * w > 9000) continue; const nk = Math.min(9, Math.max(1, Math.round(l * w / 170)));
+        for (let k = 0; k < nk; k++) { let r = (A[i * 4] * 7919 + A[i * 4 + 1] * 104729 + k * 31337) % 100003 / 100003; const f = (k) => (r * k) % 1, c = Math.cos(an), s = Math.sin(an), lug = (a, b) => [e + c * a * l + s * b * w, no + s * a * l - c * b * w], y = S[i] + h; const a = nk > 1 ? (f(31) - .5) * .86 : (f(31) > .5 ? 1 : -1) * .30, b = nk > 1 ? (f(17) - .5) * .84 : (f(17) > .5 ? 1 : -1) * .28;
+        if (f(53) < .62) { const [X, Y] = lug(a, b), L = Math.min(3.4, l * .34), W = Math.min(2.8, w * .34), t = .30 + f(71) * .22; pon(1, X, Y, y, L, 2.2, W, an, t, t * .95, t * .86); if (f(97) < .7) pon(0, X, Y, y + 2.2, 1.15, 1.35, 1.15, 0, ...(f(29) < .72 ? [.022, .022, .025] : [.55, .50, .40])); } else if (f(41) < .75) { const [X, Y] = lug(-a, b); pon(0, X, Y, y + .35, 1.2, 1.4, 1.2, 0, ...(f(29) < .72 ? [.022, .022, .025] : [.55, .50, .40])); }
+        if (f(113) < .14) { const [X, Y] = lug(-a, -b); pon(1, X, Y, y, .9, .9, .9, an, .5, .52, .54); } } } }
+    this.m.forEach((g, k) => { g.instanceCount = n[k]; for (const a of ['P', 'Q', 'K']) { g.attributes[a].needsUpdate = true; } }); }
+}
+
 // casillas ordenadas del centro hacia afuera: con menos instancias queda un disco más chico
 function disco(I, N) { const L = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) L.push([i - N / 2, j - N / 2]); L.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2); L.forEach((p, k) => { I[k * 2] = p[0]; I[k * 2 + 1] = p[1]; }); }
 export class Arboles {
