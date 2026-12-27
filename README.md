@@ -30,3 +30,7 @@ No sirve para navegación real ni para planear vuelos.
 ## Lecciones que se vuelan
 
 Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela abre `vuela/?v=<vuelo>&l=<lección>`, Vuela guarda el resultado en `cabina-lecvuelo` y regresa a la lección. El de viento cruzado es el único con pedales (`apo.ped`): el pie pide cuánto atravesar el avión y las alas ya no se nivelan solas. La lección «Viento cruzado» sale del *Airplane Flying Handbook* de la FAA (FAA-H-8083-3C, cap. 9) y del manual del 172S.
+
+## Súbete a un avión
+
+`vuela/?ir=<hex>` pone la cámara en la cabina de un avión del radar (`vuela/js/ir.js`). Posición, altitud, velocidad, trayectoria y ascenso son los que manda el avión, con unos segundos de atraso para ir siempre entre dos lecturas. El alabeo y el cabeceo no los manda nadie: se calculan con el viraje y la subida, y el tablero los marca «estimado». Solo funciona dentro de la caja con ciudad y relieve de detalle (18.02 a 19.98 N, 97.52 a 100.48 O); fuera de ahí la ficha del radar lo dice.

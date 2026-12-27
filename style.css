@@ -922,3 +922,5 @@ body.zen .recentrar{bottom:calc(var(--sab) + 14px)}
 .vlec small{color:var(--ink2);font-size:13px;font-weight:600}
 .vlec b{display:block;font-size:20px;line-height:1.25;margin:2px 0 4px}
 .vlec p{margin:0 0 14px;color:var(--ink2);font-size:15px;line-height:1.45}
+
+.btn.sube{display:flex;align-items:center;justify-content:center;width:100%;margin-top:var(--s2);text-decoration:none}.subno{margin:var(--s2) 2px 0;font-size:14px;color:var(--ink2)}

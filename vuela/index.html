@@ -7,13 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b7c4cf">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="stylesheet" href="estilo.css">
-<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/losas.js"><link rel="modulepreload" href="js/ciudad.js"><link rel="modulepreload" href="js/cessna.js"><link rel="modulepreload" href="js/tablero.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="js/rinde.js"><link rel="modulepreload" href="js/radio.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
+<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/losas.js"><link rel="modulepreload" href="js/ciudad.js"><link rel="modulepreload" href="js/cessna.js"><link rel="modulepreload" href="js/tablero.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="js/rinde.js"><link rel="modulepreload" href="js/radio.js"><link rel="modulepreload" href="js/ir.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
 <script>window.__pre={};for(const u of ['relieve.webp','lejos.png','suelo.webp','lejos.webp','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del vuelo"></canvas>
 <div id="vuelo" hidden>
   <div id="etiquetas" aria-hidden="true"></div>
+  <div id="ir" hidden></div>
   <div id="queVista" role="status" hidden></div>
   <div class="tira num" id="tira"><div id="tV"><b>0</b><span>nudos</span></div><div id="tA"><b>0</b><span>pies</span></div><div id="tR"><b>000</b><span>rumbo</span></div><div id="tS"><b>0</b><span>pies/min</span></div></div>
   <div id="guia" role="status"></div>

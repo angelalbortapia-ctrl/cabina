@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 21;
+const VER = 22;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const $ = (s, r = document) => r.querySelector(s);
@@ -1443,6 +1443,12 @@ function air(p) {
 }
 const isa = (ft) => Math.round(15 - 1.98 * Math.min(ft, 36089) / 1000);
 // viento a su altura contra lo que marca el radar: velocidad verdadera e indicada estimadas
+// ir en el avión con la vista de Vuela: solo donde hay ciudad y montañas (la misma caja está en vuela/js/ir.js)
+function subeteHtml(p, no) {
+  if (p.alt === 'g' || p.alt == null || window.Cabina.frozen) return '';
+  if (!(p.lat > 18.02 && p.lat < 19.98 && p.lon > -100.48 && p.lon < -97.52)) return !no ? '' : '<p class="subno">Subirte a su cabina solo se puede cuando vuela sobre el Valle de México.</p>';
+  return no ? '' : `<a class="btn sube" href="vuela/?ir=${encodeURIComponent(p.hex)}&la=${p.lat.toFixed(1)}&lo=${p.lon.toFixed(1)}">Súbete a este avión</a>`;
+}
 function outsideHtml(p) {
   if (p.alt === 'g' || !(p.alt > 1500)) return '';
   const d = airCache[p.hex + ':' + Math.round((p.alt || 0) / 4000)];
@@ -1502,7 +1508,7 @@ function renderSheet() {
   const kv = (k, v, cls) => v ? `<div><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b></div>` : '';
   const tc = traceCache[p.hex] || {};
   const desde = tramoDesde(s), prof = profileSvg(s.filter((x) => x.t >= desde));
-  $('#shTop').innerHTML = boardingPass(p, rt, tko, inf);
+  { const h = boardingPass(p, rt, tko, inf) + subeteHtml(p), t = $('#shTop'); if (t._h !== h) t.innerHTML = t._h = h; }
   const q = wikiQuery(p, inf); if (q && !wikiCache[q]) air(p);
   const ageP = (Date.now() - p.ts) / 1000, frP = N.frescura(ageP, 'adsb');
   const live = $('#shLive');
@@ -1517,7 +1523,7 @@ function renderSheet() {
     <button data-log><svg><use href="#i-book"/></svg>Lo vi</button>
     <button data-center><svg><use href="#i-target"/></svg>Centrar</button>
     <button data-panel><svg><use href="#i-gauge"/></svg>Tablero</button>
-   </div>`;
+   </div>${subeteHtml(p, 1)}`;
   $('#shBody').innerHTML = `
    <h3 class="sec">Perfil del vuelo</h3>
    ${prof || `<div class="card"><p class="muted">${tc.loading ? 'Cargando el recorrido…' : 'Juntando datos del recorrido. Aparece en unos minutos.'}</p></div>`}
