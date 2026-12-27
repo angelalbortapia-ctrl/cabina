@@ -276,6 +276,7 @@ window.Practica = {
   show(h) {
     if (h === 'esc-gng') { if (!(G && G.load)) gng(!G || !!G.ans); return true; }
     if (h === 'esc-col') { col(!K || K.done); return true; }
+    if (h === 'esc-oido') { window.Oido.show(); return true; }
     if (h === 'esc-reto') { reto(); return true; }
     if (h === 'esc-wb') { wb(); return true; }
     if (h === 'esc-oral') { oral(!O || !O.nodo && !O.res && !O.cola.length); return true; }

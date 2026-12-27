@@ -47,6 +47,13 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v30 (27 dic 2026): oído de torre
+
+- `oido.js`, en Escuela con Telecomunicaciones: 24 grabaciones reales de la torre de Praga. Se escucha (normal o lento), se toca qué pidió, la pista y el viento o la frecuencia, y luego se oye lo que contestó el piloto.
+- Audio y texto: «Air Traffic Control Communication», Universidad de Bohemia Occidental, CC BY-NC-SA 4.0, copia `Jzuluaga/uwb_atcc` en Hugging Face. El audio se pide de allá al momento y no se guarda en el repositorio; la tabla de `oido.js` va con esa misma licencia. No son de México: no se encontró un archivo mexicano que se pueda publicar. LiveATC no se usa.
+
+Pruebas: `tests/oido.test.js` compara cada respuesta con el texto de la grabación. Deshacer: volver a ec31f74 (v29).
+
 ## v29 (26 dic 2026): motor nuevo de vuelo
 
 - Vuela dibuja con WebGPU cuando el aparato puede (iPhone con iOS 26 o más reciente). Cielo, nubes con volumen, sombra de nubes, aire, lluvia en el parabrisas y sombreado del terreno son piezas de un motor MIT (ver `vuela/motor/LICENCIAS.txt`) adaptadas en `motor/tailfin/`; no se usa su marca, ni sus textos, ni su avión.

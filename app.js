@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 29;
+const VER = 30;
 window.CABINA_VER = VER;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
@@ -107,7 +107,7 @@ const lazyJs = {};
 function cargarJs(src) { return lazyJs[src] || (lazyJs[src] = new Promise((ok, ko) => { const el = document.createElement('script'); el.src = src + '?v=' + VER; el.onload = ok; el.onerror = () => { delete lazyJs[src]; ko(new Error(src)); }; document.body.appendChild(el); })); }
 async function cargaEscuela(h) {
   const box = $('#esc'); if (box && !box.children.length) box.innerHTML = '<div class="skl" style="height:72px;margin-top:24px"></div><div class="skl" style="height:180px"></div><div class="skl" style="height:220px"></div>';
-  try { for (const f of ['school.js', 'panel.js', 'tablero.js', 'plan.js', 'practica.js', 'hoy.js', 'escuela.js']) await cargarJs(f); if (current === 'escuela' && window.Escuela) window.Escuela.show((location.hash || '#escuela').slice(1)); }
+  try { for (const f of ['school.js', 'panel.js', 'tablero.js', 'plan.js', 'practica.js', 'oido.js', 'hoy.js', 'escuela.js']) await cargarJs(f); if (current === 'escuela' && window.Escuela) window.Escuela.show((location.hash || '#escuela').slice(1)); }
   catch { if (box) box.innerHTML = '<div class="empty"><b>No se pudo abrir la escuela</b>Revisa la conexión y vuelve a intentar.<br><button class="btn" onclick="location.reload()">Volver a intentar</button></div>'; }
 }
 function route() {

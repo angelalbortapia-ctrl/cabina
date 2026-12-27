@@ -57,6 +57,7 @@ const UTIL = [
   ['#esc-wx', 'i-cloud', 'METAR en vivo', 'El clima real de 18 aeropuertos, explicado', 'met', ['met-2', 'met-3']],
   ['#esc-gng', 'i-cloud', '¿Sales o no sales?', 'Decide con el METAR real de un aeropuerto', 'met', ['met-1', 'met-3', 'reg-2']],
   ['#esc-col', 'i-atis', 'Colación', 'Repite lo que dice la torre, en orden y por toques', 'tel', ['tel-1', 'atc-1']],
+  ['#esc-oido', 'i-play', 'Oído de torre', 'Grabaciones reales de control: escucha y di qué pidió', 'tel', ['tel-0', 'tel-1', 'atc-1', 'atc-2']],
   ['#esc-wb', 'i-gauge', 'Peso y balance', 'Carga el 172 y mira qué le pasa al avión', 'ope', ['ope-0']],
   ['#esc-plan', 'i-plane', 'Planeador VFR', 'Rumbo, tiempo y combustible con el viento de hoy', 'nav', ['nav-1', 'nav-2']],
   ['#esc-tools', 'i-tool', 'Calculadoras', 'Viento cruzado, densidad, E6B', 'nav', ['nav-0', 'nav-1', 'met-1', 'ope-1', 'tec-3']],
