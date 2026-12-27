@@ -1,0 +1,21 @@
+# Auditor: revisa esta app al publicarse y varias veces al día. No cambia nada ni detiene la publicación.
+# El código está en avera-aire/auditor. Los resultados van a la base privada; aquí solo salen números.
+name: Auditor
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['.github/**','auditor/**','herramientas/**','**/*.md']
+  schedule:
+    - cron: '32 2,6,10,14,18,22 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: auditor
+  cancel-in-progress: true
+jobs:
+  auditor:
+    uses: angelalbortapia-ctrl/avera-aire/.github/workflows/auditor.yml@main
+    with:
+      app: cabina
