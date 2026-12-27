@@ -21,7 +21,7 @@ No sirve para navegación real ni para planear vuelos.
 
 ## Vuela
 
-`vuela/` es un simulador de una Cessna 172S sobre el Valle de México, en su propia página. Modelo de vuelo propio (`js/vuelo.js`), dibujado con three.js (MIT, en `lib/`), foto de satélite Sentinel-2 del 6 de diciembre de 2026 (contiene datos Copernicus Sentinel modificados, 2026), relieve de Terrain Tiles (Mapzen en AWS), lejanía © DLR/ESA Copernicus DEM GLO-90 y edificios, calles y plataformas de Overture Maps (© colaboradores de OpenStreetMap, Microsoft y Google; ODbL, ver `vuela/datos/LICENCIAS.md`). Los aviones y el viento salen de la misma función que usa el radar; si no hay señal, usa vuelos grabados. Los aterrizajes se guardan en `localStorage` (`cabina-vuela`) y entran en el respaldo. Pruebas del modelo contra el manual: `node vuela/pruebas/manual.mjs`. El avión está en `js/cessna.js` y el tablero en `js/tablero.js`; hay cinco cámaras (tecla V) y siete vuelos, con circuito completo y recuperación de pérdida.
+`vuela/` es un simulador de una Cessna 172S sobre el Valle de México, en su propia página. Modelo de vuelo propio (`js/vuelo.js`), dibujado con three.js (MIT, en `lib187/`), foto de satélite Sentinel-2 del 6 de diciembre de 2026 (contiene datos Copernicus Sentinel modificados, 2026), relieve de Terrain Tiles (Mapzen en AWS), lejanía © DLR/ESA Copernicus DEM GLO-90 y edificios, calles y plataformas de Overture Maps (© colaboradores de OpenStreetMap, Microsoft y Google; ODbL, ver `vuela/datos/LICENCIAS.md`). Los aviones y el viento salen de la misma función que usa el radar; si no hay señal, usa vuelos grabados. Los aterrizajes se guardan en `localStorage` (`cabina-vuela`) y entran en el respaldo. Pruebas del modelo contra el manual: `node vuela/pruebas/manual.mjs`. El avión está en `js/cessna.js` y el tablero en `js/tablero.js`; hay cinco cámaras (tecla V) y siete vuelos, con circuito completo y recuperación de pérdida.
 
 ## Tu vuelo de hoy
 
@@ -46,6 +46,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Instructor** (`instructor.js`, `piloto.js`): enseña, suelta y toma los mandos; 8 puntos por vez. Se apaga en Ajustes del vuelo.
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
+
+## v29 (26 dic 2026): motor nuevo de vuelo
+
+- Vuela dibuja con WebGPU cuando el aparato puede (iPhone con iOS 26 o más reciente). Cielo, nubes con volumen, sombra de nubes, aire, lluvia en el parabrisas y sombreado del terreno son piezas de un motor MIT (ver `vuela/motor/LICENCIAS.txt`) adaptadas en `motor/tailfin/`; no se usa su marca, ni sus textos, ni su avión.
+- El código propio está en `motor/src/`: `suelo.ts` (el mismo relieve que usa la física y la foto en tres anillos), `terreno.ts` (pistas, plataformas, calles, pasto de cerca), `ciudad.ts` (casas, torres y árboles), `luces.ts` (luces de pista), `viste.ts` (cambia los sombreadores del avión, la hélice y la repetición por sus iguales de WebGPU). Se arma con `motor/arma/arma.mjs` hacia `vuela/motor/motor.js`; three.js 0.187 va aparte en `vuela/lib187/` (`motor/arma/libs.mjs`).
+- `vuela/js/grafico.js` une los dos: clima, calidad y regreso. La calidad baja sola (resolución, nubes, casas y árboles). El motor de antes sigue completo y entra solo si no hay WebGPU, si no abre, si se cierra a medio vuelo, si va lento o si la página se cerró dos veces al abrirlo. Se escoge en Ajustes > Gráficos.
+- `vuela/datos/m/`: la foto Sentinel-2 a 30 m para media distancia (`motor/arma/media.py`).
+- Se quitaron los edificios que el mapa traía encima de las pistas (Toluca, AICM y Santa Lucía), en los dos motores. La nieve del Nevado es la que tenía el 6 de diciembre de 2026.
+
+Pruebas: `motor/arma/prueba.html`; los pilotos de prueba completan los vuelos con el motor nuevo. Se probó en Chromium sin tarjeta gráfica y con las mismas funciones que da un iPhone, no en un iPhone real. Deshacer: volver a 8f17100 (v28).
 
 ## v28 (26 dic 2026): parado o acostado
 

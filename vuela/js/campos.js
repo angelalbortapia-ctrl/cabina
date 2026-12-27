@@ -1,6 +1,6 @@
 // Los aeropuertos de cerca: torre de control y aviones parados en las posiciones reales de sus plataformas.
 // Las terminales y hangares ya vienen con los edificios.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { funde, jet, lin, tinte } from './aviones.js';
 const GR = lin('#b9b6ae'), BL = lin('#e4e2dc'), VI = lin('#1d2a38'), OS = lin('#6d6f72');
 const COLAS = ['#17375e', '#7a1fa2', '#17375e', '#4f9a2c', '#17375e', '#7a1fa2', '#c8102e', '#4f9a2c'], CHICOS = ['#26344a', '#8a2f2f', '#5b6670', '#2f5d4a'];

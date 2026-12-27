@@ -1,6 +1,6 @@
 // La plataforma de Toluca donde espera tu Cessna: piso, hangar, manga de viento y lo que hay tirado alrededor.
 // Va en la escena de cerca, con las mismas luces y sombras que el avión.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 const az = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const lz = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .85, ...o });

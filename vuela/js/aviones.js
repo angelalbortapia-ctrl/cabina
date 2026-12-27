@@ -1,5 +1,5 @@
 // Los aviones: la Cessna que vuelas y el tráfico grabado por Cabina. Todo es geometría hecha aquí.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { aLocal } from './mundo.js';
 export function funde(gs) { let nv = 0, ni = 0; for (const g of gs) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
   const p = new Float32Array(nv * 3), n = new Float32Array(nv * 3), c = new Float32Array(nv * 3), ix = new Uint32Array(ni); let v = 0, i = 0;

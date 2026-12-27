@@ -1,5 +1,5 @@
 // Lo que se siente adentro: la cabeza que se mueve con las ráfagas, la lluvia en el parabrisas y el humo de las llantas.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { PINTA } from './cessna.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x));
 // una cabeza con cuello: masa y resorte movidos por lo que acelera el asiento

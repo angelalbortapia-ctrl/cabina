@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#ccc}canvas{display:block}</style><canvas id=c></canvas>
+<script type=module>
+const q=new URLSearchParams(location.search), n=(k,d)=>+(q.get(k)??d); const err=[]; window.err=err; addEventListener('error',e=>err.push(e.message)); addEventListener('unhandledrejection',e=>err.push(String(e.reason?.stack||e.reason)));
+const ce=console.error; console.error=(...a)=>{err.push(a.map(x=>x?.message||String(x)).join(' ').slice(0,900)); ce(...a)}; const cw=console.warn; console.warn=(...a)=>{err.push('W '+a.join(' ').slice(0,500)); cw(...a)};
+const b=document.createElement('base'); b.href='/vuela/'; document.head.append(b);
+const T=await import('/vuela/lib187/three.webgpu.min.js'); const {Mundo,aLocal}=await import('/vuela/js/mundo.js'); const {crea}=await import('/vuela/motor/motor.js');
+const AERO=[{ic:'MMMX',id1:'05L',id2:'23R',la1:19.427601,lo1:-99.0905,la2:19.4457,lo2:-99.058197,elev:7316*.3048,ancho:45},{ic:'MMTO',id1:'15',id2:'33',la1:19.3545,lo1:-99.573898,la2:19.319599,lo2:-99.558098,elev:8466*.3048,ancho:45}];
+try{ const m=new Mundo(new T.Scene()); await m.carga(()=>{}); m.ponPistas(AERO); window.T0=performance.now();
+const w=n('w',844),h=n('h',390); const mo=await crea({lienzo:document.getElementById('c'),mundo:m,chico:true}); mo.mide(w,h,n('dpr',1)); mo.presupuesto(n('niv',2)); window.mo=mo;
+const cam=new T.PerspectiveCamera(60,w/h); let D={};
+let t=50; window.pon=(o={})=>{ D={la:19.36,lo:-99.6,agl:null,u:2700,r:150,p:-5,el:40,az:200,cu:.45,no:0,cl:'golden-cumulus',near:.7,fov:60,...o}; const p=aLocal(D.la,D.lo); D.C={e:p.e,n:p.n,u:D.u}; if(D.agl!=null) D.C.u=m.altura(p.n,p.e)+D.agl; D.C.agl=D.C.u-m.altura(p.n,p.e); cam.fov=D.fov; cam.aspect=D.w?D.w/D.h:w/h; if(D.w) mo.mide(D.w,D.h,1); cam.quaternion.setFromEuler(new T.Euler(D.p*Math.PI/180,-D.r*Math.PI/180,0,'YXZ')); const el=D.el*Math.PI/180, az=D.az*Math.PI/180; D.sol=new T.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az)); mo.corta(); };
+window.trae=()=>{for(let i=0;i<400;i++){ mo.casas.mueve(D.C,mo.cam);} return mo.casas.faltan;};
+window.cu=(k=1)=>{const t0=performance.now(); for(let i=0;i<k;i++){ t+=.033; mo.cuadro({C:D.C,cam,cerca:D.near,dt:.033,t,sol:D.sol,avion:{x:0,y:0,z:-13},v:[40,0,0],q:cam.quaternion,cabina:false,clima:{cual:D.cl,cubre:D.cu,base:D.ba},noche:D.no}); } return [mo.te.faltan,performance.now()-t0|0]; };
+pon(); cu(1); window.listo=1; }catch(e){ err.push(String(e.stack||e)); window.listo=1; }
+</script>

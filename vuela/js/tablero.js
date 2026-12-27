@@ -1,6 +1,6 @@
 // El tablero de la 172S en tres dimensiones: cada carátula se dibuja una vez y las agujas son piezas que giran.
 // Escalas y arcos del manual: blanco 40-85, verde 48-129, amarillo 129-163, rojo 163 nudos; tacómetro verde 2100-2700.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { KT, FT, D2R } from './vuelo.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI2 = Math.PI * 2, F = 'Inter, Arial, sans-serif';
 const lienzo = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };

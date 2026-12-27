@@ -1,6 +1,6 @@
 // La Cessna 172S que vuelas. Una sola cáscara sirve por fuera y por dentro: las ventanas se recortan en el
 // sombreador, así que lo que ves desde el asiento es el mismo avión. Medidas en metros: x derecha, y arriba, z cola.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { funde, tinte, lin } from './aviones.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a);
 const BL = lin('#f3f1ea'), AZ = lin('#1d3a5f'), NE = lin('#17191c'), GR = lin('#8d9399'), AL = lin('#c3c8cc'), CU = lin('#6e6459'), CU2 = lin('#575049'), RO = lin('#b3261e');

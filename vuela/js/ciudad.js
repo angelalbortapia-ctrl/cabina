@@ -1,6 +1,6 @@
 // Los edificios de verdad (Overture Maps: contorno, giro y altura cuando se conoce) y los árboles donde la foto es verde.
 // Cada losa trae sus casas ordenadas de la más vistosa a la más chica: de lejos se dibujan solo las primeras.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { GLSL_ALTURA, GLSL_AIRE, GLSL_FOTO } from './mundo.js';
 import { LOSA, ZI, ZJ } from './losas.js';
 const COMUN = /* glsl */`precision highp float; uniform vec2 uCamEN; uniform float uCamAlt; varying vec3 vN, vRel, vC, vT; varying vec2 vW; varying vec3 vM; varying float vS, vAl;
@@ -45,7 +45,7 @@ export class Ciudad {
   calidad(R, tope, sombras, rT) { this.R = R; this.tope = tope; this.sombras = sombras; this.rT = rT; if (this.T) this.T.a.material.uniforms.uFr.value = rT; }
   _pide(i, j) { const k = i + '_' + j, o = { i, j, p: [], ok: 0 }; this.L.set(k, o); if (i < ZI[0] || i > ZI[1] || j < ZJ[0] || j > ZJ[1]) return; this.cola++; fetch(`datos/e/${k}.bin`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((d) => { if (d) o.d = d; }, () => { setTimeout(() => this.L.delete(k), 8000); }).finally(() => { this.cola--; }); }
   _arma(o) { const n = new Uint32Array(o.d, 0, 4), tod = new Uint16Array(o.d, 16); o.t ||= 0; // un pedazo por cuadro
-    let ini = 0; for (let t = 0; t < o.t; t++) ini += n[t]; const N = n[o.t]; if (N) { const x0 = (2 * o.i + o.t % 2) * 2560, y0 = (2 * o.j + (o.t >> 1)) * 2560, A = tod.subarray(ini * 4, (ini + N) * 4); if (!o.S) { o.S = new Float32Array(N); o.i0 = 0; } const fin = Math.min(N, o.i0 + 2500); for (let i = o.i0; i < fin; i++) o.S[i] = this.mu.altura(y0 + A[i * 4 + 1] / 65535 * 2560, x0 + A[i * 4] / 65535 * 2560); o.i0 = fin; if (fin < N) return;
+    let ini = 0; for (let t = 0; t < o.t; t++) ini += n[t]; const N = n[o.t]; if (N) { const x0 = (2 * o.i + o.t % 2) * 2560, y0 = (2 * o.j + (o.t >> 1)) * 2560, A = tod.subarray(ini * 4, (ini + N) * 4); if (!o.S) { o.S = new Float32Array(N); o.i0 = 0; } const fin = Math.min(N, o.i0 + 2500); for (let i = o.i0; i < fin; i++) { const n = y0 + A[i * 4 + 1] / 65535 * 2560, e = x0 + A[i * 4] / 65535 * 2560; o.S[i] = this.mu.enPista(n, e) ? -9000 : this.mu.altura(n, e); } o.i0 = fin; if (fin < N) return;
       const g = this._geo(); g.setAttribute('A', new T.InstancedBufferAttribute(new Uint16Array(A), 4)); g.setAttribute('S', new T.InstancedBufferAttribute(o.S, 1)); g.instanceCount = 0; const p = this._par(g, false); p.a.material.uniforms.uB.value.set(x0, y0); p.a.material.uniforms.uN0.value = N; Object.assign(p, { x0, y0, N, h: o.S[0] }); o.p.push(p); o.S = null; }
     if (++o.t === 4) { o.ok = 1; o.d = null; } }
   mueve(C, cam) { const i0 = Math.floor(C.e / LOSA), j0 = Math.floor(C.n / LOSA), lim = this.R + 600; const bajo = C.agl < this.R * 1.6;

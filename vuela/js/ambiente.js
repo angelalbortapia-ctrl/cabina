@@ -1,5 +1,5 @@
 // Cielo, sol a la hora de verdad, nubes y fumarola del Popo.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { GLSL_AIRE, aLocal, LAT0, RAD } from './mundo.js';
 import { mapa } from './losas.js';
 const lin = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b]; };

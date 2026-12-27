@@ -1,6 +1,6 @@
 // Lo que está pasando ahora: aviones del radar de Cabina y viento del METAR de MMMX.
 // Los aviones se dibujan con 14 segundos de atraso para ir siempre entre dos lecturas reales.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { Trafico, forma } from './aviones.js';
 import { aLocal } from './mundo.js';
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';

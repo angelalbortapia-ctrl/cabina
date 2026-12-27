@@ -1,6 +1,6 @@
 // El Valle de México: relieve real y foto de satélite Sentinel-2 dibujados en la tarjeta gráfica
 // con anillos de malla cada vez más gruesos. La física lee la misma altura que se dibuja.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 import { Losas, LOSA } from './losas.js';
 export const R = 6371008.8, RAD = Math.PI / 180, LAT0 = 19.4, LON0 = -99.1, KX = R * RAD * Math.cos(LAT0 * RAD), KY = R * RAD;
 export const aLocal = (la, lo) => ({ e: (lo - LON0) * KX, n: (la - LAT0) * KY });
@@ -180,6 +180,8 @@ export class Mundo {
     this.u.uNP.value = this.pistas.length; this.tNum.needsUpdate = true;
   }
   _bic(d, G, x, y) { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, r = [0, 0, 0, 0]; for (let k = 0; k < 4; k++) { const o = cl(j - 1 + k, 0, G.h - 1) * G.w; r[k] = cub(d[o + cl(i - 1, 0, G.w - 1)], d[o + cl(i, 0, G.w - 1)], d[o + cl(i + 1, 0, G.w - 1)], d[o + cl(i + 2, 0, G.w - 1)], fx); } return cub(r[0], r[1], r[2], r[3], fy); }
+  // el mapa trae edificios encima de algunas pistas: esos no se ponen
+  enPista(n, e) { for (const p of this.pistas) { const x = e - p.e0, y = n - p.n0, s = x * p.ue + y * p.un; if (s > -90 && s < p.L + 90 && Math.abs(x * p.un - y * p.ue) < p.ancho / 2 + 14) return true; } return false; }
   altura(n, e) {
     const x = (e / KX + LON0 - F.lon) * F.d, y = (F.lat - LAT0 - n / KY) * F.d; const du = suave(0, 56, x) * suave(0, 56, y) * (1 - suave(F.w - 57, F.w - 1, x)) * (1 - suave(F.h - 57, F.h - 1, y));
     let h = 0; if (du < 1) h = this._bic(this.lejos, L, (e / KX + LON0 - L.lon) * L.d, (L.lat - LAT0 - n / KY) * L.d); if (du > 0) h += (this._bic(this.fina, F, x, y) - h) * du;

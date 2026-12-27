@@ -1,6 +1,6 @@
 // La foto de satélite de cerca (10 m por punto) y la red de calles de noche, en losas de 5.12 km.
 // Una sola textura "rosca" que se va rellenando alrededor de ti: solo baja lo que estás por ver.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 export const LOSA = 5120, ZI = [-16, 18], ZJ = [-16, 10];
 export async function mapa(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); }
 export class Losas {

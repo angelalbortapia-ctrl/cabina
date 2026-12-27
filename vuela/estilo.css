@@ -5,7 +5,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#b7c4cf;color:var(--tinta);font:16px/1.42 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #2c7be0;outline-offset:2px}
-#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lienzo,#lienzoG{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#lienzoG{pointer-events:none}
 [hidden]{display:none!important}
 .num{font-variant-numeric:tabular-nums}
 /* portada */

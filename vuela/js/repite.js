@@ -1,5 +1,5 @@
 // La repetición: tu vuelo visto desde afuera, con tu trayectoria pintada contra la ideal y los segundos donde se te fue.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib187/three.module.min.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), KT = .514444, FT = .3048, nf = (n) => Math.round(n).toLocaleString('es-MX'), $ = (i) => document.getElementById(i);
 const VS = `attribute vec3 b; attribute vec2 s; attribute vec4 c; uniform vec3 uC; uniform vec2 uP; varying vec4 vC; varying float vL;
 vec4 pr(vec3 p){ vec3 q=vec3(p.x-uC.x,p.y-uC.y,-(p.z-uC.z)); q.y-=dot(q.xz,q.xz)*7.85e-8; return projectionMatrix*mat4(mat3(viewMatrix))*vec4(q,1.); }
