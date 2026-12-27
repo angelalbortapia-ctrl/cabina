@@ -47,6 +47,10 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v31 (27 dic 2026): el hangar de noche
+
+Con el motor nuevo el hangar salía a oscuras de noche: vuelven sus lámparas (`viste.ts`) y la luz del piso (`faro` en `terreno.ts`). Deshacer: volver a b7cfd61 (v30).
+
 ## v30 (27 dic 2026): oído de torre
 
 - `oido.js`, en Escuela con Telecomunicaciones: 24 grabaciones reales de la torre de Praga. Se escucha (normal o lento), se toca qué pidió, la pista y el viento o la frecuencia, y luego se oye lo que contestó el piloto.

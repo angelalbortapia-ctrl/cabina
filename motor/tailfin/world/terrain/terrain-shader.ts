@@ -421,6 +421,7 @@ export function createTerrainMaterial(
     const resolved = litColor.toVar();
     If(uSunDir.y.lessThan(0.05), () => {
       resolved.addAssign(params.cabina.noche(xz, footprint, satLuma));
+      resolved.addAssign(albedo.mul(params.cabina.faro(camDist)));
     });
     If(waterMask.greaterThan(0.001), () => {
       const water = shadeWater(

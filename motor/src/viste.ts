@@ -74,7 +74,7 @@ export class Vestidor {
   /** recorre lo que haya nuevo; barato si ya está todo */
   revisa(raiz: THREE.Object3D) {
     const nuevos: any[] = []; raiz.traverse((o: any) => { if (!this.hechos.has(o)) nuevos.push(o); });
-    for (const o of nuevos) { this.hechos.add(o); if (o.isLight) { o.visible = false; continue; }
+    for (const o of nuevos) { this.hechos.add(o); if (o.isLight) { if (!o.isPointLight) o.visible = false; continue; }
       if (o.isPoints) { const s = luces(o, this.dpr); this.hechos.add(s); o.layers.disableAll(); o.parent.add(s); this.puntos.push([o, s]); continue; }
       const m = o.material; if (!m || Array.isArray(m)) continue; let q = this.mats.get(m);
       if (!q) { const k = m.customProgramCacheKey?.() || '';
