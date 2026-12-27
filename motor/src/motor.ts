@@ -18,6 +18,7 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
   const rend = new THREE.WebGPURenderer({ canvas: o.lienzo, antialias: false, alpha: false, powerPreference: 'high-performance' }); await rend.init();
   if (!(rend.backend as any).isWebGPUBackend) { rend.dispose(); throw new Error('sin WebGPU'); }
   rend.onDeviceLost = (d: any) => o.alPerder?.(d?.message || 'se perdió la tarjeta gráfica');
+  const fallas: string[] = []; try { (rend.backend as any).device.addEventListener('uncapturederror', (e: any) => { if (fallas.length < 4) fallas.push(String(e.error?.message || e).replace(/\s+/g, ' ').slice(0, 220)); }); } catch { /* sin aviso */ }
   rend.highPrecision = true; rend.toneMapping = THREE.ACESFilmicToneMapping; rend.toneMappingExposure = 1; rend.outputColorSpace = THREE.SRGBColorSpace; rend.shadowMap.enabled = true; rend.shadowMap.type = THREE.PCFShadowMap;
   const esc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .12, 360000), bolsa = new DisposableBag(), marco = crearMarco(); esc.add(cam);
   PISO.base = 1500; PISO.tope = 100;
@@ -51,6 +52,12 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
       const h = Math.max(.6, Math.hypot(dir.x, dir.z)); te.mueve(C, dir.x / h, dir.z / h, t); casas.mueve(C, cam); bosque.mueve(C, cam, 600); lejos.mueve(C, cam, 750);
       luces.mueve(cam, d.noche, C, d.vis ?? 90000); ves.revisa(cerca); at.updateCloudPass?.(rend, cam, null); tubo.render();
     },
+    fallas,
+    /** ¿el suelo de veras sale? Dibuja un cuadro sin él y compara. Regresa qué parte de la pantalla cambió */
+    suelo() { const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d', { willReadFrequently: true })!, L = [te.malla, te.mallaMx].filter(Boolean) as THREE.Mesh[], v = L.map((m) => m.visible), toma = () => { (rend as any)._nodes?.nodeFrame?.update(); at.resetTemporalHistory?.(); tubo.render(); x.drawImage(o.lienzo, 0, 0, 64, 36); return x.getImageData(0, 0, 64, 36).data; };
+      try { const a = toma(); L.forEach((m) => { m.visible = false; }); const b = toma(); L.forEach((m, i) => { m.visible = v[i]!; }); tubo.render(); at.resetTemporalHistory?.(); let n = 0, luz = 0; for (let i = 0; i < a.length; i += 4) { luz += a[i]!; if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 12) n++; } return luz ? n / 2304 : -1; } catch { L.forEach((m, i) => { m.visible = v[i]!; }); return -1; } },
+    /** arma el suelo de México antes de que haga falta */
+    async mexico() { const m = te.pideMx(), v = m.visible; m.visible = true; try { await (rend as any).compileAsync?.(esc, cam); } catch { /* se arma al dibujar */ } m.visible = v; },
     compila: () => (rend as any).compileAsync?.(esc, cam),
     dispone() { bolsa.dispose(); rend.dispose(); } };
 }

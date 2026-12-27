@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v56 (27 dic 2026): Los Cabos carga y el instructor suena a diadema
+
+- **Suelo de México aparte** (`motor/src/terreno.ts`, `suelo.ts`): fuera del Valle el motor nuevo usa otra malla con su propio material y menos imágenes. Se arma antes de despegar.
+- **Vigilante** (`grafico.js` `revisa`, `motor.ts` `suelo`): al empezar en tierra dibuja un cuadro con suelo y otro sin suelo. Si dos veces no hay diferencia, cambia solo al motor de respaldo y guarda el motivo en Ajustes > Gráficos.
+- **Mapa lejano con versión** (`lejos.*?m=2`, `DATOS = 'vuela-datos-2'`): los iPhone que ya tenían la app usaban el mapa viejo guardado.
+- **`Ventana.pon`** vuelve a prender el mapa al repetir el vuelo, y los vuelos largos esperan a que el mapa esté listo (12 s como máximo).
+- **Instructor** (`sonido.js`, `this.vi`): banda de diadema de 230 a 4,700 Hz, voz apretada, eco corto de cabina y temblor del motor.
+- Para deshacer: `git revert` del commit de esta versión.
+
 ## v55 (27 dic 2026): los aviones se ven de lámina y vidrio
 
 - **Pintura** (`cabCielo`, `cabOnda` en `pintura.js`; `refleja` en `viste.ts` y `vestir` en `cessna.js`): la laca refleja el cielo de ese momento, las nubes, la raya del horizonte y la tierra. La lámina de la Cessna trae ondas leves entre remaches; la del King Air casi no. Antes era blanco parejo, tipo plástico.
