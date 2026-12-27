@@ -7,7 +7,6 @@
 <meta name="claude:search" content="Cabina es una app de aviación con radar de vuelos en vivo sobre un mapa claro, avisos de aviones que pasan cerca, bitácora de avistamientos y una escuela para la licencia de piloto privado con lecciones, tarjetas, quizzes, examen simulado y METAR en vivo. Parecida a un radar de vuelos y a un curso de tierra.">
 <meta name="theme-color" content="#f4f2ee">
 <script>try{if(localStorage.getItem("cabina-tema")==="noche"){document.documentElement.dataset.tema="noche";document.querySelector('meta[name=theme-color]').content="#0E1217"}}catch(e){}</script>
-<script>/* Cabina abre en el hangar; el radar queda a un toque. Una sola vez por sesión, y solo si hay 3D */try{const h=location.hash,ya=sessionStorage.getItem('cabina-abrio');sessionStorage.setItem('cabina-abrio','1');if(!ya&&(!h||h==='#radar')&&!location.search&&localStorage.getItem('cabina-abre')!=='radar'&&document.createElement('canvas').getContext('webgl2'))location.replace('vuela/')}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -16,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -154,13 +153,13 @@
 <div class="modal" id="modal" hidden><div class="modalcard" id="modalcard"></div></div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="data.js?v=25"></script>
-<script src="aeropuertos.js?v=25"></script>
-<script src="mundo.js?v=25"></script>
-<script src="siluetas.js?v=25"></script>
-<script src="nucleo.js?v=25"></script>
-<script src="app.js?v=25"></script>
-<script src="atis.js?v=25"></script>
-<script src="cielo.js?v=25"></script>
+<script src="data.js?v=26"></script>
+<script src="aeropuertos.js?v=26"></script>
+<script src="mundo.js?v=26"></script>
+<script src="siluetas.js?v=26"></script>
+<script src="nucleo.js?v=26"></script>
+<script src="app.js?v=26"></script>
+<script src="atis.js?v=26"></script>
+<script src="cielo.js?v=26"></script>
 </body>
 </html>

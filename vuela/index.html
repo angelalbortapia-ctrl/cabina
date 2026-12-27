@@ -8,7 +8,7 @@
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="stylesheet" href="estilo.css">
 <link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/losas.js"><link rel="modulepreload" href="js/ciudad.js"><link rel="modulepreload" href="js/cessna.js"><link rel="modulepreload" href="js/tablero.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="js/rinde.js"><link rel="modulepreload" href="js/radio.js"><link rel="modulepreload" href="js/ir.js"><link rel="modulepreload" href="js/casa.js"><link rel="modulepreload" href="js/carrera.js"><link rel="modulepreload" href="js/rutas.js"><link rel="modulepreload" href="js/instructor.js"><link rel="modulepreload" href="js/piloto.js"><link rel="modulepreload" href="js/repite.js"><link rel="modulepreload" href="js/hangar.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
-<script>addEventListener('error',(e)=>{if(!window.__listo&&e.message)document.getElementById('cargaT').textContent='No se pudo abrir el simulador en este aparato. Cierra otras apps y vuelve a entrar.'});try{sessionStorage.setItem('cabina-abrio','1')}catch(e){}window.__pre={};for(const u of ['relieve.webp','lejos.png','suelo.webp','lejos.webp','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
+<script>addEventListener('error',(e)=>{if(!window.__listo&&e.message)document.getElementById('cargaT').textContent='No se pudo abrir el simulador en este aparato. Cierra otras apps y vuelve a entrar.'});window.__pre={};for(const u of ['relieve.webp','lejos.png','suelo.webp','lejos.webp','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del vuelo"></canvas>
@@ -24,7 +24,7 @@
   <div id="mira" hidden aria-hidden="true"></div>
   <p class="teclas" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> gira <kbd>↓</kbd> sube <kbd>↑</kbd> baja <kbd>W</kbd><kbd>S</kbd> gas <kbd>F</kbd> flaps <kbd>B</kbd> freno <kbd>Q</kbd><kbd>E</kbd> pedales <kbd>V</kbd> cámara <kbd>H</kbd> limpia</p>
   <div class="lado">
-    <button class="redondo" id="bSalir" aria-label="Salir del vuelo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="redondo" id="bSalir" aria-label="Pausa y salir"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="redondo" id="bVista" aria-label="Cambiar de vista"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="redondo" id="bSon" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
   </div>
@@ -37,7 +37,7 @@
   <div id="radio" role="status" hidden></div>
 </div>
 <div id="portada" hidden>
-  <header class="cab"><div><b>Toluca</b><span class="num" id="pClima">Pidiendo el clima de Toluca</span></div><button class="redondo" id="bAj" aria-label="Ajustes del vuelo"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></header>
+  <header class="cab"><a class="menu" href="../#radar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Menú</a><div><b>Toluca</b><span class="num" id="pClima">Pidiendo el clima de Toluca</span></div><button class="redondo" id="bAj" aria-label="Ajustes del vuelo"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></header>
   <button class="senal" id="sVolar">Volar</button>
   <a class="senal" id="sEstudia" href="../#escuela">Estudiar</a>
   <a class="senal" id="sRadar" href="../#radar">Radar</a>
@@ -47,6 +47,6 @@
 <div id="rep" hidden></div>
 <div id="velo"></div>
 <div id="fin" hidden><div class="hoja" id="finHoja"></div></div>
-<div id="carga"><img id="cartel" alt=""><script>{const h=+new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',hour12:false,hour:'2-digit'}).format(new Date())%24,q=new URLSearchParams(location.search);let m=4;try{m=JSON.parse(localStorage.getItem('cabina-vuela')||'{}').hora??4}catch{}const g=m===4?(h>=18||h<6?'noche':h===17||h===6?'ocaso':'dia'):['dia','dia','ocaso','noche'][m];if(!q.get('v')&&!q.get('ir'))document.getElementById('cartel').src='img/hangar-'+g+'.webp'}</script><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M60 3c2.4 0 3.4 4 3.4 9l45 5.4v4.8L63.4 23l-1 9 9 2.6v2.2L60 36l-11.4.8v-2.2l9-2.6-1-9-45-.8v-4.8l45-5.4c0-5 1-9 3.4-9z" fill="#1d3a5f"/></svg><div><i id="barra"></i></div><p id="cargaT">Abriendo el hangar</p><a href="../#radar" id="cargaR">Ir al radar</a></div>
+<div id="carga"><img id="cartel" alt=""><script>{const h=+new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',hour12:false,hour:'2-digit'}).format(new Date())%24,q=new URLSearchParams(location.search);let m=4;try{m=JSON.parse(localStorage.getItem('cabina-vuela')||'{}').hora??4}catch{}const g=m===4?(h>=18||h<6?'noche':h===17||h===6?'ocaso':'dia'):['dia','dia','ocaso','noche'][m];if(!q.get('v')&&!q.get('ir'))document.getElementById('cartel').src='img/hangar-'+g+'.webp'}</script><svg viewBox="0 0 120 40" aria-hidden="true"><path d="M60 3c2.4 0 3.4 4 3.4 9l45 5.4v4.8L63.4 23l-1 9 9 2.6v2.2L60 36l-11.4.8v-2.2l9-2.6-1-9-45-.8v-4.8l45-5.4c0-5 1-9 3.4-9z" fill="#1d3a5f"/></svg><div><i id="barra"></i></div><p id="cargaT">Abriendo el hangar</p><a href="../#radar" id="cargaR">Volver al menú</a></div>
 <script type="module" src="js/app.js"></script>
 </body></html>

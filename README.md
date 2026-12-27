@@ -47,6 +47,12 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v26 (26 dic 2026): el menú
+
+Cabina ya no abre en el hangar: siempre abre en el menú principal, y al hangar se entra por su pestaña. El hangar tiene arriba a la izquierda **Menú**. En pleno vuelo la X detiene el vuelo (`S.pausa`) y abre «En pausa»: seguir, empezar de nuevo, al hangar (o a la escuela si vino de una lección) y menú principal. El resultado del vuelo y el del avión del radar también llevan Menú. Se quitó el ajuste «Al abrir Cabina».
+
+Deshacer: `git revert` hasta 298c099 (v25).
+
 ## v25: lo que se veía básico
 - Cabina del avión del radar (`ir.js`): poste, sello, visera, limpiador y consola dibujados; las perillas son adorno, porque el radar no dice qué lleva seleccionado el piloto.
 - Azoteas (`Azoteas` en `ciudad.js`): tinacos y cuartos en las casas a menos de 650 m, inventados sobre edificios reales. Se apagan en calidad 1.

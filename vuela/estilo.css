@@ -137,3 +137,9 @@ button:focus-visible{outline:3px solid #2c7be0;outline-offset:2px}
 .ganaste{background:#fff4dc;border-radius:14px;padding:11px 14px;margin:8px 0 10px;font-size:15px}.ganaste b{display:block;font-size:17px}
 .acostado #portada{justify-content:flex-end}.acostado #portada .cab{position:absolute;left:0;right:0;top:0}
 .acostado #irC{display:none}.acostado #irT{background:linear-gradient(90deg,#2c3035,#565d66 30px,#4b525a)}
+#portada .cab{position:relative;padding-top:calc(64px + env(safe-area-inset-top))}.menu{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));height:44px;display:flex;align-items:center;gap:3px;padding:0 16px 0 9px;border-radius:22px;background:#fff;color:var(--azul);font-weight:700;font-size:16px;text-decoration:none;pointer-events:auto;box-shadow:0 2px 12px rgba(14,26,44,.25)}.menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#bAj{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top))}
+.acostado #portada .cab{position:absolute;padding-top:58px}.acostado #portada .cab b{font-size:26px}
+.lista{display:grid;gap:9px;margin-top:16px}.lista button{min-height:52px;border-radius:15px;border:1px solid var(--linea);background:#fff;font-weight:700;font-size:17px}.lista .pri{background:var(--azul);border-color:var(--azul);color:#fff}
+.acostado #hojaC.pau .hoja{max-width:420px}.acostado .pau .lista{gap:8px;margin-top:12px}
+#fin .fila{flex-wrap:wrap}
+.acostado #portada .cab span{max-width:215px;font-size:14px}
