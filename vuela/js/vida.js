@@ -11,7 +11,7 @@ const COL = ['#1d3a6f', '#7a1f2f', '#3c4a55', '#0f5a55', '#a3261c', '#2b6a4a'];
 const ILS = { MMTO: ['15'], MMMX: ['05R'], MMPB: ['17'], MMSM: ['04C'] };
 
 /** un camino de puntos [e, n] que se recorre por distancia */
-class Camino {
+export class Camino {
   constructor(P, cierra) { this.P = P; this.c = cierra; const S = this.S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); this.L = S[S.length - 1]; }
   en(s, r) { const { P, S, L } = this; s = this.c ? ((s % L) + L) % L : s; let a = 0, b = S.length - 1; if (s <= 0) b = 1; else if (s >= L) a = b - 1; else while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; } const k = (s - S[a]) / (S[b] - S[a] || 1); r[0] = P[a][0] + (P[b][0] - P[a][0]) * k; r[1] = P[a][1] + (P[b][1] - P[a][1]) * k; return r; }
   rumbo(s, w) { const a = this.en(s - w, [0, 0]), b = this.en(s + w, [0, 0]); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
@@ -22,7 +22,7 @@ const r2 = [0, 0], HG = { pip: [12.2, 8.6, -.75], rem: [-13, 13, 1.2], car: [-16
 
 export class Vida {
   constructor(escena, mundo, campos) { this.mundo = mundo; this.campos = campos; this.escena = escena; this.g = new T.Group(); this.g.visible = false; escena.add(this.g); this.ic = null; this.listo = false; this.noche = 0; }
-  async carga() { const [M, v] = await Promise.all([abreModelo('vida.bin', 40), fetch(new URL('../datos/vida.json?m=40', import.meta.url)).then((r) => r.json())]); this.M = M; this.D = v; this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .05 }); this.G = {};
+  async carga() { const [M, v] = await Promise.all([abreModelo('vida.bin', 40), fetch(new URL('../datos/vida.json?m=41', import.meta.url)).then((r) => r.json())]); this.M = M; this.D = v; this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .05 }); this.G = {};
     { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 2, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(.45, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); this.punto = new T.CanvasTexture(c); }
     this.fij = this._puntos(420, 3.2); this.mov = this._puntos(64, 4.6); { // la sombra pegada al piso
       const g = new T.CircleGeometry(1, 20).rotateX(-PI / 2), n = g.attributes.position.count, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) c[i * 4 + 3] = i ? 0 : 1; g.setAttribute('color', new T.BufferAttribute(c, 4)); this.som = new T.InstancedMesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -20 }), 90); this.som.frustumCulled = false; this.g.add(this.som); }
@@ -61,12 +61,17 @@ export class Vida {
 
   /** al empezar un vuelo nadie está en la pista ni en final */
   despeja() { for (const x of this.av || []) { if (x.est === 'entra' || x.est === 'alinea' || x.est === 'despega' && x.y < 1 && x.v < 1) { x.est = 'espera'; x.s = x.hold; x.sa.en(x.s, r2); x.e = r2[0]; x.n = r2[1]; x.h = x.sa.rumbo(x.s, 5); x.v = 0; x.t = 8; } else if (x.est === 'despega' || x.est === 'final') { x.est = 'fuera'; x.y = 9000; x.t = 30; } else if (x.est === 'rueda') { x.est = 'llega'; x.s = 0; x.v = 6; x.cab = 0; } } }
+  /** un vuelo que usa la calle de rodaje la pide para él: los demás se quedan en su lugar */
+  solo(si) { this.para = !!si; if (!si) return; for (const x of this.av || []) if (x.est !== 'quieto') Object.assign(x, { est: 'quieto', e: x.e0, n: x.n0, h: x.h0, y: 0, v: 0, s: 0, cab: 0, al: 0, t: 60 }); }
+  /** pone uno en final a esa distancia; se va a formar solo a su lugar cuando aterriza */
+  final(s) { const x = this.av?.[3]; if (!x || !this.usa) return null; Object.assign(x, { est: 'final', sp: [s, 0], ini: 1, v: x.A.va, h: this.p.rumbo, cab: .035, vy: 0, y: 200 }); return x; }
+  paso(x, s) { return !['final', 'rueda'].includes(x.est) || x.est === 'rueda' && x.sp[0] > s; }
   /** ¿la pista está libre de ti? si vuelas cerca del campo, los demás esperan */
   libre(j) { const [s, t] = this._st(j.e, j.n), L = this.p.L; if (j.agl < 3) return Math.abs(t) > 58 || s < -250 || s > L + 250; return !(j.agl < 750 && s > -9000 && s < L + 3000 && Math.abs(t) < 2600); }
   pasoAv(x, dt, j) { const A = x.A, p = this.p, otros = this.av.filter((o) => o !== x), rodando = otros.some((o) => ['prende', 'sale', 'rueda', 'llega', 'acomoda'].includes(o.est) || ['entra', 'alinea'].includes(o.est) || o.est === 'despega' && o.y < 40), gira = (h, w) => { const d = ang(h - x.h); x.h = ang(x.h + cl(d, -w * dt, w * dt)); return Math.abs(d); }; x.t -= dt;
     const sigue = (C, fin, vm) => { const q = Math.max(0, fin - x.s); let v = Math.min(vm, Math.sqrt(2 * .7 * q) + .15, 2.6 + 6 * (1 - Math.min(1, C.vuelta(x.s) / .7))); const ha = C.rumbo(x.s, 5), er = Math.abs(ang(ha - x.h)); if (er > .6) v = Math.min(v, 1.1); if (this.estorba(x, j)) v = 0; x.v += cl(v - x.v, -1.6 * dt, .9 * dt); x.s += x.v * dt; C.en(x.s, r2); x.e = r2[0]; x.n = r2[1]; gira(ha, .5); return q < .4; };
     switch (x.est) {
-      case 'quieto': x.y = 0; if (x.t < 0 && !rodando && !otros.some((o) => o.est === 'espera' || o.est === 'final')) { x.est = 'prende'; x.t = 14; } break;
+      case 'quieto': x.y = 0; if (!this.para && x.t < 0 && !rodando && !otros.some((o) => o.est === 'espera' || o.est === 'final')) { x.est = 'prende'; x.t = 14; } break;
       case 'prende': if (x.t < 0) { x.est = 'sale'; x.s = 0; x.v = 0; } break;
       case 'sale': if (sigue(x.sa, x.hold, 8)) { x.est = 'espera'; x.v = 0; x.t = this.usa ? 8 : 90; } break;
       case 'espera': if (!this.usa) { if (x.t < 0 && Math.hypot(j.e - x.e, j.n - x.n) > 1500 && Math.hypot(j.e - x.e0, j.n - x.n0) > 1200) { Object.assign(x, { est: 'quieto', e: x.e0, n: x.n0, h: x.h0, t: 60 + Math.random() * 60, s: 0 }); } break; }

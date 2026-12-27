@@ -31,9 +31,8 @@ def suave(P, n=3, paso=9.):
         a, b = Q[i] - K[-1], Q[i + 1] - Q[i]; g = abs(math.atan2(a[0] * b[1] - a[1] * b[0], a @ b))
         if g > .02 or np.hypot(*a) > 160: K.append(Q[i])
     return [[round(float(x), 1), round(float(y), 1)] for x, y in K + [Q[-1]]]
-out = {}
-for ic, a in J.items():
-    random.seed(ic); im = np.asarray(Image.open(f'{D}/aero/{ic}.webp').convert('RGB')).astype(float); k = a['t'] / 2048; px = lambda e, n: (int((e - a['x0']) / k), int((a['y1'] - n) / k)); en = lambda x, y: (a['x0'] + (x + .5) * k, a['y1'] - (y + .5) * k)
+def campo(ic):
+    a = J[ic]; random.seed(ic); im = np.asarray(Image.open(f'{D}/aero/{ic}.webp').convert('RGB')).astype(float); k = a['t'] / 2048; px = lambda e, n: (int((e - a['x0']) / k), int((a['y1'] - n) / k)); en = lambda x, y: (a['x0'] + (x + .5) * k, a['y1'] - (y + .5) * k)
     sd = (im[..., 0] - 128) / 8; g = im[..., 1] / 255 * 21.25; pid, usa = USO[ic]; p = next(q for q in PISTAS if q['ic'] == ic and q['id1'] == pid); yy, xx = np.mgrid[0:2048, 0:2048]; E = a['x0'] + (xx + .5) * k; Nn = a['y1'] - (yy + .5) * k
     pis = np.zeros((2048, 2048), bool)
     for q in PISTAS:
@@ -66,7 +65,17 @@ for ic, a in J.items():
             if not q or len(q) < 4: continue
             T.append(suave([en(*z) for z in q], 2, 6.))
         if T: r['carros'].append(T)
-    out[ic] = r; print(ic, len(r['sale']), [len(q['P']) for q in r['sale']], [len(q['P']) for q in r['llega']], [[len(t) for t in T] for T in r['carros']])
+    # salidas de la pista: por dónde se libra después de aterrizar, de la línea del centro a 75 m
+    r['salidas'] = []; b = px(*P[r['sale'][2]['i']][:2]) if len(r['sale']) > 2 else px(*P[r['sale'][0]['i']][:2])
+    for s0 in range(400, int(p['L']) - 60, 260):
+        q = camino(av, px(*enP(s0)), b)
+        if not q: continue
+        W = np.array([en(*z) for z in q]); s = (W[:, 0] - p['e0']) * p['ue'] + (W[:, 1] - p['n0']) * p['un']; t = (W[:, 0] - p['e0']) * p['un'] - (W[:, 1] - p['n0']) * p['ue']; f = np.flatnonzero(np.abs(t) > 78)
+        if not len(f): continue
+        f = f[0]; i = np.flatnonzero(np.abs(t[:f]) < 6)[-1]
+        if any(abs(z['s'] - s[i]) < 60 for z in r['salidas']): continue
+        r['salidas'].append({'s': round(float(s[i])), 'l': 1 if t[f] > 0 else -1, 'P': suave([tuple(z) for z in W[i:f + 1]], 3, 7.)})
+    r['salidas'].sort(key=lambda z: z['s']); print(ic, [(z['s'], z['l'], len(z['P'])) for z in r['salidas']]); print(ic, len(r['sale']), [len(q['P']) for q in r['sale']], [len(q['P']) for q in r['llega']], [[len(t) for t in T] for T in r['carros']])
     if '-v' in sys.argv:
         I = Image.open(f'{D}/aero/{ic}.webp').convert('RGB').resize((4096, 4096)); d = ImageDraw.Draw(I); f = lambda W: [((e - a['x0']) / k * 2, (a['y1'] - n) / k * 2) for e, n in W]
         for q in r['sale']: d.line(f(q['P']), fill=(255, 0, 0), width=4)
@@ -75,4 +84,8 @@ for ic, a in J.items():
             for t in T: d.line(f(t), fill=(0, 0, 0), width=3)
         for e, n, h, gr in P: x, y = f([(e, n)])[0]; d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=(255, 255, 0))
         I.save(f'/tmp/v-{ic}.png')
-json.dump(out, open(D + '/vida.json', 'w'), separators=(',', ':')); print(os.path.getsize(D + '/vida.json'))
+    return r
+if __name__ == '__main__':
+    from multiprocessing import Pool
+    with Pool(3) as z: out = dict(zip(J, z.map(campo, J, chunksize=1)))
+    json.dump(out, open(D + '/vida.json', 'w'), separators=(',', ':')); print(os.path.getsize(D + '/vida.json'))

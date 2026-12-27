@@ -10,7 +10,7 @@ export async function climaToluca() { try { const j = await pide({ a: 'wx', ids:
 export function leeClima(m) { const L = (m.clouds || []).map((c) => c.cover).filter((c) => c in CUB), top = L.sort((a, b) => CUB[b] - CUB[a])[0], vis = m.visib == null ? null : parseFloat(String(m.visib)), kt = Number(m.wspd); return { t: m.obsTime, temp: m.temp ?? null, wdir: m.wdir === 'VRB' || m.wdir == null ? null : Number(m.wdir), wspd: Number.isFinite(kt) ? kt : null, vis: Number.isFinite(vis) ? vis : null, cubre: top ? CUB[top] : null, nub: top ? NUB[top] || 'despejado' : '', tie: TIE.find(([k]) => (m.wxString || '').includes(k))?.[1] || '' }; }
 export const dicho = (c) => [c.temp == null ? '' : `${Math.round(c.temp)} °C`, c.wspd == null ? '' : c.wspd < 1 ? 'viento en calma' : `viento ${c.wdir == null ? 'variable' : 'del ' + String(c.wdir).padStart(3, '0') + '°'}, ${Math.round(c.wspd)} nudos`, c.tie || c.nub].filter(Boolean).join(' · ');
 // los que el instructor sabe enseñar de principio a fin
-const ENSENA = ['cir', 'mex', 'tol', 'cru', 'per'], GRUPOS = [['Con destino', ['r-cue', 'r-pue', 'paso']], ['Maniobras', ['pri', 'cir', 'mex', 'cru', 'tol', 'per', 'bar', 'cue']], ['Sin prisa', ['ciudad']]];
+const ENSENA = ['com', 'cir', 'mex', 'tol', 'cru', 'per'], GRUPOS = [['De principio a fin', ['com', 'cir']], ['Con destino', ['r-cue', 'r-pue', 'paso']], ['Maniobras', ['pri', 'mex', 'cru', 'tol', 'per', 'bar', 'cue']], ['Sin prisa', ['ciudad']]];
 const foto = (id) => `img/v-${id}.webp`;
 export class Casa {
   // k: { mem, VUELOS, guarda, vuela(id, demo), avion(), hora(i), horas, quien(v), aviso() }
