@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v49 (27 dic 2026): misiones
+
+- `vuela/js/misiones.js`, grupo «Misiones» en `casa.js`: `m-corazon` (King Air, de noche y con lluvia, a Puebla con reloj), `m-nevado` (buscar un destello, marcarlo y soltar una caja), `m-medicinas` (tres cajas en paracaídas sobre tres cruces) y `m-fotos` (cuatro fotos de la ciudad que se guardan en el teléfono). Lo que pasa es inventado; los lugares y lo que aguanta cada avión, no.
+- `m-fotos` usa su propia cámara (`S.camF` en `app.js`): va bajo el ala, no se ladea con el avión y mira 20 grados hacia abajo, porque desde el asiento el motor tapa lo que está al frente y abajo. El botón del ojo cambia entre cámara y cabina.
+- `vuela/js/monumentos.js`: Ángel, Zócalo, Catedral, Palacio, las dos basílicas, Estadio Azteca, Castillo de Chapultepec y Monumento a la Revolución. Modelos sencillos, a tamaño aproximado.
+- Torres: desde la v18 salían flacas por un desborde de un byte. Se midieron otra vez con Overture (7,297). El archivo es `vuela/datos/torres2.bin`; el nombre nuevo evita que el teléfono se quede con el viejo.
+- Si girabas el teléfono mientras abría Vuela, marcaba error. Corregido en `mide()`.
+
+Pruebas: `tests/misiones.test.js`; las cuatro misiones voladas completas por el piloto de prueba; torres, monumentos, humo, cruces, cajas y destello vistos en los dos motores en Chromium sin tarjeta gráfica. No en un iPhone real. Deshacer: `git revert` hasta 6b09b15 (v48).
+
 ## v47 (27 dic 2026): el instructor en vivo
 
 - `vuela/js/corrige.js`: `mira(x)` dice qué está mal en este instante según la parte del vuelo (carrera, subida, ruta, final, tocar, frenar) y `Corrige` decide cuándo decirlo: espera a que el error dure, no habla si ya lo estás arreglando, urge lo que urge, no repite encima y dice «eso» cuando queda. `mem.err` guarda lo que más te falla y con eso empieza el siguiente vuelo. No quita puntos.
