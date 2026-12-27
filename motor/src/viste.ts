@@ -1,22 +1,25 @@
 // Los objetos de Cabina traen sombreadores de WebGL. Aquí se cambian por sus iguales para WebGPU, sin tocar el original.
-import { abs, attribute, clamp, dot, float, fwidth, instancedBufferAttribute, length, max, mix, normalGeometry, positionGeometry, positionWorld, normalView, positionViewDirection, step, smoothstep, transformNormalToView, uniform, uv, varying, vec3, wgslFn } from 'three/tsl';
+import { abs, attribute, cameraPosition, clamp, dot, float, fwidth, instancedBufferAttribute, length, max, mix, normalGeometry, positionGeometry, positionWorld, normalView, normalWorld, positionViewDirection, reflect, step, smoothstep, transformNormalToView, uniform, uv, varying, vec3, wgslFn } from 'three/tsl';
 import { PARTES, aWgsl } from '../../vuela/js/pintura.js';
 import * as THREE from 'three/webgpu';
 type N = any; const f = float;
 
 // la pintura vive en vuela/js/pintura.js: un solo texto para los dos motores
 const FN: any = (() => { const o: any = {}, L: any[] = []; for (const p of PARTES()) { const { nombre, codigo } = aWgsl(p); o[nombre] = wgslFn(codigo, [...L]); L.push(o[nombre]); } return o; })();
+// lo que se refleja en la laca y en los vidrios: el cielo de ese momento arriba, la tierra abajo y la raya del horizonte bien marcada
+export const REF = { cen: uniform(new THREE.Color()), hor: uniform(new THREE.Color()), sue: uniform(new THREE.Color()), k: uniform(1) };
+const refleja = (nw: N) => { const v = (positionWorld as N).sub(cameraPosition).normalize(), r = reflect(v, nw).normalize(), F = (dot(v, nw) as N).abs().oneMinus().clamp(0, 1).pow(5); return { c: FN.cabCielo({ r, cen: REF.cen, hor: REF.hor, sue: REF.sue }).mul(REF.k), F }; };
 function pintura(viejo: any) {
   const m = new THREE.MeshPhysicalNodeMaterial({ roughness: .3, metalness: 0 }), U = viejo.userData.u, u: any = {}; for (const k in U) u[k] = uniform(U[k].value); (m as any).alDia = () => { u.uDis.value = U.uDis.value; u.uUso.value = U.uUso.value; };
   const p = varying(positionGeometry) as N, no = varying(normalGeometry) as N, vc = varying(attribute('color', 'vec3')) as N, ac = varying(attribute('aC', 'vec4')) as N, w = fwidth(p) as N, e = max(max(w.x, w.y), w.z).toVar(), cod = ac.x.add(.5).floor(), n = no.normalize();
   const c = FN.cabPinta({ p, n, base: vc, cod, e, b: u.uB, c1: u.uC1, c2: u.uC2, dis: u.uDis, uso: u.uUso }).toVar(), laca = c.w.mul(cod.greaterThan(.5).and(cod.lessThan(7.5)).select(f(1), f(0)));
-  m.colorNode = c.rgb; m.roughnessNode = mix(f(.92), ac.z, c.w); m.metalnessNode = ac.w; m.aoNode = ac.y; m.clearcoatNode = laca.mul(.65); m.clearcoatRoughnessNode = f(.06); m.normalNode = transformNormalToView(n.add(FN.cabRelieve({ p, n, cod, e }))).normalize(); m.shadowSide = THREE.BackSide; return m;
+  const lak = max(laca, f(0).add(cod.greaterThan(20.5).and(cod.lessThan(25.5)).select(f(1), f(0))).mul(c.w)).toVar(); m.colorNode = c.rgb.mul(mix(f(1), f(.76), lak)); m.roughnessNode = mix(f(.92), ac.z, c.w); m.metalnessNode = ac.w; m.aoNode = ac.y; const lac = lak, nw = (normalWorld as N).add(FN.cabOnda({ p, cod }).mul(smoothstep(f(.004), f(.03), e).oneMinus())).normalize(), rf = refleja(nw), met = ac.w; m.clearcoatNode = lac.mul(.35); m.clearcoatRoughnessNode = f(.05); m.emissiveNode = rf.c.mul(rf.F.mul(1.05).add(.075).mul(lac).add(met.mul(ac.z.oneMinus()).mul(.45))).mul(ac.y.mul(ac.y)); m.normalNode = transformNormalToView(n.add(FN.cabRelieve({ p, n, cod, e }))).normalize(); m.shadowSide = THREE.BackSide; return m;
 }
 // el motor pinta las nubes según el alfa del fondo: lo transparente que está cerca lo baja, para que la nube no lo tape
 const sinAlfa = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 function vidrio(viejo: any) {
   const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, roughness: .03, metalness: 0, ...sinAlfa } as any); const op = uniform(viejo.opacity) as N, sol = uniform(viejo.userData.sol?.value ?? new THREE.Vector3(0, 1, 0)) as N, den = uniform(0) as N, fr = abs(dot(normalView, positionViewDirection)).oneMinus().pow(4) as N;
-  const c = FN.cabVidrio({ p: varying(positionGeometry), s: max(dot(positionWorld.normalize(), sol), 0).mul(step(f(.02), sol.y)), fr }).toVar(); m.colorNode = mix(vec3(.27, .38, .45), c.rgb, clamp(c.w.mul(den).mul(1.6), 0, 1)); m.opacityNode = max(op, c.w.mul(den)); m.emissiveNode = c.rgb.mul(c.w).mul(den).mul(.55); (m as any).opaca = op; (m as any).alDia = () => { den.value = viejo.userData.den?.value ?? 0; }; return m;
+  const c = FN.cabVidrio({ p: varying(positionGeometry), s: max(dot(positionWorld.normalize(), sol), 0).mul(step(f(.02), sol.y)), fr }).toVar(); const rf = refleja(normalWorld as N), fue = smoothstep(f(.08), f(.2), op), Fv = rf.F.mul(.9).add(.085).mul(fue); m.colorNode = mix(mix(vec3(.27, .38, .45), vec3(.035, .05, .05), fue), c.rgb, clamp(c.w.mul(den).mul(1.6), 0, 1)); const al = max(max(op, c.w.mul(den)), op.mul(fue).mul(1.35).add(Fv.mul(.75))).min(.97).toVar(); m.opacityNode = al; m.emissiveNode = c.rgb.mul(c.w).mul(den).mul(.55).add(rf.c.mul(Fv).div(al.max(.05))); (m as any).opaca = op; (m as any).alDia = () => { den.value = viejo.userData.den?.value ?? 0; }; return m;
 }
 function disco(viejo: any) {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...sinAlfa } as any), u: any = { a: uniform(0), luz: uniform(1), g: uniform(0), b: uniform(1) }; for (const k in u) if (viejo.uniforms[k]) u[k].value = viejo.uniforms[k].value;

@@ -9,7 +9,7 @@ import { crearMarco } from './suelo';
 import { crearTerreno } from './terreno';
 import { Bosque, Casas, type Luz } from './ciudad';
 import { cl } from './ayudas';
-import { Vestidor } from './viste';
+import { REF, Vestidor } from './viste';
 import { LucesPista } from './luces';
 
 const NIVEL = ['performance', 'performance', 'balanced', 'high'] as const;
@@ -47,7 +47,7 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
       at.update({ aircraft: 'sr22t', dt: d.dt, elapsed: t, camera: cam, aircraftPos: pos, aircraftVel: vel, attitude: q, cameraMode: d.cabina ? 'cockpit' : 'chase', weather: d.clima.cual, sunElevation: el, sunAzimuth: (az + 360) % 360, cloudCoverage: d.clima.cubre, cloudsVisible: true, weatherFxVisible: true, region: 'swiss-alps' } as any);
       // dentro de la cabina el azul del cielo no debe pintar el tablero
       { const hl = at.hemiLight, a = d.cabina ? .82 : .3, g = hl.color, l = g.r * .3 + g.g * .5 + g.b * .2; g.lerp(gris.setRGB(l, l, l), a); hl.intensity *= d.cabina ? 1.9 : 1.15; if (d.cabina) esc.environmentIntensity *= .3; }
-      const U = te.uni as any, au = at.uniforms as any; U.uElapsed.value = t; U.uSunDir.value.copy(at.sunDirection).normalize(); U.uSunColor.value.copy(at.getSunColor()).multiplyScalar(1 + .9 * cl((el + 1) / 6, 0, 1) * cl((40 - el) / 30, 0, 1)); U.uSkyColor.value.copy(at.getSkyColor()); { const c = U.uSkyColor.value, l = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(gris.setRGB(l, l, l), .4).multiplyScalar(1.12); } rend.toneMappingExposure = 1.12 + .55 * cl((-el - 2) / 6, 0, 1) + .42 * cl((el + 2) / 14, 0, 1) - .4 * cl((el - 16) / 26, 0, 1); U.uHorizonColor.value.copy(au.uHorizonColor.value); U.uHorizonWarmColor.value.copy(au.uHorizonWarmColor.value); U.uRainWetness.value = at.getRainWetness(); U.uLightningFlash.value = at.getLightningFlashIntensity(); U.uLightningPos.value.copy(au.uLightningPos.value); te.uNoche.value = d.noche; te.uFaro.value = d.faro ?? 0; te.uFaroP.value.copy(pos); if (d.faroD) te.uFaroD.value.copy(d.faroD);
+      const U = te.uni as any, au = at.uniforms as any; U.uElapsed.value = t; U.uSunDir.value.copy(at.sunDirection).normalize(); U.uSunColor.value.copy(at.getSunColor()).multiplyScalar(1 + .9 * cl((el + 1) / 6, 0, 1) * cl((40 - el) / 30, 0, 1)); U.uSkyColor.value.copy(at.getSkyColor()); { const c = U.uSkyColor.value, l = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(gris.setRGB(l, l, l), .4).multiplyScalar(1.12); } rend.toneMappingExposure = 1.12 + .55 * cl((-el - 2) / 6, 0, 1) + .42 * cl((el + 2) / 14, 0, 1) - .4 * cl((el - 16) / 26, 0, 1); U.uHorizonColor.value.copy(au.uHorizonColor.value); U.uHorizonWarmColor.value.copy(au.uHorizonWarmColor.value); U.uRainWetness.value = at.getRainWetness(); U.uLightningFlash.value = at.getLightningFlashIntensity(); U.uLightningPos.value.copy(au.uLightningPos.value); REF.cen.value.copy(U.uSkyColor.value); REF.hor.value.copy(U.uHorizonColor.value); REF.sue.value.copy(U.uSunColor.value).multiplyScalar(.10 * Math.max(0, at.sunDirection.y) + .004).lerp(gris.copy(U.uSkyColor.value).multiplyScalar(.12), .35); te.uNoche.value = d.noche; te.uFaro.value = d.faro ?? 0; te.uFaroP.value.copy(pos); if (d.faroD) te.uFaroD.value.copy(d.faroD);
       const h = Math.max(.6, Math.hypot(dir.x, dir.z)); te.mueve(C, dir.x / h, dir.z / h, t); casas.mueve(C, cam); bosque.mueve(C, cam, 600); lejos.mueve(C, cam, 750);
       luces.mueve(cam, d.noche, C, d.vis ?? 90000); ves.revisa(cerca); at.updateCloudPass?.(rend, cam, null); tubo.render();
     },

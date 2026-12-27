@@ -12,7 +12,7 @@ import { Vida } from './vida.js';
 import { Cielo, Nubes, pinta } from './ambiente.js';
 import { Ciudad, Arboles, Azoteas } from './ciudad.js';
 import { Trafico } from './aviones.js';
-import { cessna, cargaCessna, SOLV, DENTRO, OJO as OJO_C } from './cessna.js'; import { king, cargaKing, OJO_K } from './king.js'; import { TableroK, cargaTableroK } from './tablerok.js';
+import { cessna, cargaCessna, SOLV, REFC, DENTRO, OJO as OJO_C } from './cessna.js'; import { king, cargaKing, OJO_K } from './king.js'; import { TableroK, cargaTableroK } from './tablerok.js';
 import { Tablero, cargaTablero } from './tablero.js';
 import { Sistemas, SisKing, SW, SWK, LLAVE, SELEC } from './sistemas.js';
 import { Avion, C172, B200, Apoyo, atmosfera, KT, FT, D2R } from './vuelo.js';
@@ -37,7 +37,7 @@ import { cuenta, carrera } from './carrera.js';
 import { dicho, Casa, climaToluca } from './casa.js';
 import { Inclina, hayInclina } from './inclina.js';
 import { Lluvia, Humo, Cabeza } from './sentir.js';
-const VER = 54; // la pone sube.sh
+const VER = 55; // la pone sube.sh
 const $ = (i) => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), MN = 1852, VAR = 4.5 * D2R, nf = (n) => Math.round(n).toLocaleString('es-MX');
 const AERO = [
   { ic: 'MMMX', nom: 'AICM', id1: '05L', id2: '23R', la1: 19.427601, lo1: -99.0905, la2: 19.4457, lo2: -99.058197, elev: 7316 * FT, ancho: 45 },
@@ -237,7 +237,7 @@ function cuadro(dt, ahora) {
   cam.near = cl(C.agl * .3, .7, 28); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam2.quaternion.copy(cam.quaternion); cam2.updateMatrixWorld();
   if (!mot) mundo.mueve(C, dt); nubes.mueve(C); edif.mueve(C, cam); azo.mueve(C, edif); arb.mueve(C); campos.mueve(C); { const p = estado === 'portada', w = p && clima?.wspd ? [-Math.cos((clima.wdir ?? 0) * D2R) * clima.wspd * KT, -Math.sin((clima.wdir ?? 0) * D2R) * clima.wspd * KT] : vto; vida.mueve(C, S.pausa ? 0 : dt * (ap.on ? 8 : 1), ahora, { e, n, agl: p ? 9999 : o.agl }, w, mundo.u.uNoche.value, p ? [e, n, 105] : null); vueloCom.dibuja(C, estado === 'vuelo' && ac === vueloCom); } mundo.u.uT.value = ahora; cielo.t.value = ahora; eligeTraf(); traf.mueve(T0 + tv, C, ahora);
   // avión
-  avi.position.set(-ox, -oy, -oz); avi.quaternion.copy(q0); const u = avi.userData, no = mundo.u.uNoche.value; u.mueve(o, av.ctl, av.flap, dt, no, ahora); u.pil.visible = !cabina; u.vid.visible = true; u.vid.material.opacity = cabina ? .05 : .22; SOLV.value.copy(mundo.u.uSol.value).multiplyScalar(mundo.u.uNoche.value > .4 ? -1 : 1); DENTRO.value = cabina ? cl(1 - nubes.cubre * .75, .15, 1) : 0; panel.p.visible = cabina || Math.hypot(ox, oy, oz) < 26 * VA.esc; u.hel.userData.dis.material.uniforms.luz.value = 1.6 - 1.4 * no; if (cabina) u.hel.userData.dis.material.uniforms.a.value *= .35; hem2.intensity = (no > .4 ? .55 : .75) + (cabina ? 2.9 * (1 - no) : 0); E2.environmentIntensity = cabina ? .3 : .5; if (cabina && no < .4) hem2.color.setRGB(.80, .80, .78).multiplyScalar(mundo.u.uCAmb.value.g * 1.25); else if (no < .4) hem2.color.copy(mundo.u.uCAmb.value);
+  avi.position.set(-ox, -oy, -oz); avi.quaternion.copy(q0); const u = avi.userData, no = mundo.u.uNoche.value; u.mueve(o, av.ctl, av.flap, dt, no, ahora); u.pil.visible = !cabina; u.vid.visible = true; u.vid.material.opacity = cabina ? .05 : .22; { const U = mundo.u; REFC.uRc.value.copy(U.uCen.value); REFC.uRh.value.copy(U.uHor.value); REFC.uRs.value.copy(U.uCSol.value).multiplyScalar(.10 * Math.max(0, U.uSol.value.y) + .01); } SOLV.value.copy(mundo.u.uSol.value).multiplyScalar(mundo.u.uNoche.value > .4 ? -1 : 1); DENTRO.value = cabina ? cl(1 - nubes.cubre * .75, .15, 1) : 0; panel.p.visible = cabina || Math.hypot(ox, oy, oz) < 26 * VA.esc; u.hel.userData.dis.material.uniforms.luz.value = 1.6 - 1.4 * no; if (cabina) u.hel.userData.dis.material.uniforms.a.value *= .35; hem2.intensity = (no > .4 ? .55 : .75) + (cabina ? 2.9 * (1 - no) : 0); E2.environmentIntensity = cabina ? .3 : .5; if (cabina && no < .4) hem2.color.setRGB(.80, .80, .78).multiplyScalar(mundo.u.uCAmb.value.g * 1.25); else if (no < .4) hem2.color.copy(mundo.u.uCAmb.value);
   if (cabina) mueveTab(o, dt); lumbre.mueve(avi, dt, estado === 'vuelo' && S.lum, cabina);
   hang.g.visible = estado === 'portada'; if (hang.g.visible) { hang.g.position.set(-ox, -oy - av.A.alto + .03, -oz); hang.g.rotation.y = -o.rumbo; hang.mueve(ahora, no, (clima?.wdir ?? 0) - o.rumbo / D2R, clima?.wspd ?? 4); sombra.visible = false; }
   { const Ls = mundo.u.uSol.value; sol2.position.copy(avi.position).addScaledVector(Ls, 18); sol2.target.position.copy(avi.position); sol2.target.updateMatrixWorld(); } { const U = mundo.u, k = no > .3 && sis.corr && o.agl < 400 && estado === 'vuelo' ? (sis.ate ? 1 : sis.rod ? .45 : 0) : 0; U.uFaro.value = k; if (k) { U.uFaroP.value.copy(avi.position); U.uFaroD.value.set(0, sis.ate ? -.06 : -.12, -1).normalize().applyQuaternion(q0); } }

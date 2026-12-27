@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v55 (27 dic 2026): los aviones se ven de lámina y vidrio
+
+- **Pintura** (`cabCielo`, `cabOnda` en `pintura.js`; `refleja` en `viste.ts` y `vestir` en `cessna.js`): la laca refleja el cielo de ese momento, las nubes, la raya del horizonte y la tierra. La lámina de la Cessna trae ondas leves entre remaches; la del King Air casi no. Antes era blanco parejo, tipo plástico.
+- **Vidrios**: se oscurecen y reflejan por fuera; desde adentro quedan igual.
+- **Interior**: el forro pasó de blanco liso a vinil con grano, uniones hundidas y costura a la vista.
+- Las formas no cambiaron. Vale para los dos aviones y los dos motores, de día, atardecer y noche.
+- Deshacer: `git revert` hasta 6b29ef7 (v54).
+
 ## v54 (27 dic 2026): de Los Cabos al AICM y el resto de México
 
 - **El mapa ya es todo México** (`Ventana` en `mundo.js`, `datos/mx/`): 112 cuadros de 2 grados con relieve, foto, mar y lagunas a unos 460 m por punto (13 MB en total; solo baja los que tocan). Se juntan en una ventana que se mueve contigo; adentro del Valle sigue mandando el mapa fino de siempre. Funciona en los dos motores. En WebGPU la foto y las normales del Valle y de la ventana se turnan el mismo lugar (`uFue`), porque la tarjeta deja 16 imágenes por sombreador.
