@@ -1,6 +1,6 @@
 # El tablero de la 172S de relojes, a medida y en relieve: lámina con hoyos, aros, tornillos, radios, volantes y mandos.
 # Marco propio: x derecha, y arriba, z hacia el piloto; la lámina está en z = 0. python3 modelo/tablero.py -> vuela/modelo/tab.bin
-import os, sys, time, gzip; from c172 import *; from mano import mano, brazo, piernas
+import os, sys, time, gzip; from c172 import *; from mano import mano, brazo, piernas; from interior import visera
 PZ, INC = -.575, .12                                   # dónde va en el avión y cuánto se recarga hacia adelante
 def C(h, cod=0, ru=.6, me=0): return (*lin(h), cod, ru, me)
 LAM = C('#777b80', 14, .60); LAM2 = C('#696d72', 14, .64); PAD = C('#2f3134', 15, .86); NEG = C('#0f1011', 0, .48); PLA = C('#232427', 0, .52); PER = C('#202125', 0, .40); PER2 = C('#24262a', 0, .5); ACE = C('#8c9196', 0, .32, .85); OSC = C('#050506', 0, .9); TOR = C('#0d0e0f', 0, .38, .4); ROJ = C('#b01d14', 0, .4); BLA = C('#d9d7cf', 0, .5); RAD = C('#1f2023', 0, .55); VEN = C('#060404', 0, .18); BOT = C('#3b3d42', 0, .6)
@@ -67,8 +67,16 @@ def capelo():
             fil.append((x, y, z))
         for z in (-.268, -.290):                          # sube a encontrar la base del parabrisas
             x = fil[-1][0]; q, yy, _, _ = sec(PZ + z, 0.); k = yy[:60] if len(yy) > 60 else yy; o = np.argsort(q[:90]); fil.append((x, float(np.interp(abs(x), q[:90][o], yy[:90][o])) - (.010 if z > -.28 else .0035) - z * math.sin(INC), z))
+        ci, si = math.cos(INC), math.sin(INC)             # que ninguna esquina se asome por el cofre
+        for j, (x, y, z) in enumerate(fil):
+            for _ in range(60):
+                if z > -.03: break
+                Y, Z = y * ci + z * si, -y * si + z * ci + PZ; q, yy, _, _ = sec(round(max(-1.7, Z), 3), .007)
+                if Y < yy[0] and abs(x) < float(np.interp(-Y, -yy, q)): break
+                y -= .003; x *= .9985
+            fil[j] = (x, y, z)
         G.append(fil)
-    m = rejilla(np.array(G), PAD, tope=60); cu = Malla()
+    m = rejilla(np.array(G), PAD, tope=60); m = m if np.concatenate(m.N)[..., 1].sum() > 0 else m.reves(); cu = Malla()
     # costura doble a lo largo de la orilla
     P = np.array([[*(L[i] + N[i] * .0197), .0225] for i in range(n)]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; hilo = C('#6d6f70', 0, .8)
     for dz in (0, .007):
@@ -221,20 +229,15 @@ def cinto(ruta, w, a, nor):
     R = curva(ruta, 6); t = np.gradient(R, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); u = np.cross(t, np.asarray(nor, float)); u /= np.linalg.norm(u, axis=1, keepdims=True); n = np.cross(u, t); G = [[R[i] - u[i] * w / 2, R[i] - u[i] * w / 2 + n[i] * .0015, R[i] + u[i] * w / 2 + n[i] * .0015, R[i] + u[i] * w / 2] for i in range(len(R))]; return rejilla(np.array(G), a, cv=True, tope=30)
 def cabina():
     m = Malla(); NIL = C('#34363a', 0, .85); TAP = C('#8d897f', 8 * 0, .9); GUA = C('#5d5a53', 0, .8)
-    for s in (-1, 1):                                     # viseras recogidas, con su varilla
-        m.junta(caja((s * .235, .5560, .075), (.330, .010, .125), C('#3c3f43', 15, .85), .006, rot((1, 0, 0), 8)), tubo([(s * .075, .561, .016), (s * .395, .561, .016)], .0045, ACE, 10), caja((s * .235, .5500, .072), (.090, .0015, .05), C('#cfccc0', 0, .7), .0007, rot((1, 0, 0), 8)))
+    for s in (-1, 1):
         x = s * (ancho(.02, .60) - .001)                  # puerta: descansabrazos, manija, bolsa y manivela de seguro
         m.junta(barrido(curva([(0, 0, 0), (.004, .012, 0), (.004, .030, 0)], 3), [.05] * 7, [.02] * 7, GUA) if False else Malla())
         L = rect(-.03, -.022, .34, .022, .020, 6); G = [np.c_[np.full(len(L), 0.) + d, L[:, 1] * k + e, L[:, 0] * (1 if k == 1 else .985) + 0] for d, k, e in ((0, 1, 0), (.030, 1, 0), (.044, .86, .002), (.050, .55, .004))]; o = np.array([.050, .004, .155]); g = rejilla(np.array(G), C('#3a3835', 15, .8), cv=True, tope=50); g.junta(malla([[o, G[-1][i], G[-1][(i + 1) % len(L)]] for i in range(len(L))], C('#3a3835', 15, .8)))
         w = float(ancho(-.10, .7)); g = g if s < 0 else g.espejo(); m.junta(g.mueve(t=(s * w, -.115, .06)))
-        c = np.array([s * (ancho(-.02, .75) - .004), -.035, .30]); m.junta(caja(c, (.014, .055, .16), NIL, .006), tubo([c + [-s * .010, 0, .05], c + [-s * .034, 0, .045], c + [-s * .038, .0, -.045]], [.007, .0075, .008], ACE, 12), torno([(.018, 0), (.018, .008), (.012, .012), (0, .012)], (0, 0, 0), ACE, 'x', 24).mueve(np.diag([-s, 1, s]) if s > 0 else None, c + [-s * .006, 0, .05]))
+        c = np.array([s * (ancho(-.02, .75) - .017), -.035, .30]); m.junta(caja(c, (.014, .055, .16), NIL, .006), tubo([c + [-s * .010, 0, .05], c + [-s * .034, 0, .045], c + [-s * .038, .0, -.045]], [.007, .0075, .008], ACE, 12), torno([(.018, 0), (.018, .008), (.012, .012), (0, .012)], (0, 0, 0), ACE, 'x', 24).mueve(np.diag([-s, 1, s]) if s > 0 else None, c + [-s * .006, 0, .05]))
         z0 = .52; xw = s * (ancho(-.30, 1.0) - .006); m.junta(caja((xw, -.36, .20), (.012, .16, .36), C('#4a4741', 15, .9), .006))   # bolsa de mapas
         # cinturones: del techo al hombro y hebilla en la cadera
-        cin = C('#2c2e31', 12, .95); xs = s * .25; m.junta(cinto([(s * .40, .545, .62), (s * .385, .40, .585), (s * .33, .22, .515), (s * .25, .02, .425), (s * .16, -.20, .33), (s * .10, -.30, .255)], .046, cin, (-s * .3, .2, -1)), cinto([(s * .455, -.32, .26), (s * .36, -.305, .19), (s * .25, -.300, .165), (s * .14, -.305, .19), (s * .085, -.335, .25)], .046, cin, (0, 1, 0)), caja((s * .115, -.298, .200), (.052, .014, .040), ACE, .004, rot((0, 0, 1), s * 14)), caja((s * .115, -.290, .203), (.022, .006, .018), C('#9c1c14', 0, .5), .002, rot((0, 0, 1), s * 14)), caja((s * .405, .555, .62), (.05, .020, .05), PLA, .006))
-        m.junta(tubo(curva([(s * .452, .455, .40), (s * .435, .425, .44), (s * .432, .415, .50), (s * .435, .425, .56), (s * .452, .455, .60)], 5), .011, PLA, 10))   # agarradera
-    m.junta(caja((0, .576, .30), (.150, .022, .34), C('#6f6b62', 15, .85), .012), torno([(.048, 0), (.048, .006), (.044, .008), (0, .008)], (0, 0, 0), PLA, 'y', 40).mueve(np.diag([1, -1, -1]), (0, .565, .38)), caja((0, .563, .235), (.070, .007, .040), C('#e9e4d2', 0, .4), .003), *[torno([(.006, 0), (.005, .008), (0, .008)], (0, 0, 0), PER2, 'y', 14).mueve(np.diag([1, -1, -1]), (x, .565, .185)) for x in (-.035, 0, .035)])
-    for i in range(-4, 5):
-        w = math.sqrt(max(0, .042 ** 2 - (i * .009) ** 2)); m.junta(caja((i * .009, .5565, .38), (.003, .002, w * 2), OSC, .0006))
+        cin = C('#4a4c50', 16, .95); xs = s * .25; m.junta(cinto([(s * .40, .545, .62), (s * .385, .40, .585), (s * .33, .22, .515), (s * .25, .02, .425), (s * .16, -.20, .33), (s * .10, -.30, .255)], .046, cin, (-s * .3, .2, -1)), cinto([(s * .455, -.32, .26), (s * .36, -.305, .19), (s * .25, -.300, .165), (s * .14, -.305, .19), (s * .085, -.335, .25)], .046, cin, (0, 1, 0)), caja((s * .115, -.298, .200), (.052, .014, .040), ACE, .004, rot((0, 0, 1), s * 14)), caja((s * .115, -.290, .203), (.022, .006, .018), C('#9c1c14', 0, .5), .002, rot((0, 0, 1), s * 14)), caja((s * .405, .555, .62), (.05, .020, .05), PLA, .006))
     return m
 if __name__ == '__main__':
     t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'tab.bin'); RAY = int(os.environ.get('RAYOS', 48))
@@ -243,6 +246,6 @@ if __name__ == '__main__':
     vols = [ty(volante(), s * .25, -.074, .16) for s in (-1, 1)]; obst = [tab, cap, FOZ] + vols + [ty(gasolina(), GX, -.168, .045), ty(mezcla(), MX, -.168, .02)]
     s = sombra([tab, rel, cap], [rel] + obst, RAY, .30, .0006, .06); P = {'tab': (tab, s[0]), 'rel': (rel, s[1]), 'cap': (cap, s[2]), 'vid': (vid, sombra([vid], [vid] + obst, RAY, .30, .0006, .06)[0])}
     for n, m in dict(vol=vo, gas=gasolina(), mez=mezcla(), fla=flapis(), roj=roca(ROJ, .0152), roc=roca(PER2), lla=llave(), com=rueda(), sel=selector(), ped=pedal(), cps=compas(), man=mano(), bra=brazo(), pir=piernas()).items(): P[n] = (m, sombra([m], [m], RAY, .06, .0006, .15)[0])
-    cab = cabina(); P['cab'] = (cab, sombra([cab], [cab], RAY, .08, .0008, .25)[0])
+    P['vsb'], P['vsm'] = [(q, None) for q in visera()]; cab = cabina(); P['cab'] = (cab, sombra([cab], [cab], RAY, .08, .0008, .25)[0])
     c = exporta(RUTA, P); b = open(RUTA, 'rb').read(); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, 'tri', sum(d['c'] for d in c['piezas'].values()) // 3, len(b), 'gz', len(gzip.compress(b)), round(time.time() - t0, 1), 's')
     json.dump({'in': IN, 'ch': CH, 'rg': RG, 'rc': RC, 'eq': {k: [XR - W / 2, EQ[k][0] - EQ[k][1], *VT.get(k, (0, 0, 0, 0))] for k in EQ}, 'swx': SWX, 'sy': SY, 'gx': [GX, MX, FX, -.168], 'fus': FUS, 'w': W, 'yb': YB, 'pv': PV, 'pw': [PW, PH], 'bw': [BW, BH], 'rv': RV, 'ax': [AX, AW]}, open(RUTA.replace('.bin', '.json'), 'w'))

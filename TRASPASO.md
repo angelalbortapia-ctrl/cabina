@@ -1,12 +1,12 @@
 # Traspaso de Cabina
 
-Estado al 27 de diciembre de 2026. Publicado: **v59** (siete aeropuertos para escoger, terminal y ciudad de Los Cabos, clima real en cada uno). La **v58** (botones con dos usos, piloto automático a mano, gas solo, ajustes juntos). La **v57** (aviones de ahora: 172S de pantallas, King Air 260, visión sintética, manos). La **v56** (Los Cabos con suelo aparte y vigilante; instructor con sonido de diadema). La **v55** (reflejos en pintura y vidrios, forro de la cabina). La **v54** trajo Los Cabos y México completo. La **v53** (el mando, ráfagas, cámara y «Con tu música»). Antes, la **v52** (`main`; voces nuevas y «Tu vuelo en vivo» en Roku). La v51 (`9bc6e86`) arregló el botón del asiento. La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
+Estado al 27 de diciembre de 2026. Publicado: **v60** (la Cessna por dentro: techo, molduras, viseras, consola). La **v59** (siete aeropuertos para escoger, terminal y ciudad de Los Cabos, clima real en cada uno). La **v58** (botones con dos usos, piloto automático a mano, gas solo, ajustes juntos). La **v57** (aviones de ahora: 172S de pantallas, King Air 260, visión sintética, manos). La **v56** (Los Cabos con suelo aparte y vigilante; instructor con sonido de diadema). La **v55** (reflejos en pintura y vidrios, forro de la cabina). La **v54** trajo Los Cabos y México completo. La **v53** (el mando, ráfagas, cámara y «Con tu música»). Antes, la **v52** (`main`; voces nuevas y «Tu vuelo en vivo» en Roku). La v51 (`9bc6e86`) arregló el botón del asiento. La v49 (misiones) es `6e85303` y la v50 (asiento, radio, interfono, sonido y vidrio) está explicada en `README.md`.
 
 La cabina (`vuela/`) está explicada módulo por módulo en `README.md`. Léelo antes de cambiar algo.
 
 ## 1. Sin confirmar
 
-- Nada de la v35 a la v59 se ha visto por quien la programó en un iPhone real: ni fluidez, ni calor, ni sonido.
+- Nada de la v35 a la v60 se ha visto por quien la programó en un iPhone real: ni fluidez, ni calor, ni sonido.
 - Las voces se revisaron con un reconocedor de voz, no de oído.
 - Junto al Zócalo casi no hay casas: los datos de Overture vienen sin altura ahí. Se arregla al volver a bajar edificios.
 
