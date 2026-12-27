@@ -47,6 +47,11 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v40 (27 dic 2026): el aeropuerto vivo
+- `vuela/js/vida.js` (clase `Vida`): solo vive el campo más cercano. Cuatro aviones salen de su lugar, ruedan por las calles de rodaje reales, esperan su turno, despegan, aterrizan y regresan; si vuelas cerca o estás en la pista, se esperan o se van al aire (`libre`). En el AICM nada más ruedan, porque ahí ya vuela el tráfico grabado. Pipa, remolcador con carritos y camioneta guía dan su vuelta y se paran junto a los aviones; te ceden el paso. Gente que camina, uno con señales para quien llega, mangas de viento con el viento del vuelo, faro blanco y verde, umbral, final de pista y luces de aproximación de noche. Los caminos son reales; los movimientos y los lugares de la gente son inventados.
+- `modelo/vida_rutas.py` saca `vuela/datos/vida.json` de las calles de rodaje de Overture. `modelo/vida.py` hace `vuela/modelo/vida.bin` (sin marcas). `vuela/pruebas/visor-vida.html` enseña las piezas.
+- Las luces de aproximación son un dibujo genérico de 420 m en las pistas con ILS, no el sistema exacto de cada una.
+
 ## v38 y v39 (27 dic 2026): el King Air
 
 - En el hangar se escoge Cessna 172 o King Air (`mem.avion`, `escoge` y `ponAv` en `app.js`, `Casa.cual2`). En el King Air se vuelan Toluca, AICM, las rutas a Cuernavaca y Puebla, y la ciudad (`REY`); lecciones, maniobras y carrera siguen en la Cessna, y sus récords se guardan aparte (`id-k`). Los modelos se bajan la primera vez que lo escoges (1.3 MB comprimidos).
