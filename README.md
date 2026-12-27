@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v54 (27 dic 2026): de Los Cabos al AICM y el resto de México
+
+- **El mapa ya es todo México** (`Ventana` en `mundo.js`, `datos/mx/`): 112 cuadros de 2 grados con relieve, foto, mar y lagunas a unos 460 m por punto (13 MB en total; solo baja los que tocan). Se juntan en una ventana que se mueve contigo; adentro del Valle sigue mandando el mapa fino de siempre. Funciona en los dos motores. En WebGPU la foto y las normales del Valle y de la ventana se turnan el mismo lugar (`uFue`), porque la tarjeta deja 16 imágenes por sombreador.
+- **`r-cab`** (`largo.js`): Los Cabos pista 16 a AICM 05R, 690 millas en King Air a 24,000 pies. En los tramos largos el piloto automático adelanta 32 veces. Volado completo de principio a fin por el piloto automático en la prueba.
+- El mar tiene olas, reventazón y playa según los metros a la orilla.
+- `lejos.*` se rehizo con la misma fuente y ahora va de -118 a -86 y de 33 a 13. El de antes tenía el mar a 1,200 m de altura.
+- Los Cabos trae su pista y sus luces, sin terminal ni plataforma: no hay plano libre a la mano y no se inventó.
+- Deshacer: `git revert` hasta e472bfb (v53).
+
 ## v53 (27 dic 2026): el avión obedece a la mano y tu música
 
 - **Mando** (`Apoyo` en `vuelo.js`, solo cuando vuelas tú; el instructor y el piloto automático no cambian): a los 5 grados de ladeo llegaba en 0.57 s y ahora en 0.2; al soltar se queda donde va en vez de seguirse 18 grados. Puedes ladear hasta 60. Suelto, la nariz sigue a la velocidad como un avión compensado: sin gas baja sola y planea a unos 60 nudos. En un viraje fuerte hay que jalar o pierdes altura. `tests/mano.test.js`.

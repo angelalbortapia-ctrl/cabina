@@ -5,7 +5,7 @@ import { createTerrainMaterial } from '@/world/terrain/terrain-shader';
 import { createTerrainPositionNode } from '@/world/terrain/terrain-dem-sampler';
 import { createClipmapGeometry, vnoise2TSL } from '@/world/terrain/terrain-geometry';
 import { midCaja } from './ayudas';
-import { Anillo, crearRelieve, type Marco } from './suelo';
+import { Anillo, crearRelieve, VN, type Marco } from './suelo';
 type N = any; const f = float;
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -15,19 +15,28 @@ export function crearTerreno(o: { mundo: any; marco: Marco; aire: any; sombraNub
   let fb = u.uSuelo.value.image as any; if (o.chico && fb.width > 2048) { const c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(fb.height * 2048 / fb.width); const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(fb, 0, 0, c.width, c.height); fb = c; }
   const base = new THREE.Texture(fb); base.flipY = false; base.colorSpace = THREE.SRGBColorSpace; base.generateMipmaps = true; base.minFilter = THREE.LinearMipmapLinearFilter; base.anisotropy = 4; base.needsUpdate = true;
   const lejosT = new THREE.Texture(u.uSueloL.value.image); lejosT.flipY = false; lejosT.colorSpace = THREE.SRGBColorSpace; lejosT.generateMipmaps = true; lejosT.minFilter = THREE.LinearMipmapLinearFilter; lejosT.needsUpdate = true;
+  const vT = new THREE.DataTexture(new Uint8Array(VN * VN * 4), VN, VN, THREE.RGBAFormat); vT.colorSpace = THREE.SRGBColorSpace; vT.generateMipmaps = true; vT.minFilter = THREE.LinearMipmapLinearFilter; vT.magFilter = THREE.LinearFilter; vT.anisotropy = 4; vT.needsUpdate = true; let vv = 0;
   const uni = { uElapsed: uniform(0), uTropical: uniform(0), uThermalOrigin: uniform(new THREE.Vector2(1e9, 1e9)), uLightningPos: uniform(new THREE.Vector3()), uWaterVisible: uniform(1), uLandVisible: uniform(1), uHorizonColor: uniform(new THREE.Color()), uHorizonWarmColor: uniform(new THREE.Color()), uCamXZ: uniform(new THREE.Vector2()), uSunDir: uniform(new THREE.Vector3(0, 1, 0)), uSunColor: uniform(new THREE.Color()), uSkyColor: uniform(new THREE.Color()), uRainWetness: uniform(0), uOceanOffset: uniform(new THREE.Vector2()), uWindStrength: uniform(.3), uLightningFlash: uniform(0), uBaseBounds: uniform(new THREE.Vector4()), uMidBounds: uniform(new THREE.Vector4(0, 0, 1 / 61440, 1)), uDetailBounds: uniform(new THREE.Vector4()) };
   const uNoche = uniform(0), uFaro = uniform(0), uFaroP = uniform(new THREE.Vector3()), uFaroD = uniform(new THREE.Vector3(0, 0, -1)), uAeroC = uniform(new THREE.Vector4()), aeroT = texture(u.uAero.value), numT = texture(mundo.tNum);
 
   // los tres anillos: 10 m por punto cerca, 30 m a media distancia, 73 m en todo el mapa
   const peso = (an: Anillo, en: N) => { const c = abs(an.uv(en).sub(.5)).mul(2), d = mix(max(c.x, c.y), length(c), .35); return smoothstep(f(.80), f(.97), d).oneMinus().mul(an.caja.w); };
-  const lejosUV = (en: N) => vec2(en.x.mul(1 / 105119.6).add(8.9).div(20), f(6.6).sub(en.y.mul(1 / 111195)).div(16));
+  const lejosUV = rel.uvL, bT = texture(base), pesoV = (en: N) => rel.enV(en).mul(rel.uFue);
+  // lejos del Valle: metros a la orilla del mar (negativo es agua), con la costa quebrada para que no se vean los cuadros
+  const orilla = (en: N) => bT.sample(rel.uvV(en)).a.mul(255).sub(128).mul(40).add(vnoise2TSL(en.mul(.004)).sub(.5).mul(260)).add(vnoise2TSL(en.mul(.017)).sub(.5).mul(70));
+  const mar = (en: N, pm: N) => { const w = pesoV(en), a = smoothstep(pm.mul(-.5).sub(12), pm.mul(.5).add(12), orilla(en)).oneMinus(); return mix(texture(lejosT, lejosUV(en)).a.oneMinus().mul(2), a, w).mul(rel.enMapa(rel.uvMapa(en)).oneMinus().max(rel.uFue.mul(w))); };
+  /** la foto de la NASA (460 m por punto) con grano a la medida: monte, arroyos y playa */
+  const fueraDe = (en: N, pm: N) => { const tv = bT.sample(rel.uvV(en)).toVar(), n = rel.nT.sample(rel.uvV(en)).xy.mul(2).sub(1), inc = clamp(length(n).mul(2.2), f(0), f(1)), me = smoothstep(f(60), f(260), pm).oneMinus().toVar(), g2 = vnoise2TSL(en.mul(.013).add(9)).toVar(), g3 = vnoise2TSL(en.mul(.041).add(4)).toVar(), sd = orilla(en).toVar();
+    const gr = vnoise2TSL(en.mul(.0045)).sub(.5).mul(.55).add(g2.sub(.5).mul(.55)).add(g3.sub(.5).mul(.45).mul(smoothstep(f(10), f(40), pm).oneMinus())).add(vnoise2TSL(en.mul(.11).add(2)).sub(.5).mul(.5).mul(smoothstep(f(3), f(14), pm).oneMinus()));
+    const t = tv.rgb.mul(gr.mul(me).mul(inc.mul(.5).add(.55)).add(1)).toVar(); t.assign(mix(t, t.mul(vec3(.72, .78, .60)), me.mul(smoothstep(f(.50), f(.72), g2.mul(.6).add(g3.mul(.5)))).mul(.6))); t.assign(mix(t, vec3(.36, .29, .18), smoothstep(f(15), f(70), abs(sd.sub(25))).oneMinus().mul(.8).mul(smoothstep(f(60), f(400), pm).oneMinus())));
+    return mix(texture(lejosT, lejosUV(en)).rgb, mix(t, vec3(.004, .016, .032).add(vec3(.004, .030, .030).mul(smoothstep(f(-900), f(0), tv.a.mul(255).sub(128).mul(40)))), smoothstep(pm.mul(-.5).sub(12), pm.mul(.5).add(12), sd).oneMinus()), pesoV(en)); };
   function foto(xz: N, camDist: N) {
     const en = marco.en(xz).toVar(), dx = dFdx(en).toVar(), dy = dFdy(en).toVar(), pm = max(length(dx), length(dy)).toVar();
     // de cerca la foto se deforma un poco para que no se vean los cuadros
     const cer = smoothstep(f(1.2), f(8), pm).oneMinus(), en2 = en.add(vec2(vnoise2TSL(en.mul(.16)), vnoise2TSL(en.mul(.16).add(40))).sub(.5).mul(9).mul(cer)).toVar();
-    const uvB = rel.uvMapa(en), enM = rel.enMapa(uvB).toVar();
+    const uvB = rel.uvMapa(en), enM = rel.enMapa(uvB).mul(rel.uFue.oneMinus()).toVar();
     const g = (an: Anillo) => { const c = texture(an.tex, an.uv(en2)).grad(vec2(dx.x, dx.y.negate()).mul(an.caja.z).mul(.8), vec2(dy.x, dy.y.negate()).mul(an.caja.z).mul(.8)).toVar(); return c; };
-    const b0 = texture(base, uvB).rgb, b = mix(texture(lejosT, lejosUV(en)).rgb, b0, enM).toVar(), m = g(media), c = g(cerca), wm = peso(media, en).mul(m.a).toVar(), wc = peso(cerca, en).mul(c.a).toVar();
+    const b0 = bT.sample(uvB).rgb, b = mix(fueraDe(en, pm), b0, enM).toVar(), m = g(media), c = g(cerca), wm = peso(media, en).mul(m.a).toVar(), wc = peso(cerca, en).mul(c.a).toVar();
     // el contraste local que marca milpas, calles y barrancas
     const paso = max(pm.mul(1.6), f(14)), lu = (d: N) => { const q = en2.add(d.mul(paso)); return dot(mix(mix(b, texture(media.tex, media.uv(q)).level(0).rgb, wm), texture(cerca.tex, cerca.uv(q)).level(0).rgb, wc), LUMA); };
     const lN = lu(vec2(0, 1)), lS = lu(vec2(0, -1)), lE = lu(vec2(1, 0)), lO = lu(vec2(-1, 0));
@@ -35,7 +44,7 @@ export function crearTerreno(o: { mundo: any; marco: Marco; aire: any; sombraNub
     const rawSat = clamp(mezcla.mul(nit.add(1)).mul(vec3(1.08, 1.03, .98)), vec3(0), vec3(1)).toVar();
     return { rawSat, satAlbedo: mix(rawSat, vec3(dot(rawSat, LUMA)), f(.06)).toVar(), satGradX: clamp(lE.sub(lO), f(-.2), f(.2)), satGradZ: clamp(lS.sub(lN), f(-.2), f(.2)), reference: b, footprint: pm, inBaseColor: f(1), wMid: f(1), lumaWeights: LUMA };
   }
-  const agua = (xz: N) => { const uv = rel.uvMapa(marco.en(xz)), c = texture(u.uCapas.value, uv).b.mul(rel.enMapa(uv)); return { water: smoothstep(f(.42), f(.62), c), bank: f(20), bridge: f(0), lamps: f(0), weight: f(1) }; };
+  const agua = (xz: N) => { const en = marco.en(xz).toVar(), uv = rel.uvMapa(en), c = texture(u.uCapas.value, uv).b.mul(rel.enMapa(uv)), pm = max(length(dFdx(en)), length(dFdy(en))); return { water: max(smoothstep(f(.42), f(.62), c), mar(en, pm)), bank: mix(f(20), mix(f(4000), max(orilla(en).negate(), f(2)), rel.enV(en)), rel.uFue), /* metros a la orilla: ahí revientan las olas */ bridge: f(0), lamps: f(0), weight: f(1) }; };
 
   const ru = vnoise2TSL, linea = (x: N, w: N, px: N) => smoothstep(w, w.add(px), abs(x)).oneMinus().mul(min(f(1), w.mul(2.2).div(px.add(.001))));
   const pistas = mundo.pistas as any[];
@@ -64,7 +73,7 @@ export function crearTerreno(o: { mundo: any; marco: Marco; aire: any; sombraNub
         bl.assign(max(bl, step(f(300), s2).mul(step(s2, f(345))).mul(smoothstep(f(3.6), px.add(3.6), abs(at.sub(9.2))).oneMinus())));
         for (const [zs, zn] of [[150, 3], [450, 2], [600, 2], [750, 1]] as const) bl.assign(max(bl, step(f(zs), s2).mul(step(s2, f(zs + 22.5))).mul(step(f(5), at)).mul(step(at, f(5 + zn * 3.3))).mul(step(fract(at.sub(5).div(3.3)), f(.55)))));
         // números de la pista: la misma plana de letras del simulador de antes
-        { const fin = step(f(p.L / 2), s), nu = vec2(mix(t, t.negate(), fin).div(22).add(.5), s2.sub(60).div(26)).toVar(), y = fin.add(k * 2); const w = step(f(0), nu.x).mul(step(nu.x, f(1))).mul(step(f(0), nu.y)).mul(step(nu.y, f(1))); bl.assign(max(bl, numT.sample(vec2(clamp(nu.x, f(0), f(1)), f(1).sub(y.add(f(1).sub(clamp(nu.y, f(.004), f(.996)))).div(12)))).r.mul(w))); }
+        { const fin = step(f(p.L / 2), s), nu = vec2(mix(t, t.negate(), fin).div(22).add(.5), s2.sub(60).div(26)).toVar(), y = fin.add(k * 2); const w = step(f(0), nu.x).mul(step(nu.x, f(1))).mul(step(f(0), nu.y)).mul(step(nu.y, f(1))); bl.assign(max(bl, numT.sample(vec2(clamp(nu.x, f(0), f(1)), f(1).sub(y.add(f(1).sub(clamp(nu.y, f(.004), f(.996)))).div(16)))).r.mul(w))); }
         c.assign(mix(c, vec3(.62, .62, .60).mul(ru(en.mul(vec2(1.3, 1.3))).mul(.2).add(.85)), bl.mul(.92))); pav.assign(mix(pav, c, cuerpo)); asf.assign(max(asf, cuerpo)); }); });
     const pasto = mix(vec3(.135, .120, .058), vec3(.085, .105, .036), ru(en.mul(.013))).mul(mix(f(.5), ru(en.mul(1.7)).mul(.6).add(ru(en.mul(8.3)).mul(.4)), cer).mul(1.1).add(.45)); col.assign(mix(col, pasto, campo.mul(asf.oneMinus()).mul(cer.mul(.55).add(.25)))); col.assign(mix(col, pav, asf)); plano.assign(asf);
     return vec4(col, plano);
@@ -78,6 +87,6 @@ export function crearTerreno(o: { mundo: any; marco: Marco; aire: any; sombraNub
   const malla = new THREE.Mesh(createClipmapGeometry(), mat); malla.frustumCulled = false; malla.name = 'suelo';
   let ae: any = null;
   return { malla, uni, rel, uNoche, uFaro, uFaroP, uFaroD, cerca, media, calles, base, aeroT, uAeroC,
-    mueve(C: any, dirX: number, dirZ: number, t: number) { const x = C.e - marco.o.value.x, z = marco.o.value.y - C.n; uni.uCamXZ.value.set(x + dirX * 500, z + dirZ * 500); const ade = Math.min(C.agl * .9, 5000), e = C.e + dirX * ade, n = C.n - dirZ * ade; cerca.mueve(e, n, t); media.mueve(C.e, C.n, t); if (C.agl < 3500 || uNoche.value > .05) calles.mueve(e, n, t); midCaja(uni.uMidBounds.value, media, marco); mundo._aero(C); if (u.uAero.value !== ae) { ae = u.uAero.value; aeroT.value = ae; } uAeroC.value.copy(u.uAeroC.value); },
+    mueve(C: any, dirX: number, dirZ: number, t: number) { const x = C.e - marco.o.value.x, z = marco.o.value.y - C.n; uni.uCamXZ.value.set(x + dirX * 500, z + dirZ * 500); const ade = Math.min(C.agl * .9, 5000), e = C.e + dirX * ade, n = C.n - dirZ * ade; cerca.mueve(e, n, t); media.mueve(C.e, C.n, t); if (C.agl < 3500 || uNoche.value > .05) calles.mueve(e, n, t); midCaja(uni.uMidBounds.value, media, marco); mundo._aero(C); if (u.uAero.value !== ae) { ae = u.uAero.value; aeroT.value = ae; } uAeroC.value.copy(u.uAeroC.value); rel.uVC.value.copy(u.uVC.value); const V = mundo.ven; if (V && V.v !== vv) { vv = V.v; for (const [t, d] of [[rel.hh, V.h], [rel.hN, V.no], [vT, V.f]] as any) { t.image.data = d; t.needsUpdate = true; } } const fu = mundo.fuera && u.uVC.value.z > 0 && (C.e < -196000 || C.e > 218000 || C.n > 116000 || C.n < -205000) ? 1 : 0; if (rel.uFue.value !== fu) { rel.uFue.value = fu; bT.value = fu ? vT : base; rel.nT.value = fu ? rel.hN : rel.tN; } },
     get faltan() { return cerca.faltan + media.faltan; } };
 }
