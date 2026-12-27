@@ -65,13 +65,20 @@ def perf(gr, us, comba=.018): return naca(comba, gr, xs=np.asarray(us, float))
 def ani(x, us, ub, f=1.): _, a, _ = perf(est(x)[4] * f, us); _, _, b = perf(est(x)[4] * f, ub); return [pt(x, u, v) for u, v in zip(us[::-1], a[::-1])] + [pt(x, u, v) for u, v in zip(ub[1:], b[1:])]
 def cos_(u, n=20): return u * (1 - np.cos(np.linspace(0, 1, n + 1) * PI * .60)) / (1 - math.cos(PI * .60))
 XF1, XF2, XAL = (.84, 2.22), (3.02, 4.96), (4.985, 7.80); UF, UFB = .790, .765
+def aleta(t):                                            # recorrido de la punta: cuánto sale, cuánto sube y qué tan parada va
+    L = 1.02; s = t * L; R = .34; am = math.radians(76); la = R * am
+    if s < .06: return s, s * DIE, DIE
+    s -= .06
+    if s < la: q = s / R; return .06 + R * math.sin(q), .006 + R * (1 - math.cos(q)), DIE + q
+    q = s - la; return .06 + R * math.sin(am) + q * math.cos(am), .006 + R * (1 - math.cos(am)) + q * math.sin(am), DIE + am
 def ala():
     m = Malla(); us, ub = cos_(UF), cos_(UFB); xs = np.r_[.55, .70, .84, 1.2, 1.7, 2.2, 2.61, 3.0, 3.1, 3.2, 3.3, 3.42, 3.56, 3.72, 4.1, 4.6, 5.1, 5.7, 6.3, 6.9, 7.4, 7.80]; G = []
     for x in xs:
         A = ani(x, us, ub); a, b = A[0], A[-1]; k = .012 * est(x)[2] / 2; G.append([a - [0, .003, 0]] + A + [b + [0, .003, 0], b + [0, .016, -.02], a + [0, -.018, -.02]])
     m.junta(rejilla(np.array(G), cod(KW, .28), cv=True, tope=35, tapa0=True, tapa1=True)); f = cos_(1., 22); f = (1 - np.cos(np.linspace(0, 1, 23) * PI)) / 2; pu = [ani(x, f, f) for x in (7.80, 7.93, XT)]
-    for t in np.linspace(0, PI / 2, 9)[1:]:                # punta redonda
-        x = XT + .245 * math.sin(t); k = math.cos(t); c = pt(XT, .42, 0); A = np.array(ani(XT, f, f, max(.05, k ** .8))); A[:, 2] = c[2] + (A[:, 2] - c[2]) * (.50 + .50 * k ** .7); A[:, 0] = x; A[:, 1] += .245 * math.sin(t) * DIE; pu.append(A)
+    for t in np.linspace(0, 1, 19)[1:]:                    # aleta: el ala se dobla hacia arriba, se angosta y se va para atrás
+        d, y0, an = aleta(t); k = 1 - .62 * float(ss(.0, 1., t)); c0 = np.array(ani(XT, f, f, max(.35, 1 - .55 * t))); ce = pt(XT, 0, 0); r = c0 - ce; r[:, 2] *= k; no = r[:, 1].copy() * (k ** .8); r[:, 0] = -math.sin(an) * no; r[:, 1] = math.cos(an) * no; pu.append(ce + r + [d, y0, .62 * float(ss(.05, 1.15, t)) * 1.0])
+    A = pu[-1]; o = A.mean(0); pu.append(o + (A - o) * [.55, .55, .90] + [.004, .010, .012]); pu.append(o + (A - o) * [.12, .12, .70] + [.005, .014, .020])
     m.junta(rejilla(np.array([np.array(q) for q in pu]), cod(KW, .28), cv=True, tope=45, tapa0=True, tapa1=True)); 
     for x in (XF1[0] - .02,): A = ani(x, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8)); B = ani(.55, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8)); m.junta(rejilla(np.array([B, A]), cod(KW, .28), cv=True, tope=40, tapa0=True, tapa1=True))
     A = [ani(x, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8)) for x in (XF1[1] + .02, XF2[0] - .02)]; m.junta(rejilla(np.array(A), cod(KW, .28), cv=True, tope=40, tapa0=True, tapa1=True)); return m
@@ -173,7 +180,7 @@ def detalles_():
         for x in (4.0, 4.85): b = pt(x, .80, -.055); n(caja((s * b[0], b[1] - .015, b[2]), (.022, .055, .34), BL, .008))
         for i, x in enumerate((5.6, 6.4, 7.2, 7.75)): b = pt(x, 1, 0); n(tubo([(s * b[0], b[1], b[2] - .01), (s * b[0], b[1] - .012, b[2] + .15)], [.0025, .001], NE, 5))
         for x in (1.2, 1.9, 2.5): b = hp(x, 1, 0); n(tubo([(s * b[0], b[1], b[2] - .01), (s * b[0], b[1] - .01, b[2] + .13)], [.0025, .001], NE, 5))
-        b = pt(XT + .16, .30, 0); n(bola((s * (XT + .185), b[1] + .012, b[2] + .05), (.040, .030, .10), (*lin('#c01712' if s < 0 else '#0e8f3e'), 0, .06, 0), 16, 10)); b = pt(4.45, .30, 0); u = perf(est(4.45)[4], [.3])[1][0]; b = pt(4.45, .30, u); n(torno([(0, .010), (.048, .010), (.054, .006), (.055, 0)], (s * b[0], b[1] - .001, b[2]), AL, 'y', 26))
+        b = pt(XT + .16, .30, 0); n(bola((s * (XT + .20), pt(XT, .04, 0)[1] + .055, pt(XT, .04, 0)[2] + .10), (.030, .030, .085), (*lin('#c01712' if s < 0 else '#0e8f3e'), 0, .06, 0), 16, 10)); b = pt(4.45, .30, 0); u = perf(est(4.45)[4], [.3])[1][0]; b = pt(4.45, .30, u); n(torno([(0, .010), (.048, .010), (.054, .006), (.055, 0)], (s * b[0], b[1] - .001, b[2]), AL, 'y', 26))
         n(bola((s * .0, HT + .150 - H0, 11.75 - S0), (.045, .060, .045), (*lin('#8e0d0d'), 0, .12, 0), 16, 10)) if s > 0 else None
         for h in (2.60, 3.5): c = ev(h)[2]; s > 0 and n(tubo([(0, h - H0, c - S0 - .01), (0, h - H0 - .01, c - S0 + .13)], [.0025, .001], NE, 5))
     n(bola((0, HT - H0, 13.35 - S0), (.018, .018, .026), (*lin('#f6f4ea'), 0, .1, 0), 12, 8)); b = Sp(6.72, Th(6.72, 1.25)); 

@@ -1,0 +1,3 @@
+# cabinas.sh : las dos cabinas, parado y acostado, con el motor nuevo (antes: apg.sh 9021). Deja c1..c4.png
+cd "$(dirname "$(readlink -f "$0")")"
+n=0; for t in "844 390" "390 844"; do set -- $t; for a in c k; do n=$((n+1)); curl -s -m 280 localhost:9021 -d "$(python3 -c "import json,sys;print(json.dumps(dict(w=int(sys.argv[2]),h=int(sys.argv[3]),js=sys.argv[1],n=6,out=sys.argv[4])))" "window.__cam=null;window.__azar=.41;$([ $a = k ] && echo 'await V.traeRey();')V.mem.avion='$a';V.mem.ins=0;V.mem.hora=0;V.luz();V.empieza(V.VUELOS.find(x=>x.id=='mex'));if(V.radio.abierta)document.querySelector('#radio button')?.click();V.vista(1);return 1" $1 $2 c$n)" | cut -c1-300; echo; done; done

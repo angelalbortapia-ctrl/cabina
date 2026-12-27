@@ -47,6 +47,17 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v57 (27 dic 2026): los aviones de ahora, y una cabina completa
+
+- **Cessna:** pasa a la 172S de hoy: dos pantallas, un solo respaldo de vidrio (el GI 275 va en lugar de los tres relojes, según el folleto de Textron), cargadores USB, viseras recogidas y pintura nueva. Los relojes redondos quedan solo en las lecciones que los enseñan.
+- **King Air:** pasa a 260, que en el certificado es el mismo B200GT: aletas en la punta del ala, respaldo integrado y panel digital de presión de cabina. La presión se calcula con una diferencia máxima de 6.5 psi; es estimada.
+- **Visión sintética** (`vidrio.js` `Sintetico`): la pantalla principal dibuja el terreno y las pistas de `mundo.altura`, cuatro veces por segundo. Ámbar a menos de 300 m de altura sobre el cerro, rojo a menos de 30 m. **Respaldo** es la clase del instrumento chico.
+- **Cabina más grande:** el asiento de fábrica va 13 cm más atrás y más abierto (`ASI`); se borra una vez lo que tenías guardado (`mem.camV`). Mano en el volante, antebrazo con reloj y piernas (`modelo/mano.py`, cápsulas fundidas; no lleva modelos de nadie). Forro liso claro arriba y oscuro abajo. El ala ya no se mete por el parabrisas.
+- **Botones** más chicos y transparentes dentro de la cabina.
+- **Arreglo:** con el motor nuevo, tocar el tablero no hacía nada. `aPant` no descontaba el corrimiento de la escena.
+- Modelos: `python3 modelo/arma.py`, `arma_king.py`, `tablero.py`, `tablero_king.py` (piden `scikit-image`). Prueba: `traspaso/pruebas/cabinas.sh`.
+- Para deshacer: `git revert` del commit de esta versión.
+
 ## v56 (27 dic 2026): Los Cabos carga y el instructor suena a diadema
 
 - **Suelo de México aparte** (`motor/src/terreno.ts`, `suelo.ts`): fuera del Valle el motor nuevo usa otra malla con su propio material y menos imágenes. Se arma antes de despegar.

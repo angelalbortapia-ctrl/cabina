@@ -1,6 +1,6 @@
 # Cabina del King Air: tres pantallas de 8 x 10 pulgadas, panel del piloto automático bajo el capelo, subpaneles y pedestal con
 # seis palancas. Marco propio como en tablero.py: x derecha, y arriba, z hacia el piloto. -> vuela/modelo/ktab.bin
-import time, gzip; import king as Q; from king import sec as secK, S0, H0, Sp, Th; import tablero as B; from tablero import *
+import time, gzip; import king as Q; from king import sec as secK, S0, H0, Sp, Th; import tablero as B; from tablero import *; from mano import mano, brazo, piernas
 PZ, PY, INC = 2.235 - S0, 2.000 - H0, .10
 def anch(y, zl): x, yy, d = secK(max(.8, PZ + zl + S0), .05); return float(np.interp(-(y + PY + H0), -yy, x))
 PV = {'pfd': (-.372, .0480), 'mfd': (0., .0480), 'pf2': (.372, .0480)}; PW, PH = .2540, .1905; BW, BH = .2960, .2230; YB = -.0800; YS = -.2050; LAK = C('#5b5e63', 14, .62); LAK2 = C('#4c4f54', 14, .64)
@@ -25,14 +25,14 @@ def marco_p(cx, cy):
         for i in range(6): m.junta(caja((cx + s * (PW / 2 + .0112), cy + .068 - i * .0272, z + .0008), (.0100, .0135, .0044), BOT, .0012))
     for A, b in ((-1, -1), (1, -1), (-1, 1), (1, 1)): m.junta(vis(cx + A * (BW / 2 - .0065), cy + b * (BH / 2 - .0065), z, .0024, 30 + A * 20))
     return m
-GX = -.1860; RV = {'ria': (GX, .118), 'rho': (GX, .062), 'ral': (GX, .006)}; EQK = (.1860, .062)
+GX = -.1860; RV = {'res': (GX, .098), 'pre': (GX, .012)}; EQK = (.1860, .062)
 SWX = {'bat': -.500, 'ge1': -.476, 'ge2': -.452, 'ar1': -.412, 'ar2': -.388, 'avi': -.350, 'far': -.310, 'nav': -.286, 'est': -.262, 'rod': -.238, 'ate': -.214, 'pit': -.190}; SY = -.118; TX = (-.128, -.140)
 def lamina():
-    L = ruta(); N = normales(L); L = L + N * -.0115; T = L[L[:, 1] > -.05]; w = float(anch(YB, 0)) - .010; P = np.array([tuple(p) for p in T] + [(w, YB), (-w, YB)]); m = Malla(); H = [rect(cx - PW / 2 - .005, cy - PH / 2 - .005, cx + PW / 2 + .005, cy + PH / 2 + .005, .003) for cx, cy in PV.values()] + [circ(p, RC + .0005, 40) for p in RV.values()] + [rect(EQK[0] - .0195, -.030, EQK[0] + .0195, .150, .002)]; m.junta(plancha(P, H, LAK))
+    L = ruta(); N = normales(L); L = L + N * -.0115; T = L[L[:, 1] > -.05]; w = float(anch(YB, 0)) - .010; P = np.array([tuple(p) for p in T] + [(w, YB), (-w, YB)]); m = Malla(); H = [rect(cx - PW / 2 - .005, cy - PH / 2 - .005, cx + PW / 2 + .005, cy + PH / 2 + .005, .003) for cx, cy in PV.values()] + [rect(GX - .0275, y - h, GX + .0275, y + h, .002) for y, h in ((.098, .0285), (.012, .0400))] + [rect(EQK[0] - .0195, -.030, EQK[0] + .0195, .150, .002)]; m.junta(plancha(P, H, LAK))
     for c in PV.values(): m.junta(marco_p(*c))
-    for x, y in RV.values():
-        m.junta(aro(x, y, RC)); q = .0196
-        for a, b in ((1, 1), (-1, -1), (1, -1), (-1, 1)): m.junta(vis(x + a * q, y + b * q, 0, .0022, 25 + int(abs(x) * 900) % 60))
+    for (x, y), h in zip(RV.values(), (.0285, .0400)):    # respaldo integrado y panel de presión de cabina, los dos de vidrio
+        L = rect(x - .0320, y - h - .0050, x + .0320, y + h + .0050, .004, 5); m.junta(plancha(L, [rect(x - .0270, y - h + .0005, x + .0270, y + h - .0005, .0015, 3)], C('#17181a', 0, .46), .0050, .0050, .0016))
+        for a, b in ((1, 1), (-1, -1), (1, -1), (-1, 1)): m.junta(vis(x + a * .0293, y + b * (h + .0024), .0050, .0016, 30))
     # sintonizador de radios en la columna derecha
     x, y = EQK; m.junta(plancha(rect(x - .0190, -.0295, x + .0190, .1495, .002), [rect(x - .0155, .035, x + .0155, .138, .001)], RAD, .0035, .003, .001)); q = [[x - .0155, .035], [x + .0155, .035], [x + .0155, .138], [x - .0155, .138]]; q = [[*p, .0005] for p in q]; m.junta(malla([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], VEN), perilla(x, -.010, .0085, .011, .0035, k=28, moleta=14, r2=.0055, h2=.008))
     for i in range(2):
@@ -108,6 +108,6 @@ if __name__ == '__main__':
     t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'ktab.bin'); RAY = int(os.environ.get('RAYOS', 48)); ty = lambda m, *t: Malla().junta(m).mueve(t=t); mv = lambda f: f()
     tab = Malla().junta(lamina(), subpaneles(), guia_(), pedestal_k()); cap = capelo_k(); vo = volante(); FOZ = plancha(rect(-.70, -.95, .70, .14, .01), [], OSC, -.13); vols = [ty(volante(), s * .325, -.0745, .175) for s in (-1, 1)]
     s = sombra([tab, cap], [tab, cap, FOZ] + vols, RAY, .30, .0006, .06); P = {'tab': (tab, s[0]), 'cap': (cap, s[1]), 'foz': (FOZ, None)}
-    for n, m in dict(vol=vo, pod=poder(), pas=paso_(), cor=corte(), tre=tren_palanca(), fla=flapis(), roc=roca(PER2), roj=roca(ROJ, .0142), com=rueda_k(), ped=pedal(), cps=compas(), alt=alto_()).items(): P[n] = (m, sombra([m], [m], RAY, .06, .0006, .15)[0])
+    for n, m in dict(vol=vo, pod=poder(), pas=paso_(), cor=corte(), tre=tren_palanca(), fla=flapis(), roc=roca(PER2), roj=roca(ROJ, .0142), com=rueda_k(), ped=pedal(), cps=compas(), alt=alto_(), man=mano(), bra=brazo(), pir=piernas()).items(): P[n] = (m, sombra([m], [m], RAY, .06, .0006, .15)[0])
     cab = cabina_k(); P['cab'] = (cab, sombra([cab], [cab], RAY, .08, .0008, .25)[0]); c = exporta(RUTA, P); b = open(RUTA, 'rb').read(); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, 'tri', sum(d['c'] for d in c['piezas'].values()) // 3, len(b), 'gz', len(gzip.compress(b)), round(time.time() - t0, 1), 's', 'ancho', round(anch(.05, 0), 3))
     json.dump({'pz': PZ, 'py': PY, 'inc': INC, 'pv': PV, 'pw': [PW, PH], 'bw': [BW, BH], 'rc': RC, 'rv': RV, 'eqk': EQK, 'swx': SWX, 'sy': SY, 'tx': TX, 'yb': YB, 'ys': YS, 'ped': [YP, .245, .030, .300], 'xp': XP}, open(RUTA.replace('.bin', '.json'), 'w'))
