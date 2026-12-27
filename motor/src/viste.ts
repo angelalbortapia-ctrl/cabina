@@ -1,5 +1,5 @@
 // Los objetos de Cabina traen sombreadores de WebGL. Aquí se cambian por sus iguales para WebGPU, sin tocar el original.
-import { attribute, dot, float, fwidth, instancedBufferAttribute, length, max, mix, normalGeometry, positionGeometry, smoothstep, transformNormalToView, uniform, uv, varying, vec3, wgslFn } from 'three/tsl';
+import { abs, attribute, clamp, dot, float, fwidth, instancedBufferAttribute, length, max, mix, normalGeometry, positionGeometry, positionWorld, normalView, positionViewDirection, step, smoothstep, transformNormalToView, uniform, uv, varying, vec3, wgslFn } from 'three/tsl';
 import { PARTES, aWgsl } from '../../vuela/js/pintura.js';
 import * as THREE from 'three/webgpu';
 type N = any; const f = float;
@@ -15,7 +15,8 @@ function pintura(viejo: any) {
 // el motor pinta las nubes según el alfa del fondo: lo transparente que está cerca lo baja, para que la nube no lo tape
 const sinAlfa = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
 function vidrio(viejo: any) {
-  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, roughness: .03, metalness: 0, ...sinAlfa } as any); m.colorNode = vec3(.27, .38, .45); m.opacityNode = uniform(viejo.opacity) as N; (m as any).opaca = m.opacityNode; return m;
+  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, roughness: .03, metalness: 0, ...sinAlfa } as any); const op = uniform(viejo.opacity) as N, sol = uniform(viejo.userData.sol?.value ?? new THREE.Vector3(0, 1, 0)) as N, den = uniform(0) as N, fr = abs(dot(normalView, positionViewDirection)).oneMinus().pow(4) as N;
+  const c = FN.cabVidrio({ p: varying(positionGeometry), s: max(dot(positionWorld.normalize(), sol), 0).mul(step(f(.02), sol.y)), fr }).toVar(); m.colorNode = mix(vec3(.27, .38, .45), c.rgb, clamp(c.w.mul(den).mul(1.6), 0, 1)); m.opacityNode = max(op, c.w.mul(den)); m.emissiveNode = c.rgb.mul(c.w).mul(den).mul(.55); (m as any).opaca = op; (m as any).alDia = () => { den.value = viejo.userData.den?.value ?? 0; }; return m;
 }
 function disco(viejo: any) {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, ...sinAlfa } as any), u: any = { a: uniform(0), luz: uniform(1), g: uniform(0), b: uniform(1) }; for (const k in u) if (viejo.uniforms[k]) u[k].value = viejo.uniforms[k].value;
@@ -47,7 +48,7 @@ export class Vestidor {
       if (o.isPoints) { const s = luces(o, this.dpr); this.hechos.add(s); o.layers.disableAll(); o.parent.add(s); this.puntos.push([o, s]); continue; }
       const m = o.material; if (!m || Array.isArray(m)) continue; let q = this.mats.get(m);
       if (!q) { const k = m.customProgramCacheKey?.() || '';
-        if (k === 'cessna') { q = pintura(m); this.vivos.push(q); } else if (k === 'cessnav') { q = vidrio(m); { const op = (q as any).opaca; let val = m.opacity; Object.defineProperty(q, 'opacity', { get: () => val, set: (x) => { val = x; op.value = x; } }); } }
+        if (k === 'cessna') { q = pintura(m); this.vivos.push(q); } else if (k === 'cessnav') { q = vidrio(m); this.vivos.push(q); { const op = (q as any).opaca; let val = m.opacity; Object.defineProperty(q, 'opacity', { get: () => val, set: (x) => { val = x; op.value = x; } }); } }
         else if (m.isShaderMaterial) { if (m.uniforms?.a) q = disco(m); else if (o.geometry.attributes.c) q = trayecto(o, this.uC); else { q = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0, depthWrite: false }); q.colorWrite = false; } }
         if (q) this.mats.set(m, q); }
       if (!q && m.transparent && !this.mez.has(m) && (m.blending === THREE.NormalBlending || m.blending === THREE.AdditiveBlending)) { const su = m.blending === THREE.AdditiveBlending; this.mez.set(m, m.blending); Object.assign(m, sinAlfa, su ? { blendDst: THREE.OneFactor } : {}); m.needsUpdate = true; }

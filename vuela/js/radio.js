@@ -10,7 +10,7 @@ export class Radio {
     this.com = q.com ?? this.com ?? '118.10'; const lcd = (h) => `<div class="lcd"><small><span>${q.de || (q.id === 'aviso' ? 'TÚ HABLAS' : 'TORRE')}</span><span class="num">${this.com}</span></small>${h}</div>`;
     this.el.innerHTML = lcd(`<p>${esc(q.q)}</p>`) + op.map((o, i) => `<button data-i="${i}"${window.__pruebas && o.ok ? ' data-ok="1"' : ''}>${esc(o.t)}</button>`).join('');
     this.oye?.(q); this.contesta = () => { if (this.espera) this.el.querySelector(`button[data-i="${op.findIndex((o) => o.ok)}"]`)?.click(); };
-    this.el.onclick = (e) => { const b = e.target.closest('button'); if (!b || !this.espera) return; const o = op[+b.dataset.i]; this.espera = false; this.t = o.ok ? 1.2 : 5.5;
+    this.el.onclick = (e) => { const b = e.target.closest('button'); if (!b || !this.espera) return; const o = op[+b.dataset.i]; this.espera = false; this.t = o.ok ? 1.2 : 5.5; if (o.ok) this.dije?.(o.t);
       this.el.innerHTML = lcd(o.ok ? '<p class="bien">Correcto</p>' : `<p class="mal">Así no.</p><p>${esc(q.por)}</p>`); fin({ id: q.id, bien: o.ok, d: o.ok ? '' : `Contestaste «${o.t}»` }); };
   }
   // el tiempo lo lleva el vuelo: si se pausa, la torre también

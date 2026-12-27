@@ -2,13 +2,13 @@
 // Misma forma de uso que cessna.js: un grupo con mueve(), gala(), luces y piezas que giran.
 import * as T from '../lib187/three.module.min.js';
 import { FUENTE, COLORES, tintaMat } from './pintura.js';
-import { abreModelo, geo, vestir } from './cessna.js';
+import { abreModelo, cristal, geo, vestir } from './cessna.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 1; let M = null, REF = null;
 export async function cargaKing() { if (M) return; [M, REF] = await Promise.all([abreModelo('king.bin', MOD), fetch(new URL(`../modelo/king.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); }
 export const ALTO_K = .05, OJO_K = V3(-.32, .585 + ALTO_K, -1.60);
 export function king() {
   const g = new T.Group(), G = new T.Group(); G.position.y = ALTO_K; g.add(G); const u = { uB: { value: new T.Color() }, uC1: { value: new T.Color() }, uC2: { value: new T.Color() }, uDis: { value: 0 }, uUso: { value: .3 } };
-  const mat = vestir(new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: 0, shadowSide: T.BackSide }), u), mv = new T.MeshStandardMaterial({ color: '#7f97a6', roughness: .04, metalness: 0, transparent: true, opacity: .26, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.5 }); mv.customProgramCacheKey = () => 'cessnav';
+  const mat = vestir(new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: 0, shadowSide: T.BackSide }), u), mv = new T.MeshStandardMaterial({ color: '#7f97a6', roughness: .04, metalness: 0, transparent: true, opacity: .26, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.5 }); cristal(mv);
   const GE = {}, pon = (n, p = G, sombra = true, m = mat) => { const q = new T.Mesh(GE[n] ||= geo(n, M), m); q.castShadow = sombra; q.receiveShadow = m === mat; p.add(q); return q; }, cu = pon('cu'), di = pon('den');
   // piezas del lado derecho; las del izquierdo son la misma malla en espejo
   const lado = (s) => { const e = new T.Group(); e.scale.x = s; G.add(e); return e; }, LD = lado(1), LI = lado(-1), mov = (n, a, b, p = G) => { const m = new T.Group(), A = V3(...a); m.position.copy(A); const q = pon(n, m); q.position.copy(A).negate(); m.userData = { eje: V3(...b).sub(A).normalize(), piv: A, q }; p.add(m); return m; };

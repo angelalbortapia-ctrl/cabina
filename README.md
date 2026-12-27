@@ -47,6 +47,18 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v50 (27 dic 2026): el asiento, la radio y el vidrio
+
+- **Asiento** (`ASI`, `abreAsi` en `app.js`): en la cabina, el botón de la silla abre acercamiento, altura, distancia e inclinación, con tres posiciones hechas. Con dos dedos también se acerca. Se guarda aparte para parado y acostado en `mem.cam`. De fábrica la vista ahora enseña más ventana.
+- **Voces** (`vuela/js/voces.js`, `datos/voz1/`): la voz del teléfono no se puede pasar por un filtro, así que las frases van grabadas por pedazos (784, unos 3 MB) y se arman como los avisos automáticos: matrículas, números y rumbos se juntan al momento. Si falta una palabra, habla la voz del teléfono. Son sintéticas (Kokoro y Piper, ver `datos/LICENCIAS.md`); no son grabaciones de controladores.
+- **Radio e interfono** (`sonido.js`): la torre, el centro y los demás pasan por banda de VHF (300 a 2,700 Hz), volumen emparejado, saturación y estática que crece con la distancia. El instructor va por el interfono, más limpio. El motor baja cuando alguien habla y, con los audífonos puestos (Ajustes), pierde lo agudo. Lo que contestas bien también se oye salir.
+- **Motor**: se suma el zumbido real de un Lycoming grabado dentro de una cabina (CC0) que sigue tus RPM. Es de un helicóptero Robinson; el motor es de la misma marca que el de la 172S, no el mismo. Las turbinas del King Air siguen generadas.
+- **Vidrio**: polvo, rayitas y resplandor en el parabrisas cuando vas contra el sol (`cabVidrio` en `pintura.js`, los dos motores).
+- Relieve: se quitó un bloque falso de 800 m de alto cerca de Milpa Alta que traían los datos (`parcha` en `mundo.js`).
+- Se comparó con el modelo libre de Cessna 172 más completo que hay en GitHub (NLM, CC BY): por dentro trae menos instrumentos y pantallas fijas, así que se quedan los propios.
+
+Rehacer las voces: `traspaso/voz/` en la rama de trabajo (`lista.mjs` y `graba.py`). Pruebas: `tests/voces.test.js` revisa que cada frase de la torre, los pilotos y el instructor esté completa; el audio se pasó a texto con un reconocedor, con el motor encima. Nadie lo ha oído en un iPhone real. Deshacer: `git revert` hasta 6e85303 (v49).
+
 ## v49 (27 dic 2026): misiones
 
 - `vuela/js/misiones.js`, grupo «Misiones» en `casa.js`: `m-corazon` (King Air, de noche y con lluvia, a Puebla con reloj), `m-nevado` (buscar un destello, marcarlo y soltar una caja), `m-medicinas` (tres cajas en paracaídas sobre tres cruces) y `m-fotos` (cuatro fotos de la ciudad que se guardan en el teléfono). Lo que pasa es inventado; los lugares y lo que aguanta cada avión, no.
