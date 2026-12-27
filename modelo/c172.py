@@ -123,7 +123,7 @@ def perf_atras(u0=.728):
     return [(u, v) for u, v in zip(x[::-1], a[::-1])] + nar[::-1] + [(u, v) for u, v in zip(x, b)][:-1] + [(1, b[-1] - .0006)]
 XF, XA, XP = (.600, 2.845), (2.865, 5.175), 5.30
 def ala_fija():
-    m = Malla(); pc = perf_cerrado(.02, .12, 0, 1); m.junta(rejilla(np.array([anillo(x, pc, g, b) for x, g, b in ((.16, .80, .016), (.26, .93, .006), (.36, 1, .001), (.46, 1, 0), (.54, 1, 0), (.594, 1, 0))]), cod(W), cv=True, tope=35, tapa0=True, tapa1=True)); m.junta(tramo([.594, .8, 1.05, 1.35, 1.7, 2.05, 2.27, 2.74, 2.855, 3.2, 3.6, 4.0, 4.4, 4.8, 5.183], perf_delante(), cod(W))); pc = perf_cerrado(.02, .12, 0, 1); G = [anillo(x, pc) for x in (5.183, 5.24, XP)]
+    m = Malla(); pc = perf_cerrado(.02, .12, 0, 1); m.junta(rejilla(np.array([anillo(x, pc, g, b, .6, c) for x, g, b, c in ((.16, .80, .016, .56), (.26, .93, .006, .60), (.36, 1, .001, .66), (.44, 1, 0, .75), (.50, 1, 0, .88), (.54, 1, 0, 1), (.594, 1, 0, 1))]), cod(W), cv=True, tope=35, tapa0=True, tapa1=True)); m.junta(tramo([.594, .8, 1.05, 1.35, 1.7, 2.05, 2.27, 2.74, 2.855, 3.2, 3.6, 4.0, 4.4, 4.8, 5.183], perf_delante(), cod(W))); pc = perf_cerrado(.02, .12, 0, 1); G = [anillo(x, pc) for x in (5.183, 5.24, XP)]
     for t in np.linspace(0, PI / 2, 10)[1:]: G.append(anillo(XP + .20 * math.sin(t), pc, max(.04, math.cos(t) ** .8), .018 * math.sin(t), .45, .55 + .45 * math.cos(t) ** .75))
     m.junta(rejilla(np.array(G), cod(W), cv=True, tope=45, tapa0=True, tapa1=True)); return m
 def flap(): return tramo(np.linspace(*XF, 9), perf_atras(), cod(S_))
