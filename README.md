@@ -22,3 +22,7 @@ No sirve para navegación real ni para planear vuelos.
 ## Vuela
 
 `vuela/` es un simulador de una Cessna 172S sobre el Valle de México, en su propia página. Modelo de vuelo propio (`js/vuelo.js`), dibujado con three.js (MIT, en `lib/`), foto de satélite Sentinel-2 del 6 de diciembre de 2026 (contiene datos Copernicus Sentinel modificados, 2026), relieve de Terrain Tiles (Mapzen en AWS), lejanía © DLR/ESA Copernicus DEM GLO-90 y edificios, calles y plataformas de Overture Maps (© colaboradores de OpenStreetMap, Microsoft y Google; ODbL, ver `vuela/datos/LICENCIAS.md`). Los aviones y el viento salen de la misma función que usa el radar; si no hay señal, usa vuelos grabados. Los aterrizajes se guardan en `localStorage` (`cabina-vuela`) y entran en el respaldo. Pruebas del modelo contra el manual: `node vuela/pruebas/manual.mjs`. El avión está en `js/cessna.js` y el tablero en `js/tablero.js`; hay cinco cámaras (tecla V) y siete vuelos, con circuito completo y recuperación de pérdida.
+
+## Tu vuelo de hoy
+
+`#esc-hoy` junta todo en un vuelo: reporte real de Toluca, Puebla o Cuernavaca (se turnan por día), pista, decisión de salir, carga, radio, un circuito en Vuela y el repaso con la lección que toca. La lógica va sin pantalla en `plan.js` (pruebas en `tests/plan.test.js`), las pantallas en `hoy.js` y el vuelo en `vuela/?v=hoy`, que lee el plan de `localStorage` (`cabina-hoy`) y deja ahí el resultado. La carrera y el ascenso salen de `vuela/js/rinde.js`, que despega el mismo modelo de vuelo sin dibujarlo.

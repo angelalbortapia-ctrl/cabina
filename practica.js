@@ -174,7 +174,7 @@ function retoInfo() { const p = store.get('reto', null); return p && p.d === hoy
 // centro de gravedad (normal): adelante 35.0 in hasta 1,950 lb y 41.0 in a 2,550 lb en línea recta; atrás 47.3 in.
 const WB = { vacio: 1680, brazoVacio: 39.7, del: 340, tras: 0, eq1: 30, eq2: 0, gal: 53, quema: 15 };
 const WBK = store.get('wb', null); if (WBK) Object.assign(WB, WBK);
-const limAdelante = (w) => w <= 1950 ? 35 : 35 + (w - 1950) / 600 * 6;
+const { limAdelante } = window.Plan;
 function wbCalc(galones) {
   const it = [[WB.vacio, WB.brazoVacio], [WB.del, 37], [WB.tras, 73], [WB.eq1, 95], [WB.eq2, 123], [galones * 6, 48]];
   const w = it.reduce((a, [x]) => a + x, 0), m = it.reduce((a, [x, b]) => a + x * b, 0);
@@ -272,7 +272,7 @@ function mapa(S, M) {
   return `<div class="gt">Tus competencias</div><div class="card bands" style="margin:0 0 24px">${filas.map(([t, v, sub, go]) => `<button data-go="${go}" style="display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 10px;width:100%;text-align:left;padding:8px 0"><span><b style="font-size:15px">${t}</b><small style="display:block;color:var(--ink2);font-size:13px">${esc(sub)}</small></span><em class="mono" style="font-style:normal;text-align:right;font-weight:600">${v == null ? '—' : v + '%'}</em><i style="grid-column:1/-1"><b style="width:${v || 0}%;background:var(--ink2)"></b></i></button>`).join('')}</div>`;
 }
 window.Practica = {
-  mapa, retoInfo,
+  mapa, retoInfo, factores, AVISO, cuenta: (k, ok) => stats(k, ok, null),
   show(h) {
     if (h === 'esc-gng') { if (!(G && G.load)) gng(!G || !!G.ans); return true; }
     if (h === 'esc-col') { col(!K || K.done); return true; }

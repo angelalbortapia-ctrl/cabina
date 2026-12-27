@@ -63,6 +63,7 @@ function home() {
   const row = (go, ic, t, sub, r) => `<button class="item" data-go="${go}"><span class="li"><svg><use href="#${ic}"/></svg></span><span class="t"><b>${t}</b><small>${sub}</small></span>${r ? `<span class="r">${r}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`;
   box().innerHTML = `
   <div class="pagehead"><h1>Escuela</h1></div>
+  ${window.Hoy.tarjeta()}
   <div class="card hero lic">
     <div class="lic-hd"><span class="logo"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span><div><small>Camino a la licencia</small><b>Piloto privado · avión</b></div><span class="lic-no b6">PP-A</span></div>
     <div class="lic-bd"><div class="ring"><svg viewBox="0 0 92 92"><circle style="stroke:var(--line)" cx="46" cy="46" r="40" fill="none" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
@@ -587,10 +588,11 @@ function show(h) {
   else if (h === 'esc-tools') tools();
   else if (h === 'esc-plan' && window.Cielo) { window.Cielo.plan(); top0(); return; }
   else if (h.startsWith('esc-panel') && window.Tablero) { window.Tablero.show(h); top0(); return; }
+  else if (h === 'esc-hoy') { window.Hoy.show(); top0(); return; }
   else if (window.Practica && window.Practica.show(h)) { top0(); return; }
   else home();
   if (!/^esc-(q|ex)/.test(h)) top0();
 }
-window.Escuela = { show, parseMetar, densAlt, _state: S };
+window.Escuela = { show, parseMetar, densAlt, _state: S, cuentaDia: () => { touchDay(); save(); } };
 if ((location.hash || '').match(/^#esc/) || location.hash === '#escuela') show(location.hash.slice(1));
 })();
