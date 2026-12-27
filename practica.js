@@ -266,7 +266,7 @@ function mapa(S, M) {
   const qs = (M || []).map((m) => S.quiz?.[m.id]?.best).filter((x) => x != null);
   const K = qs.length ? Math.round(qs.reduce((a, b) => a + b, 0) / qs.length) : null;
   const pct = (x) => x && x.n ? Math.round(x.ok / x.n * 100) : null;
-  const filas = [['Conocimiento', K, qs.length ? `${qs.length} materias con quiz` : 'Haz un quiz de cualquier materia', '#escuela'],
+  const filas = [['Conocimiento', K, qs.length ? `${qs.length} ${qs.length === 1 ? 'materia' : 'materias'} con quiz` : 'Haz un quiz de cualquier materia', '#esc-lec'],
     ['Manejo de riesgo', pct(st.gng), st.gng ? `${st.gng.n} ${st.gng.n === 1 ? "decisión" : "decisiones"}${st.gng.seguroMal ? ` · ${st.gng.seguroMal} con exceso de confianza` : ''}` : 'Practica «¿Sales o no sales?»', '#esc-gng'],
     ['Habilidad de radio', pct(st.col), st.col ? `${st.col.n} ${st.col.n === 1 ? "colación" : "colaciones"}${st.col.seguroMal ? ` · ${st.col.seguroMal} con exceso de confianza` : ''}` : 'Practica la colación', '#esc-col']];
   return `<div class="gt">Tus competencias</div><div class="card bands" style="margin:0 0 24px">${filas.map(([t, v, sub, go]) => `<button data-go="${go}" style="display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 10px;width:100%;text-align:left;padding:8px 0"><span><b style="font-size:15px">${t}</b><small style="display:block;color:var(--ink2);font-size:13px">${esc(sub)}</small></span><em class="mono" style="font-style:normal;text-align:right;font-weight:600">${v == null ? '—' : v + '%'}</em><i style="grid-column:1/-1"><b style="width:${v || 0}%;background:var(--ink2)"></b></i></button>`).join('')}</div>`;

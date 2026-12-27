@@ -13,7 +13,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function stop() { cancelAnimationFrame(raf); raf = 0; }
 
 function shell(inner) {
-  box().innerHTML = `<button class="back" onclick="location.hash='#escuela'"><svg><use href="#i-back"/></svg>Escuela</button>
+  box().innerHTML = `<a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a>
   <div class="pagehead"><h1>Tablero</h1></div>
   <div class="seg" id="tblseg">${[['vuela', 'Vuela'], ['lee', 'Lee el tablero'], ['real', 'Avión real']].map(([k, n]) => `<button data-m="${k}" class="${mode === k ? 'on' : ''}">${n}</button>`).join('')}</div>
   ${inner}`;

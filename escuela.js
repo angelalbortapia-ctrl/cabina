@@ -49,49 +49,65 @@ const card = (id) => { const [mid, i] = id.split('-'); return { m: byId[mid], c:
 const ques = (id) => { const [mid, i] = id.split('-'); return { m: byId[mid], q: byId[mid].quiz[+i] }; };
 
 // ---------- inicio ----------
+// la Escuela tiene tres partes; se queda en la última que viste mientras la app esté abierta
+let SEG = 'hoy';
+const row = (go, ic, t, sub, r) => `<button class="item" data-go="${go}"><span class="li"><svg><use href="#${ic}"/></svg></span><span class="t"><b>${t}</b><small>${sub}</small></span>${r ? `<span class="r">${r}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`;
+// cada herramienta vive en su materia y sale al final de las lecciones donde se usa: [ruta, ícono, nombre, qué es, materia, lecciones]
+const UTIL = [
+  ['#esc-wx', 'i-cloud', 'METAR en vivo', 'El clima real de 18 aeropuertos, explicado', 'met', ['met-2', 'met-3']],
+  ['#esc-gng', 'i-cloud', '¿Sales o no sales?', 'Decide con el METAR real de un aeropuerto', 'met', ['met-1', 'met-3', 'reg-2']],
+  ['#esc-col', 'i-atis', 'Colación', 'Repite lo que dice la torre, en orden y por toques', 'tel', ['tel-1', 'atc-1']],
+  ['#esc-wb', 'i-gauge', 'Peso y balance', 'Carga el 172 y mira qué le pasa al avión', 'ope', ['ope-0']],
+  ['#esc-plan', 'i-plane', 'Planeador VFR', 'Rumbo, tiempo y combustible con el viento de hoy', 'nav', ['nav-1', 'nav-2']],
+  ['#esc-tools', 'i-tool', 'Calculadoras', 'Viento cruzado, densidad, E6B', 'nav', ['nav-0', 'nav-1', 'met-1', 'ope-1', 'tec-3']],
+  ['#esc-panel', 'i-gauge', 'Tablero de instrumentos', 'Los 6 instrumentos: vuela y léelos', 'mot', ['mot-2']],
+];
+const uRow = (u) => row(u[0], u[1], u[2], u[3]);
+function sigueLec() { // la que sigue de la última que leíste; si esa materia ya quedó, la primera sin leer
+  const ids = M.flatMap((m) => m.lecciones.map((l, i) => ({ id: m.id + '-' + i, m, l, i }))), ult = Object.keys(S.read).filter((k) => ids.some((x) => x.id === k)).sort((a, b) => S.read[b] - S.read[a])[0], mu = ult && ult.split('-')[0];
+  return ids.find((x) => x.m.id === mu && !S.read[x.id]) || ids.find((x) => !S.read[x.id]) || null;
+}
 function home() {
-  const st = M.map(subjStats);
-  const overall = Math.round(st.reduce((s, x) => s + x.p, 0) / M.length);
-  const lessons = M.reduce((s, m) => s + m.lecciones.length, 0), read = st.reduce((s, x) => s + x.read, 0);
-  const { due, fresh } = dueCards();
-  const today = due.length + Math.min(fresh.length, 15);
-  const last = S.exams[0];
-  const wrong = Object.keys(S.wrong).length;
-  const C = 2 * Math.PI * 40;
-  const sk = streak();
+  const seg = `<div class="seg tres" role="tablist">${[['hoy', 'Hoy'], ['lec', 'Lecciones'], ['exa', 'Examen']].map(([k, t]) => `<button role="tab" aria-selected="${SEG === k}" class="${SEG === k ? 'on' : ''}" data-act="seg" data-k="${k}">${t}</button>`).join('')}</div>`;
+  box().innerHTML = `<div class="pagehead"><h1>Escuela</h1></div>${seg}${{ hoy: segHoy, lec: segLec, exa: segExa }[SEG]()}`;
+}
+function segHoy() {
+  const { due, fresh } = dueCards(), hay = due.length + Math.min(fresh.length, 15), mal = Object.keys(S.wrong).length, x = sigueLec(), sk = streak(), D = window.Cabina.datos || [];
+  return `${window.Hoy.tarjeta()}
+  <div class="gt">Te toca</div>
+  <div class="group">
+    ${x ? row(`#esc-l-${x.id}`, 'i-book', esc(x.l.t), `${Object.keys(S.read).length ? 'Tu siguiente lección' : 'Tu primera lección'} · ${esc(x.m.nombre)}${VUELA[x.id] ? ' · se vuela' : ''}`) : ''}
+    ${hay ? row('#esc-fc', 'i-layers', 'Tarjetas', due.length ? 'Las que ya se te están olvidando' : 'Nuevas, para empezar a recordar', String(hay)) : ''}
+    ${mal ? row('#esc-q-err', 'i-x', 'Repasar tus errores', 'Las preguntas que fallaste', String(mal)) : ''}
+    ${row('#esc-reto', 'i-target', 'Reto de 60 segundos', esc(window.Practica?.retoInfo?.() || 'Preguntas de todas las materias'))}
+  </div>
+  ${sk > 1 ? `<p class="foot">${sk} días seguidos practicando.</p>` : ''}
+  ${D.length ? `<div class="card fact"><small>Dato del día</small><p>${esc(D[Math.floor(Date.now() / 864e5) % D.length])}</p></div>` : ''}`;
+}
+function segLec() {
+  const st = M.map(subjStats), overall = Math.round(st.reduce((s, x) => s + x.p, 0) / M.length), lessons = M.reduce((s, m) => s + m.lecciones.length, 0), read = st.reduce((s, x) => s + x.read, 0), C = 2 * Math.PI * 40, last = S.exams[0];
   const mini = (v) => `<svg class="mini" viewBox="0 0 28 28"><circle style="stroke:var(--line)" cx="14" cy="14" r="11" fill="none" stroke-width="3"/><circle cx="14" cy="14" r="11" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 11).toFixed(2)}" stroke-dashoffset="${(2 * Math.PI * 11 * (1 - v / 100)).toFixed(2)}" transform="rotate(-90 14 14)"/></svg>`;
-  const row = (go, ic, t, sub, r) => `<button class="item" data-go="${go}"><span class="li"><svg><use href="#${ic}"/></svg></span><span class="t"><b>${t}</b><small>${sub}</small></span>${r ? `<span class="r">${r}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></button>`;
-  box().innerHTML = `
-  <div class="pagehead"><h1>Escuela</h1></div>
-  ${window.Hoy.tarjeta()}
-  <div class="card hero lic">
+  return `<div class="card hero lic">
     <div class="lic-hd"><span class="logo"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span><div><small>Camino a la licencia</small><b>Piloto privado · avión</b></div><span class="lic-no b6">PP-A</span></div>
     <div class="lic-bd"><div class="ring"><svg viewBox="0 0 92 92"><circle style="stroke:var(--line)" cx="46" cy="46" r="40" fill="none" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
     <div><h2>${overall}% del curso de tierra</h2>
-    <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}${sk > 1 ? `<br>${sk} días seguidos` : ''}</p></div></div>
-  </div>
-  ${window.Practica?.mapa?.(S, M) || ''}
-  ${(() => { const D = window.Cabina.datos || []; if (!D.length) return ''; const k = Math.floor(Date.now() / 864e5) % D.length; return `<div class="card fact"><small>Dato del día</small><p>${esc(D[k])}</p></div>`; })()}
-  <div class="gt">Practicar</div>
-  <div class="group">
-    ${(() => { let h = []; try { h = JSON.parse(localStorage.getItem('cabina-vuela') || '{}').hist || []; } catch {} const b = h.reduce((m, x) => Math.max(m, x.n || 0), 0); return `<a class="item" href="vuela/" style="text-decoration:none;color:inherit"><span class="li"><svg><use href="#i-cessna"/></svg></span><span class="t"><b>Vuela la Cessna 172</b><small>${h.length ? `${h.length} ${h.length === 1 ? 'aterrizaje' : 'aterrizajes'} · el último ${h[h.length - 1].n} de 100` : 'Despega de Toluca, aterriza en el AICM'}</small></span>${b ? `<span class="r">${b}</span>` : ''}<svg class="ch"><use href="#i-chev"/></svg></a>`; })()}
-    ${row('#esc-reto', 'i-target', 'Reto de 60 segundos', 'Preguntas mezcladas de todas las materias', esc(window.Practica?.retoInfo?.() || ''))}
-    ${row('#esc-gng', 'i-cloud', '¿Sales o no sales?', 'Decide con el METAR real de un aeropuerto', '')}
-    ${row('#esc-col', 'i-atis', 'Colación', 'Repite lo que dice la torre, en orden y por toques', '')}
-    ${row('#esc-oral', 'i-book', 'Examen oral', 'Como con el inspector: si fallas, te repregunta', '')}
-    ${row('#esc-wb', 'i-gauge', 'Peso y balance', 'Carga el 172 y mira qué le pasa al avión', '')}
-    ${row('#esc-fc', 'i-layers', 'Tarjetas', 'Repaso espaciado', today ? String(today) : 'Al día')}
-    ${row('#esc-ex', 'i-target', 'Simulacro de examen', '50 preguntas, se pasa con 80%', '')}
-    ${row('#esc-wx', 'i-cloud', 'METAR en vivo', `${esc(S.icao)} y 17 aeropuertos más`, '')}
-    ${row('#esc-plan', 'i-plane', 'Planeador VFR', 'Rumbo, tiempo y combustible con el viento de hoy', '')}
-    ${row('#esc-tools', 'i-tool', 'Calculadoras', 'Viento cruzado, densidad, E6B', '')}
-    ${row('#esc-panel', 'i-gauge', 'Tablero de instrumentos', 'Los 6 instrumentos: vuela y léelos', '')}
-    ${wrong ? row('#esc-q-err', 'i-x', 'Repasar tus errores', 'Lo que fallaste en quizzes y simulacros', String(wrong)) : ''}
+    <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}</p></div></div>
   </div>
   <div class="gt">Materias</div>
   <div class="group">${M.map((m, i) => `
     <button class="item" data-go="#esc-m-${m.id}">${mini(st[i].p)}<span class="t"><b>${esc(m.nombre)}</b><small>${st[i].read} de ${m.lecciones.length} lecciones${st[i].best ? ' · quiz ' + st[i].best + '%' : ''}</small></span><span class="r">${st[i].p}%</span><svg class="ch"><use href="#i-chev"/></svg></button>`).join('')}</div>
-  ${S.exams.length ? `<div class="gt">Simulacros</div><div class="group">${S.exams.slice(0, 5).map((x) => `
+  <details class="utiles"><summary>Herramientas<small>Clima, peso y balance, planeador y las demás</small></summary><div class="group">${UTIL.map(uRow).join('')}</div></details>`;
+}
+function segExa() {
+  const x = S.exams[0], mal = Object.keys(S.wrong).length;
+  return `<div class="gt">Ponte a prueba</div>
+  <div class="group">
+    ${row('#esc-ex', 'i-target', 'Simulacro de examen', '50 preguntas, se pasa con 80%', x ? x.score + '%' : '')}
+    ${row('#esc-oral', 'i-atis', 'Examen oral', 'Si fallas, te repregunta', '')}
+    ${mal ? row('#esc-q-err', 'i-x', 'Repasar tus errores', 'Las preguntas que fallaste', String(mal)) : ''}
+  </div>
+  ${window.Practica?.mapa?.(S, M) || ''}
+  ${S.exams.length ? `<div class="gt">Tus simulacros</div><div class="group">${S.exams.slice(0, 5).map((x) => `
     <div class="item"><span class="lnum" style="background:${x.score >= 80 ? 'var(--good-bg)' : 'var(--bad-bg)'};color:${x.score >= 80 ? 'var(--good)' : 'var(--bad)'}">${x.score}</span><span class="t"><b>${x.score >= 80 ? 'Aprobado' : 'No aprobado'}</b><small>${new Date(x.t).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} · ${x.ok} de ${x.n} · ${Math.round(x.secs / 60)} min</small></span></div>`).join('')}</div>` : ''}
   <div class="gt">${esc(E.ruta.titulo)}</div>
   <div class="group steps">${E.ruta.pasos.map(([t, p]) => `<div class="step"><div><b>${esc(t)}</b><p>${esc(p)}</p></div></div>`).join('')}</div>
@@ -121,7 +137,7 @@ function subject(mid) {
   <div class="group">
     <button class="item" data-go="#esc-fc-${m.id}"><span class="li"><svg><use href="#i-layers"/></svg></span><span class="t"><b>Tarjetas</b><small>${due.length + fresh.length ? `${due.length} por repasar · ${fresh.length} nuevas` : 'Todas al día'}</small></span><svg class="ch"><use href="#i-chev"/></svg></button>
     <button class="item" data-go="#esc-q-${m.id}"><span class="li"><svg><use href="#i-target"/></svg></span><span class="t"><b>Quiz</b><small>10 preguntas al azar de ${m.quiz.length}, con explicación</small></span><svg class="ch"><use href="#i-chev"/></svg></button>
-    ${m.id === 'met' ? `<button class="item" data-go="#esc-wx"><span class="li"><svg><use href="#i-cloud"/></svg></span><span class="t"><b>METAR y TAF en vivo</b><small>Decodifica el clima real de hoy</small></span><svg class="ch"><use href="#i-chev"/></svg></button>` : ''}
+    ${UTIL.filter((u) => u[4] === m.id).map(uRow).join('')}
   </div>`;
 }
 
@@ -151,7 +167,7 @@ function lesson(mid, i) {
     ${l.p.map((p) => `<p>${esc(p)}</p>`).join('')}
     ${l.k?.length ? `<div class="keys"><b>Para el examen</b><ul>${l.k.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>` : ''}
   </div>
-  ${/METAR|TAF/.test(l.t) ? `<button class="btn gray" style="margin-bottom:10px" data-go="#esc-wx">Leer el METAR real de ${esc(S.icao)}</button>` : ''}
+  ${(() => { const U = UTIL.filter((u) => u[5].includes(id)); return U.length && !fly ? `<div class="group">${U.slice(0, 2).map(uRow).join('')}</div>` : ''; })()}
   ${fly}
   <button class="btn${fly ? ' gray' : ''}" data-act="read" data-id="${id}" data-next="${next ? `#esc-l-${mid}-${i + 1}` : `#esc-q-${mid}`}">${done ? (next ? 'Siguiente lección' : 'Hacer el quiz') : (next ? 'Leída, siguiente' : 'Leída, hacer el quiz')}</button>`;
 }
@@ -524,6 +540,7 @@ document.addEventListener('click', (ev) => {
   const act = el.dataset.act;
   if (!act && el.dataset.go) { ev.preventDefault(); go(el.dataset.go); return; }
   switch (act) {
+    case 'seg': SEG = el.dataset.k; home(); top0(); break;
     case 'read': S.read[el.dataset.id] = Date.now(); touchDay(); save(); go(el.dataset.next); break;
     case 'flip': if (FC && !FC.flip) { FC.flip = true; flash(FC.mid || null); } break;
     case 'grade': grade(+el.dataset.g); break;
@@ -590,8 +607,11 @@ function startExam() {
 }
 
 // ---------- router interno ----------
+// «Escuela» de una herramienta regresa a la materia o lección desde la que se abrió
+let VOLVER = null;
+new MutationObserver(() => { const a = VOLVER && box().querySelector('.back[href="#escuela"]'); if (a) { a.setAttribute('href', VOLVER[0]); a.lastChild.textContent = VOLVER[1]; } }).observe(box(), { childList: true });
 function show(h) {
-  h = h || 'escuela';
+  h = h || 'escuela'; { const w = h.match(/^esc-([ml])-(\w+?)(?:-(\d+))?$/), m = w && byId[w[2]]; if (h === 'escuela') VOLVER = null; else if (m && w[1] === 'm') VOLVER = ['#' + h, m.nombre]; else if (m && m.lecciones[+w[3]]) VOLVER = ['#' + h, m.lecciones[+w[3]].t]; }
   window.Tablero?.stop();
   let w;
   if (h === 'escuela') { FC = null; if (QZ && (QZ.kind === 'q' || QZ.done)) QZ = null; home(); }
@@ -604,6 +624,7 @@ function show(h) {
   else if (h === 'esc-tools') tools();
   else if (h === 'esc-plan' && window.Cielo) { window.Cielo.plan(); top0(); return; }
   else if (h.startsWith('esc-panel') && window.Tablero) { window.Tablero.show(h); top0(); return; }
+  else if (h === 'esc-lec') { SEG = 'lec'; home(); }
   else if (h === 'esc-hoy') { window.Hoy.show(); top0(); return; }
   else if (window.Practica && window.Practica.show(h)) { top0(); return; }
   else home();

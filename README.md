@@ -34,3 +34,7 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 ## Súbete a un avión
 
 `vuela/?ir=<hex>` pone la cámara en la cabina de un avión del radar (`vuela/js/ir.js`). Posición, altitud, velocidad, trayectoria y ascenso son los que manda el avión, con unos segundos de atraso para ir siempre entre dos lecturas. El alabeo y el cabeceo no los manda nadie: se calculan con el viraje y la subida, y el tablero los marca «estimado». Solo funciona dentro de la caja con ciudad y relieve de detalle (18.02 a 19.98 N, 97.52 a 100.48 O); fuera de ahí la ficha del radar lo dice.
+
+## La Escuela en tres partes
+
+`home()` en `escuela.js` tiene Hoy (el vuelo del día y lo que toca), Lecciones (materias) y Examen (simulacro, oral, errores, competencias y ruta). Las herramientas sueltas viven en la tabla `UTIL`: cada una sale en su materia, al final de las lecciones donde se usa y en «Herramientas», al pie de Lecciones. El botón de regreso vuelve a la materia o lección desde la que se abrió (`VOLVER`).
