@@ -152,7 +152,7 @@ document.addEventListener('click', (e) => {
 function tarjeta() {
   lee(); const u = hist().slice(-1)[0], ic = H.ic || P.orden(H.d)[0], n = P.CAMPOS[ic].n, r = H.vuelo && P.repaso(H);
   const t = r ? `Hoy sacaste ${r.n} de 100` : H.paso === 'clima' ? `${n}, con el clima de ahora` : `${n}, pista ${H.rw}: vas a la mitad`;
-  return `<div class="card hoyc"><small>Tu vuelo de hoy</small><h2>${esc(t)}</h2><p>${r ? (r.fallas[0] ? `Para repasar: ${esc(r.fallas[0].t.toLowerCase())}.` : 'Sin fallas.') : 'Decides si sales, cargas el avión, contestas a la torre, vuelas y aterrizas. Unos 10 minutos.'}</p><button class="btn" data-go="#esc-hoy">${r ? 'Ver el repaso' : H.paso === 'clima' ? 'Empezar' : 'Seguir'}</button>${!r && u ? `<p class="hul">El anterior: ${u.n} de 100 en ${esc(P.CAMPOS[u.ic]?.n || '')}.</p>` : ''}</div>`;
+  return `<div class="card hoyc foto"><img src="vuela/img/v-hoy.webp" alt="" width="480" height="300"><small>Tu vuelo de hoy</small><h2>${esc(t)}</h2><p>${r ? (r.fallas[0] ? `Para repasar: ${esc(r.fallas[0].t.toLowerCase())}.` : 'Sin fallas.') : 'Decides si sales, cargas el avión, contestas a la torre, vuelas y aterrizas. Unos 10 minutos.'}</p><button class="btn" data-go="#esc-hoy">${r ? 'Ver el repaso' : H.paso === 'clima' ? 'Empezar' : 'Seguir'}</button>${!r && u ? `<p class="hul">El anterior: ${u.n} de 100 en ${esc(P.CAMPOS[u.ic]?.n || '')}.</p>` : ''}</div>`;
 }
 window.Hoy = { show() { lee(); REN = null; if (K?.fin) K = null; if (H.vuelo && H.paso !== 'repaso') H.paso = 'repaso'; pinta(); }, tarjeta };
 })();

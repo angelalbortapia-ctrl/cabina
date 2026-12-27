@@ -38,3 +38,11 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 ## La Escuela en tres partes
 
 `home()` en `escuela.js` tiene Hoy (el vuelo del día y lo que toca), Lecciones (materias) y Examen (simulacro, oral, errores, competencias y ruta). Las herramientas sueltas viven en la tabla `UTIL`: cada una sale en su materia, al final de las lecciones donde se usa y en «Herramientas», al pie de Lecciones. El botón de regreso vuelve a la materia o lección desde la que se abrió (`VOLVER`).
+
+## v24: el hangar y volar desde adentro
+- **Hangar** (`vuela/js/hangar.js`, `casa.js`): Cabina abre en `vuela/` una vez por sesión (guion al inicio de `index.html`; `cabina-abre = radar` lo apaga, y se apaga solo si el aparato no puede con el 3D). El clima es el METAR de Toluca; las nubes se dibujan según cuánto cielo tapan. Fotos en `vuela/img/`, sacadas del mismo simulador.
+- **Cabina acostada**: en un teléfono parado la pantalla del vuelo se gira con CSS (`html.giro`); `L2()` y `caja()` traducen los toques. `html.acostado` hace las veces de la media query.
+- **Repetición** (`repite.js`): graba a 5 Hz. La trayectoria ideal la vuela `Piloto` en segundo plano con el mismo avión y viento, sin ráfagas (`nuevaSombra`).
+- **Instructor** (`instructor.js`, `piloto.js`): enseña, suelta y toma los mandos; 8 puntos por vez. Se apaga en Ajustes del vuelo.
+- **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
+- **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.

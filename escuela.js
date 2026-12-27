@@ -62,6 +62,7 @@ const UTIL = [
   ['#esc-tools', 'i-tool', 'Calculadoras', 'Viento cruzado, densidad, E6B', 'nav', ['nav-0', 'nav-1', 'met-1', 'ope-1', 'tec-3']],
   ['#esc-panel', 'i-gauge', 'Tablero de instrumentos', 'Los 6 instrumentos: vuela y léelos', 'mot', ['mot-2']],
 ];
+const FOTO = { aer: 'v-per', mot: 'm-mot', met: 'v-paso', nav: 'v-r-pue', reg: 'm-reg', atc: 'v-mex', tel: 'm-tel', ope: 'm-ope', tec: 'v-cir' }, foto = (id) => `vuela/img/${FOTO[id] || 'v-ir'}.webp`;
 const uRow = (u) => row(u[0], u[1], u[2], u[3]);
 function sigueLec() { // la que sigue de la última que leíste; si esa materia ya quedó, la primera sin leer
   const ids = M.flatMap((m) => m.lecciones.map((l, i) => ({ id: m.id + '-' + i, m, l, i }))), ult = Object.keys(S.read).filter((k) => ids.some((x) => x.id === k)).sort((a, b) => S.read[b] - S.read[a])[0], mu = ult && ult.split('-')[0];
@@ -71,31 +72,24 @@ function home() {
   const seg = `<div class="seg tres" role="tablist">${[['hoy', 'Hoy'], ['lec', 'Lecciones'], ['exa', 'Examen']].map(([k, t]) => `<button role="tab" aria-selected="${SEG === k}" class="${SEG === k ? 'on' : ''}" data-act="seg" data-k="${k}">${t}</button>`).join('')}</div>`;
   box().innerHTML = `<div class="pagehead"><h1>Escuela</h1></div>${seg}${{ hoy: segHoy, lec: segLec, exa: segExa }[SEG]()}`;
 }
+const ficha = (go, t, n, x) => `<button class="ficha" data-go="${go}"><strong>${n}</strong><b>${t}</b><small>${x}</small></button>`;
 function segHoy() {
-  const { due, fresh } = dueCards(), hay = due.length + Math.min(fresh.length, 15), mal = Object.keys(S.wrong).length, x = sigueLec(), sk = streak(), D = window.Cabina.datos || [];
+  const { due, fresh } = dueCards(), hay = due.length + Math.min(fresh.length, 15), mal = Object.keys(S.wrong).length, x = sigueLec(), sk = streak(), D = window.Cabina.datos || [], leidas = Object.keys(S.read).length;
+  const re = String(window.Practica?.retoInfo?.() || 'Pendiente hoy');
   return `${window.Hoy.tarjeta()}
-  <div class="gt">Te toca</div>
-  <div class="group">
-    ${x ? row(`#esc-l-${x.id}`, 'i-book', esc(x.l.t), `${Object.keys(S.read).length ? 'Tu siguiente lección' : 'Tu primera lección'} · ${esc(x.m.nombre)}${VUELA[x.id] ? ' · se vuela' : ''}`) : ''}
-    ${hay ? row('#esc-fc', 'i-layers', 'Tarjetas', due.length ? 'Las que ya se te están olvidando' : 'Nuevas, para empezar a recordar', String(hay)) : ''}
-    ${mal ? row('#esc-q-err', 'i-x', 'Repasar tus errores', 'Las preguntas que fallaste', String(mal)) : ''}
-    ${row('#esc-reto', 'i-target', 'Reto de 60 segundos', esc(window.Practica?.retoInfo?.() || 'Preguntas de todas las materias'))}
+  ${x ? `<button class="lecc" data-go="#esc-l-${x.id}"><img src="${foto(x.m.id)}" alt="" width="480" height="320"><span><small>${leidas ? 'Tu siguiente lección' : 'Tu primera lección'}</small><b>${esc(x.l.t)}</b><small>${esc(x.m.nombre)}${VUELA[x.id] ? ', y se vuela' : ''}</small></span></button>` : ''}
+  <div class="fichas">
+    ${ficha('#esc-reto', 'Reto de 60 s', '60', esc(re))}
+    ${hay ? ficha('#esc-fc', 'Tarjetas', hay, due.length ? 'Ya se te olvidan' : 'Nuevas') : ''}
+    ${mal ? ficha('#esc-q-err', 'Tus errores', mal, 'Por repasar') : ficha('#esc-ex', 'Simulacro', '50', 'Preguntas')}
   </div>
   ${sk > 1 ? `<p class="foot">${sk} días seguidos practicando.</p>` : ''}
   ${D.length ? `<div class="card fact"><small>Dato del día</small><p>${esc(D[Math.floor(Date.now() / 864e5) % D.length])}</p></div>` : ''}`;
 }
 function segLec() {
-  const st = M.map(subjStats), overall = Math.round(st.reduce((s, x) => s + x.p, 0) / M.length), lessons = M.reduce((s, m) => s + m.lecciones.length, 0), read = st.reduce((s, x) => s + x.read, 0), C = 2 * Math.PI * 40, last = S.exams[0];
-  const mini = (v) => `<svg class="mini" viewBox="0 0 28 28"><circle style="stroke:var(--line)" cx="14" cy="14" r="11" fill="none" stroke-width="3"/><circle cx="14" cy="14" r="11" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 11).toFixed(2)}" stroke-dashoffset="${(2 * Math.PI * 11 * (1 - v / 100)).toFixed(2)}" transform="rotate(-90 14 14)"/></svg>`;
-  return `<div class="card hero lic">
-    <div class="lic-hd"><span class="logo"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span><div><small>Camino a la licencia</small><b>Piloto privado · avión</b></div><span class="lic-no b6">PP-A</span></div>
-    <div class="lic-bd"><div class="ring"><svg viewBox="0 0 92 92"><circle style="stroke:var(--line)" cx="46" cy="46" r="40" fill="none" stroke-width="8"/><circle cx="46" cy="46" r="40" fill="none" stroke="var(--blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - overall / 100)}"/></svg><b>${overall}%</b></div>
-    <div><h2>${overall}% del curso de tierra</h2>
-    <p>${read} de ${lessons} lecciones leídas${last ? `<br>Último simulacro: ${last.score}%` : ''}</p></div></div>
-  </div>
-  <div class="gt">Materias</div>
-  <div class="group">${M.map((m, i) => `
-    <button class="item" data-go="#esc-m-${m.id}">${mini(st[i].p)}<span class="t"><b>${esc(m.nombre)}</b><small>${st[i].read} de ${m.lecciones.length} lecciones${st[i].best ? ' · quiz ' + st[i].best + '%' : ''}</small></span><span class="r">${st[i].p}%</span><svg class="ch"><use href="#i-chev"/></svg></button>`).join('')}</div>
+  const st = M.map(subjStats), overall = Math.round(st.reduce((s, x) => s + x.p, 0) / M.length), lessons = M.reduce((s, m) => s + m.lecciones.length, 0), read = st.reduce((s, x) => s + x.read, 0), last = S.exams[0];
+  return `<div class="avance"><div><b>${overall}%</b><span>del curso de tierra</span></div><i><u style="width:${overall}%"></u></i><p>${read} de ${lessons} lecciones leídas${last ? `. Último simulacro: ${last.score}%` : ''}</p></div>
+  <div class="mats">${M.map((m, i) => `<button class="mat" data-go="#esc-m-${m.id}"><img src="${foto(m.id)}" alt="" loading="lazy" width="480" height="320"><i><u style="width:${st[i].p}%"></u></i><b>${esc(m.nombre)}</b><small>${st[i].read} de ${m.lecciones.length} lecciones${st[i].best ? `, quiz ${st[i].best}%` : ''}</small></button>`).join('')}</div>
   <details class="utiles"><summary>Herramientas<small>Clima, peso y balance, planeador y las demás</small></summary><div class="group">${UTIL.map(uRow).join('')}</div></details>`;
 }
 function segExa() {
@@ -121,7 +115,7 @@ function subject(mid) {
   const { due, fresh } = dueCards(mid);
   box().innerHTML = `
   <a class="back" href="#escuela"><svg><use href="#i-back"/></svg>Escuela</a>
-  <div class="pagehead"><h1>${esc(m.nombre)}</h1></div>
+  <div class="portadaM"><img src="${foto(mid)}" alt="" width="480" height="320"><h1>${esc(m.nombre)}</h1></div>
   <div class="out" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:22px">
     <div style="background:var(--surface)"><small>Lecciones</small><b>${s.read}/${m.lecciones.length}</b></div>
     <div style="background:var(--surface)"><small>Tarjetas firmes</small><b>${s.learned}/${m.tarjetas.length}</b></div>

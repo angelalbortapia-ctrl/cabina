@@ -6,7 +6,7 @@ import { aLocal } from './mundo.js';
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
 const TOPE = 60, ATRASO = 14, CADA = 8;
-async function pide(q) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(API + '?' + new URLSearchParams(q), { headers: { Authorization: 'Bearer ' + KEY, apikey: KEY }, cache: 'no-store', signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+export async function pide(q) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(API + '?' + new URLSearchParams(q), { headers: { Authorization: 'Bearer ' + KEY, apikey: KEY }, cache: 'no-store', signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 
 // viento de verdad en el AICM: { dir, kt, hora } o null
 export async function vientoReal() { try { const j = await pide({ a: 'wx', ids: 'MMMX' }), m = (Array.isArray(j.metar) ? j.metar : []).sort((a, b) => (b.obsTime || 0) - (a.obsTime || 0))[0]; if (!m || Date.now() / 1e3 - (m.obsTime || 0) > 3 * 3600) return null; const kt = Number(m.wspd); if (!Number.isFinite(kt)) return null; return { hpa: Number(m.altim) > 900 ? Number(m.altim) : null, dir: m.wdir === 'VRB' || m.wdir == null ? null : Number(m.wdir), kt: Math.min(kt, 40), t: m.obsTime }; } catch { return null; } }
