@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v37 (27 dic 2026): el tablero de dos pantallas
+
+- Ajustes del vuelo > Tablero de tu Cessna: Relojes o Dos pantallas (`mem.tab`, `panel.vidrio()`). Las piezas `rel` y `vid` de `tab.bin` son las dos láminas; interruptores, mandos y pedestal son los mismos.
+- `vuela/js/vidrio.js`: `Principal` (horizonte en cada cuadro moviendo la textura; cintas, rosa, senda, piloto automático y frecuencias a 15 por segundo) y `Navegador` (motor y mapa, 4 por segundo). Diseño propio, sin marcas. Sirven para otro avión cambiando velocidades y columna de motor.
+- El mapa trae el relieve real de Vuela (`relieve` en `app.js`, por renglones para no trabar): en el aire, amarillo es terreno a menos de 1,000 pies debajo y rojo a tu altura o más alto. Es de escuela, no un equipo certificado.
+
+Pruebas: 66 unitarias, 9 de física, despegue completo con pantallas, los dos motores en Chromium; no en un iPhone real. Deshacer: volver a 4f1a549 (v36).
+
 ## v36 (27 dic 2026): el tablero y el interior
 
 - `modelo/tablero.py`: el tablero de relojes del 172S hecho en Blender (lámina con tornillos, aros, radios, interruptores, fusibles, mandos, volantes, pedales, capelo cosido y brújula) y el interior (viseras, manijas, descansabrazos, bolsas, cinturones, ventilas). Sale `vuela/modelo/tab.bin` y `tab.json`; si cambia, sube `MOD` en `tablero.js`. Modelo propio, sin marcas.

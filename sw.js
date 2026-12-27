@@ -1,9 +1,9 @@
 // Cabina: guarda la app para abrir rápido. Los datos de vuelos y clima nunca se guardan aquí.
-const V = 36;
+const V = 37;
 const CACHE = 'cabina-v' + V;
 // la foto de satélite, el relieve y los edificios de Vuela pesan y casi no cambian: tienen su propia copia
 const DATOS = 'vuela-datos-1', TOPE = 700;
-const SHELL = ['./', 'index.html', 'style.css?v=36', 'data.js?v=36', 'school.js?v=36', 'aeropuertos.js?v=36', 'mundo.js?v=36', 'siluetas.js?v=36', 'nucleo.js?v=36', 'queja.js?v=36', 'queja.css?v=36', 'tele.js?v=36', 'app.js?v=36', 'atis.js?v=36', 'hangar.js?v=36', 'geocielo.js?v=36', 'vista.js?v=36', 'plan.js?v=36', 'practica.js?v=36', 'oido.js?v=36', 'hoy.js?v=36', 'escuela.js?v=36', 'panel.js?v=36', 'tablero.js?v=36', 'cielo.js?v=36', 'espacios.json',
+const SHELL = ['./', 'index.html', 'style.css?v=37', 'data.js?v=37', 'school.js?v=37', 'aeropuertos.js?v=37', 'mundo.js?v=37', 'siluetas.js?v=37', 'nucleo.js?v=37', 'queja.js?v=37', 'queja.css?v=37', 'tele.js?v=37', 'app.js?v=37', 'atis.js?v=37', 'hangar.js?v=37', 'geocielo.js?v=37', 'vista.js?v=37', 'plan.js?v=37', 'practica.js?v=37', 'oido.js?v=37', 'hoy.js?v=37', 'escuela.js?v=37', 'panel.js?v=37', 'tablero.js?v=37', 'cielo.js?v=37', 'espacios.json',
   'fonts/Inter-400.woff2', 'fonts/Inter-600.woff2', 'fonts/JBM-Regular.woff2', 'fonts/JBM-Medium.woff2', 'fonts/JBM-Bold.woff2', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

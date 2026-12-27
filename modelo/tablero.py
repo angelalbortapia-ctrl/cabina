@@ -120,6 +120,41 @@ def radios():
     for n in ('co1', 'co2'): m.junta(e(n, bot=[(.058, .0105, .0115, .0060), (.118, .0105, .0115, .0060)], per=[(.0125, .0105, .0058, 0), (.0365, .0110, .0082, .0052), (.0920, .0105, .0058, 0), (.1430, .0110, .0082, .0052)]))
     m.junta(e('xpd', bot=[(.036 + i * .0112, .0078, .0092, .0062) for i in range(8)] + [(.137, .0078, .0110, .0062)], per=[(.0150, .0165, .0078, 0)]))
     m.junta(e('kap', bot=[(.012, .0240, .0110, .0068), (.012, .0100, .0110, .0068)] + [(.036 + i * .0135, .0085, .0110, .0064) for i in range(6)] + [(.122, .0085, .0100, .0064)], per=[(.1425, .0180, .0082, .0052)])); return m
+# ---- el otro tablero: dos pantallas de 10.4 pulgadas, panel de audio en medio y tres relojes de respaldo
+PV = {'pfd': (-.2445, .0555), 'mfd': (.1005, .0555)}; PW, PH = .2113, .1585; BW, BH = .2960, .1925; AX, AW = -.0720, .0400; RV = {'ria': (-.1110, -.0790), 'rho': (-.0550, -.0790), 'ral': (.0010, -.0790)}
+def pantalla(cx, cy):
+    """marco de pantalla: orilla redonda, hueco con chaflán, 12 teclas abajo y perillas a los dos lados"""
+    z = .0105; R = rect(cx - BW / 2, cy - BH / 2, cx + BW / 2, cy + BH / 2, .0085, 6); q = rect(cx - PW / 2, cy - PH / 2 + .0055, cx + PW / 2, cy + PH / 2 + .0055, .0015, 3); MA = C('#1b1c1f', 0, .50); m = plancha(R, [desfasa(q, -.0016)], MA, z, .0016, .0022); y0 = cy + .0055
+    a = desfasa(q, -.0016); n = len(q); m.junta(malla([t for i in range(n) for j in [(i + 1) % n] for t in ([[*a[i], z], [*a[j], z], [*q[j], z - .0030]], [[*a[i], z], [*q[j], z - .0030], [*q[i], z - .0030]])], MA, 20))
+    for i in range(12): m.junta(caja((cx - PW / 2 + (i + .5) * PW / 12, cy - BH / 2 + .0080, z + .0008), (.0124, .0072, .0042), BOT, .0011))
+    for s in (-1, 1):
+        x = cx + s * (BW / 2 - .0205)
+        for y, r, r2 in ((.0740, .0052, 0), (.0470, .0082, .0052), (.0080, .0088, 0), (-.0330, .0082, .0052), (-.0700, .0082, .0052)): m.junta(perilla(x, cy + y, r, .0105, z, k=28, moleta=14, r2=r2, h2=.0075 if r2 else 0))
+        if s < 0:
+            for i in range(10): m.junta(caja((cx - BW / 2 + .0118 + (i % 2) * .0172, cy + .0282 - 0 * i, z), (.0001, .0001, .0001), BOT, .00001)) if False else None
+        m.junta(caja((x, cy + .0275, z + .0008), (.0120, .0062, .0040), BOT, .001), caja((x, cy - .0130, z + .0008), (.0120, .0062, .0040), BOT, .001), caja((x, cy - .0505 - .001, z + .0008), (.0120, .0055, .0040), BOT, .001))
+    for a, b in ((-1, -1), (1, -1), (-1, 1), (1, 1)): m.junta(vis(cx + a * (BW / 2 - .0060), cy + b * (BH / 2 - .0060), z, .0023, 30 + a * 20))
+    return m
+def vidrios():
+    L = contorno(); T = L[L[:, 1] > -.05]; P = np.array([tuple(p) for p in T] + [(.478, YB), (-.478, YB)]); m = Malla()
+    H = [rect(cx - PW / 2 - .004, cy - PH / 2, cx + PW / 2 + .004, cy + PH / 2 + .008, .003) for cx, cy in PV.values()] + [circ(p, RC + .0005, 40) for p in RV.values()] + [rect(.290, -.030, .450, .075, .009)]
+    m.junta(plancha(P, H, LAM))
+    for cx, cy in PV.values(): m.junta(pantalla(cx, cy))
+    y0, h = .0555, .1800; m.junta(caja((AX, y0, .0040), (AW, h, .0100), RAD, .0022))
+    for i in range(8):
+        for j in (0, 1): m.junta(caja((AX - .0088 + j * .0176, y0 + .0760 - i * .0150, .0095), (.0140, .0098, .0042), BOT, .0012))
+    m.junta(perilla(AX, y0 - .0640, .0095, .0110, .009, k=28, moleta=14, r2=.0060, h2=.008), caja((AX, y0 - .0480, .0095), (.026, .0062, .0040), ROJ, .0012))
+    for x, y in RV.values():
+        m.junta(aro(x, y, RC)); q = .0196
+        for a, b in ((1, 1), (-1, -1), (1, -1), (-1, 1)): m.junta(vis(x + a * q, y + b * q, 0, .0022, 25 + int(x * 900) % 60))
+    m.junta(perilla(RV['ral'][0] - .0205, RV['ral'][1] - .0205, .0048, .010, .0005, moleta=14, k=26), perilla(RV['rho'][0], RV['rho'][1] - .0250, .0042, .009, .0005, moleta=14, k=26))
+    for s in (-1, 1): m.junta(torno([(.034, 0), (.034, .003), (.030, .0045), (.022, .010), (.0175, .013), (.0132, .013), (.0132, 0)], (s * .25, -.074, 0), PLA, 'z', 36, 40))
+    m.junta(plancha(desfasa(rect(.290, -.030, .450, .075, .009), .0012), [circ((.370, .058), .0085, 24)], LAM2, .0012, .003), torno([(.0085, 0), (.0085, .003), (.0066, .0036), (.0055, .002), (0, .002)], (.370, .058, .0012), ACE, 'z', 24), caja((.370, .058, .0045), (.0016, .008, .003), OSC, .0004))
+    m.junta(torno([(.0270, 0), (.0266, .004), (.0240, .0055), (.0220, .002), (.0192, -.003), (.0183, .001), (.0112, .006), (.0085, .003), (0, .002)], (.415, .112, 0), PLA, 'z', 40, 30))
+    for g in range(0, 360, 45): c, s = math.cos(math.radians(g)), math.sin(math.radians(g)); m.junta(caja((.415 + c * .0146, .112 + s * .0146, .0028), (.002, .002, .006), PLA, .0006))
+    m.junta(caja((.300, .118, .002), (.046, .020, .008), PLA, .002), caja((.354, .118, .002), (.030, .020, .008), PLA, .002))
+    for x, y in ((-.440, .098), (-.470, -.030), (-.470, -.108), (-.012, .195), (-.360, -.112), (-.165, -.112), (.060, -.112), (.180, -.112), (.330, -.112), (.470, -.108), (.470, .040), (.272, .172)): m.junta(vis(x, y, 0, .0034, int(abs(x) * 5000) % 90))
+    return m
 # ---- tablero de abajo: interruptores, fusibles y mandos
 SY = -.152; SWX = {'llave': -.452, 'alt': -.4105, 'bat': -.3935, 'bom': -.362, 'far': -.338, 'ate': -.314, 'rod': -.290, 'nav': -.266, 'est': -.242, 'pit': -.218, 'avi': -.176}
 GX, MX, FX = .010, .062, .118; FUS = [(-.4555 + (i % 14) * .0205, -.191 - (i // 14) * .0185) for i in range(28)]
@@ -203,11 +238,11 @@ def cabina():
     return m
 if __name__ == '__main__':
     t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'tab.bin'); RAY = int(os.environ.get('RAYOS', 48))
-    tab = Malla().junta(laminas(), instrumentos(), anunciador(), radios(), abajo(), pedestal()); cap = capelo(); vo = volante(); FOZ = plancha(rect(-.52, -.62, .52, .15, .01), [], OSC, -.21)
+    tab = Malla().junta(abajo(), pedestal()); rel = Malla().junta(laminas(), instrumentos(), anunciador(), radios()); vid = vidrios(); cap = capelo(); vo = volante(); FOZ = plancha(rect(-.52, -.62, .52, .15, .01), [], OSC, -.21)
     def ty(m, *t): return Malla().junta(m).mueve(t=t)
     vols = [ty(volante(), s * .25, -.074, .16) for s in (-1, 1)]; obst = [tab, cap, FOZ] + vols + [ty(gasolina(), GX, -.168, .045), ty(mezcla(), MX, -.168, .02)]
-    s = sombra([tab, cap], obst, RAY, .30, .0006, .06); P = {'tab': (tab, s[0]), 'cap': (cap, s[1])}
+    s = sombra([tab, rel, cap], [rel] + obst, RAY, .30, .0006, .06); P = {'tab': (tab, s[0]), 'rel': (rel, s[1]), 'cap': (cap, s[2]), 'vid': (vid, sombra([vid], [vid] + obst, RAY, .30, .0006, .06)[0])}
     for n, m in dict(vol=vo, gas=gasolina(), mez=mezcla(), fla=flapis(), roj=roca(ROJ, .0152), roc=roca(PER2), lla=llave(), com=rueda(), sel=selector(), ped=pedal(), cps=compas()).items(): P[n] = (m, sombra([m], [m], RAY, .06, .0006, .15)[0])
     cab = cabina(); P['cab'] = (cab, sombra([cab], [cab], RAY, .08, .0008, .25)[0])
     c = exporta(RUTA, P); b = open(RUTA, 'rb').read(); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, 'tri', sum(d['c'] for d in c['piezas'].values()) // 3, len(b), 'gz', len(gzip.compress(b)), round(time.time() - t0, 1), 's')
-    json.dump({'in': IN, 'ch': CH, 'rg': RG, 'rc': RC, 'eq': {k: [XR - W / 2, EQ[k][0] - EQ[k][1], *VT.get(k, (0, 0, 0, 0))] for k in EQ}, 'swx': SWX, 'sy': SY, 'gx': [GX, MX, FX, -.168], 'fus': FUS, 'w': W, 'yb': YB}, open(RUTA.replace('.bin', '.json'), 'w'))
+    json.dump({'in': IN, 'ch': CH, 'rg': RG, 'rc': RC, 'eq': {k: [XR - W / 2, EQ[k][0] - EQ[k][1], *VT.get(k, (0, 0, 0, 0))] for k in EQ}, 'swx': SWX, 'sy': SY, 'gx': [GX, MX, FX, -.168], 'fus': FUS, 'w': W, 'yb': YB, 'pv': PV, 'pw': [PW, PH], 'bw': [BW, BH], 'rv': RV, 'ax': [AX, AW]}, open(RUTA.replace('.bin', '.json'), 'w'))
