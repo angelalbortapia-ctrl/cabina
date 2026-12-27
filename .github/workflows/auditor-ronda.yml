@@ -13,7 +13,8 @@ permissions:
   id-token: write
 concurrency:
   group: auditor
-  cancel-in-progress: true
+  # si se publica varias veces seguidas, termina la que va y luego revisa solo la más nueva
+  cancel-in-progress: false
 jobs:
   auditor:
     uses: angelalbortapia-ctrl/avera-aire/.github/workflows/auditor.yml@main
