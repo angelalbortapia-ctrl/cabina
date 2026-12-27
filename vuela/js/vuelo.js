@@ -30,7 +30,7 @@ export class Avion {
     this.masa = 1080; this.pos = [0, 0, 0]; this.v = [0, 0, 0]; this.q = [1, 0, 0, 0]; this.w = [0, 0, 0];
     this.ctl = { cabeceo: 0, alabeo: 0, timon: 0, comp: 0, gas: 0, flaps: 0, freno: 0, park: false, motor: true };
     this.flap = 0; this.rpm = 700; this.roto = null; this.golpe = null; this.o = { ias: 0, tas: 0, alt: 0, agl: 0, vs: 0, rumbo: 0, cab: 0, ala: 0, gs: 0, track: 0, alfa: 0, beta: 0, g: 1, tierra: true, rpm: 700, hp: 0, bola: 0, giro: 0, perdida: 0, aviso: 0, rueda: 0 };
-    this.t = 0; this.tAire = 0; this.mezcla = 1; this.pisa = [0, 0, 0]; this.toques = []; this.facil = false; this.s = new Float64Array(10);
+    this.t = 0; this.tAire = 0; this.mezcla = 1; this.caida = 0; this.marcha = 0; this.pisa = [0, 0, 0]; this.toques = []; this.facil = false; this.s = new Float64Array(10);
   }
   pon({ n = 0, e = 0, alt = null, rumbo = 0, vel = 0, cab = 0, gas = 0 }) {
     const g = this.aire.suelo(n, e), tierra = alt === null;
@@ -58,7 +58,8 @@ export class Avion {
     const lapso = Math.max(0.05, sig - (1 - sig) / 7.55) * this.mezcla, vivo = c.motor && !this.roto;
     const gas = 0.06 + 0.94 * Math.pow(c.gas, 0.85);
     const rpmObj = vivo ? 620 + (1720 + 6.1 * Math.max(0, u)) * Math.pow(c.gas, 0.62) * (0.9 + 0.1 * sig) : Math.min(1100, 17 * Math.max(0, u));
-    this.rpm += (Math.min(2720, rpmObj) - this.rpm) * Math.min(1, dt * 2.2);
+    // un solo magneto baja las vueltas; la marcha la gira despacio antes de prender
+    this.rpm += (Math.max(this.marcha ? 190 : 0, Math.min(2720, rpmObj) - this.caida) - this.rpm) * Math.min(1, dt * 2.2);
     const hp = vivo ? 180 * cl(this.rpm / 2700, 0, 1.01) * lapso * gas : 0, P = hp * 745.7;
     const areaD = Math.PI * A.D * A.D / 4, eta = 0.665 + 0.175 * cl(u / 48, 0, 1) - 0.05 * cl((u - 58) / 20, 0, 1);
     let T = 0;

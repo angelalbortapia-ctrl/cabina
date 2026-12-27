@@ -4,11 +4,13 @@
 import * as T from '../lib187/three.module.min.js';
 import { FUENTE, COLORES } from './pintura.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a);
-const MOD = 1; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
+const MOD = 2; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
  export const ALTO = .088;   // el tren aplastado: lo que baja el piso
 export async function cargaCessna() { if (D) return; const u = (n) => new URL(`../modelo/${n}?m=${MOD}`, import.meta.url), [b, r] = await Promise.all([fetch(u('c172.bin')).then((q) => { if (!q.ok) throw new Error('modelo'); return q.arrayBuffer(); }), fetch(u('c172.json')).then((q) => q.json())]); const n = new DataView(b).getUint32(4, true), c = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); D = { b, o: 8 + n, p: c.piezas }; REF = r; }
+// lo mismo sirve para cualquier archivo hecho con modelo/base.py
+export async function abreModelo(n, m) { const q = await fetch(new URL(`../modelo/${n}?m=${m}`, import.meta.url)); if (!q.ok) throw new Error('modelo'); const b = await q.arrayBuffer(), k = new DataView(b).getUint32(4, true); return { b, o: 8 + k, p: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, k))).piezas }; }
 const aLin = new Float32Array(256).map((_, i) => { const x = i / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; });
-function geo(n) { const d = D.p[n], { b, o } = D, N = d.n, p = new Uint16Array(b, o + d.p, N * 3), q = new Int16Array(b, o + d.q, N * 3), k = new Uint8Array(b, o + d.k, N * 4), e = new Uint8Array(b, o + d.e, N * 3), P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = new Float32Array(N * 3), A = new Float32Array(N * 4);
+export function geo(n, M = D) { const d = M.p[n], { b, o } = M, N = d.n, p = new Uint16Array(b, o + d.p, N * 3), q = new Int16Array(b, o + d.q, N * 3), k = new Uint8Array(b, o + d.k, N * 4), e = new Uint8Array(b, o + d.e, N * 3), P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = new Float32Array(N * 3), A = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) { for (let j = 0; j < 3; j++) { const m = i * 3 + j; P[m] = d.lo[j] + p[m] / 65535 * d.es[j]; Q[m] = q[m] / 32767; C[m] = aLin[k[i * 4 + j]]; } A[i * 4] = e[i * 3]; A[i * 4 + 1] = k[i * 4 + 3] / 255; A[i * 4 + 2] = e[i * 3 + 1] / 255; A[i * 4 + 3] = e[i * 3 + 2] / 255; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Q, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('aC', new T.BufferAttribute(A, 4)); if (d.u != null) g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(b, o + d.u, N * 2), 2, true)); g.setIndex(new T.BufferAttribute(new (d.w === 4 ? Uint32Array : Uint16Array)(b, o + d.i, d.c), 1)); g.computeBoundingSphere(); return g; }
 
@@ -47,7 +49,7 @@ export function cessna() {
   function mueve(o, c, f, dt, noche, ahora) { const k = 1 - Math.exp(-dt * 14); est.al += (cl(c.alabeo, -1, 1) - est.al) * k; est.el += (cl(c.cabeceo + c.comp * .6, -1, 1) - est.el) * k; est.ti += (cl(c.timon, -1, 1) - est.ti) * k;
     gira(R.ai, -est.al * (est.al > 0 ? 20 : 15) * Math.PI / 180); gira(R.ad, est.al * (est.al > 0 ? 15 : 20) * Math.PI / 180); flap(R.fi, f); flap(R.fd, f); gira(R.el, -est.el * 24 * Math.PI / 180); gira(R.ti, est.ti * 17 * Math.PI / 180); nar.rotation.y = o.tierra ? -est.ti * .3 : 0; for (const [n, s] of [['pi', -1], ['pd', 1]]) { est[n] += ((g.userData.abre?.[n] || 0) - est[n]) * (1 - Math.exp(-dt * 5)); if (est[n] < .001) est[n] = 0; gira(R[n], s * est[n] * 1.15); }
     est.r = (est.r + (o.tierra ? o.gs : o.rueda * .5) / .2 * dt) % 6.283; ll.forEach((m) => { m.rotation.x = -est.r; }); hel.rotation.z = est.h = ((est.h || 0) - o.rpm / 60 * 6.283 * dt) % 6.283; const w = o.rpm / 1800, gi = cl((w - .10) / .06, 0, 1); pal.visible = gi < 1; const U = dis.material.uniforms; U.a.value = gi; U.b.value = w; U.g.value = w < 1 ? -est.h : -(est.lu = ((est.lu || 0) + dt * 1.7) % 6.283);
-    const fl = ahora % 1.15, d = fl < .05 || (fl > .13 && fl < .18); L.des.forEach((s) => { s.visible = d; s.scale.setScalar(s.userData.s * (.5 + noche)); }); const r = ahora % 1.4 < .16; L.faro.visible = r; L.nav.forEach((s) => { s.visible = noche > .15; }); L.ate.visible = noche > .3 && o.agl < 700; }
-  g.userData = { G, cu, vid, vid2, di, pil, cop, hel, L, mueve, calca, mat, R, est, gala, nar, u }; gala(); return g;
+    const fl = ahora % 1.15, d = fl < .05 || (fl > .13 && fl < .18); const Z = g.userData.luces, on = (k) => !Z || Z.corr && Z[k]; L.des.forEach((s) => { s.visible = d && on('est'); s.scale.setScalar(s.userData.s * (.5 + noche)); }); const r = ahora % 1.4 < .16; L.faro.visible = r && on('far'); L.nav.forEach((s) => { s.visible = noche > .15 && on('nav'); }); L.ate.visible = Z ? !!on('ate') && noche > .1 : noche > .3 && o.agl < 700; }
+  g.userData = { G, piel: mat, cu, vid, vid2, di, pil, cop, hel, L, mueve, calca, mat, R, est, gala, nar, u }; gala(); return g;
 }
 export const OJO = V3(-.25, .39 + ALTO, .10);

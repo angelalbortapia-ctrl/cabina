@@ -163,3 +163,7 @@ button:focus-visible{outline:3px solid #2c7be0;outline-offset:2px}
 .nivel{position:relative;padding:16px 0}.nivel::before{content:'';position:absolute;left:-10%;right:-10%;top:50%;border-top:2px dashed #b9c6d4}
 .acostado .cen .nivel{width:150px;margin-top:6px;padding:10px 0}
 #hojaC h4{margin:16px 0 7px;font-size:15px;font-weight:600}.raya{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--tinta2);min-height:44px}.raya input{flex:1;min-width:0;height:44px;accent-color:var(--azul)}.mandoS h3:first-child{margin-top:22px}.maneja{display:block;margin:6px auto 0}
+/* con una zona del tablero de cerca, el letrero se quita de encima de lo que tocas */
+#dice.zona{pointer-events:none}.acostado #dice.zona{top:calc(10px + var(--t));right:auto;left:calc(14px + var(--l));transform:none;width:min(420px,46%);padding:8px 13px}.acostado #dice.zona p{font-size:14px;margin-top:3px}.acostado #dice.zona i{font-size:18px;min-height:0}
+.acostado #dice.zona.rad{left:calc(76px + var(--l));width:min(250px,30%)}
+#vuelo:has(#dice.zona:not([hidden])) .botones,#vuelo:has(#dice.zona:not([hidden])) #zonaP{display:none}

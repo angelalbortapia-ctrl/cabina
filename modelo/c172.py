@@ -274,7 +274,7 @@ def forro():
 def cojin(w, l, t, a, n=16, k=34, pliegues=5, bolster=.018, punta=.05, q=5):
     """cojín de piel con pliegues: largo en z, alto en y, cara buena arriba"""
     G = []
-    for f in np.linspace(0, 1, n):
+    for f in (1 - np.cos(np.linspace(0, PI, n + 8))) / 2:
         z = (f - .5) * l; e = min(f, 1 - f) * l; s = 1 if e > punta else math.sqrt(max(0, 1 - (1 - e / punta) ** 2)); s = max(s, .02); fil = []
         for u in np.arange(k) / k * 2 * PI:
             c, si = math.cos(u), math.sin(u); x = math.copysign(abs(c) ** (2 / q), c) * w / 2 * (1 - (1 - s) * .12); y = math.copysign(abs(si) ** (2 / 3.2), si) * t / 2 * s
@@ -297,7 +297,7 @@ def piso():
     for z in np.linspace(-.80, 1.80, 14):
         y = max(-.625, float(FK[2](z)) + .055); x, yy, _, _ = sec(z, GF); w = float(np.interp(-y, -yy[60:], x[60:])) + .01; G.append([(-w, y, z), (-w * .5, y, z), (0, y, z), (w * .5, y, z), (w, y, z)])
     m.junta(malla(np.array([[[G[i][j], G[i + 1][j], G[i + 1][j + 1]], [G[i][j], G[i + 1][j + 1], G[i][j + 1]]] for i in range(13) for j in range(4)]).reshape(-1, 3, 3), al)); m.N[-1][:] = [0, 1, 0]; m = m
-    for z, c, sg in ((-.80, GO, 1), (1.80, cod(8, .85), -1)):   # mamparo del motor y pared del equipaje
+    for z, c, sg in ((-.80, (*lin('#2a2b2d'), 0, .85, 0), 1), (1.80, cod(8, .85), -1)):   # mamparo del motor y pared del equipaje
         A = [S(z, t, GF) for t in np.linspace(0, 1, 40)]; A = A + [p * [-1, 1, 1] for p in A[::-1]]; ce = np.mean(A, 0); q = malla([[ce, A[i], A[(i + 1) % 80]] for i in range(80)], c); q.N[0][:] = [0, 0, sg]; m.junta(q)
     m.junta(caja((0, -.60, -.02), (.10, .05, .95), cod(12, .95), .02)); return m
 def sello():

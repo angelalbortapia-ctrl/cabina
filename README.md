@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v36 (27 dic 2026): el tablero y el interior
+
+- `modelo/tablero.py`: el tablero de relojes del 172S hecho en Blender (lámina con tornillos, aros, radios, interruptores, fusibles, mandos, volantes, pedales, capelo cosido y brújula) y el interior (viseras, manijas, descansabrazos, bolsas, cinturones, ventilas). Sale `vuela/modelo/tab.bin` y `tab.json`; si cambia, sube `MOD` en `tablero.js`. Modelo propio, sin marcas.
+- `vuela/js/tablero.js`: carátulas dibujadas, agujas con sombra, horizonte de esfera, radios de siete segmentos, GPS y luz de noche. `zonas` son las piezas que se tocan y `REGION` los grupos que acercan la vista (`acerca`, `tocaTab` y `acciona` en `app.js`). Acostado y parado.
+- `vuela/js/sistemas.js`: llave de magnetos, matriz, alternador, bomba, luces, pitot, aviónica, mezcla, selector de tanques, cebado, vacío, aceite, luces de aviso y piloto automático de rumbo y altura. Los números son de escuela, no de un avión en particular.
+- Un motor que apaga el ejercicio no vuelve a prender con la llave; uno que apagaste tú, sí.
+
+Pruebas: 66 unitarias, 9 de física, seis lecciones voladas completas por los pilotos de prueba, y encendido, magnetos, mezcla, batería y piloto automático. Visto en los dos motores en Chromium sin tarjeta gráfica, no en un iPhone real. Deshacer: volver a 8f446d5 (v35).
+
 ## v35 (27 dic 2026): el control de inclinar, rehecho
 - **Qué fallaba:** el cero se ponía solo con la primera postura quieta (la de tocar el menú), así que el avión se la pasaba jalando o empujando; la inclinación pedía velocidad de cabeceo y unos grados de más se iban acumulando hasta la picada; y si empujabas de más, una corrección automática volteaba los dos ejes.
 - **`js/inclina.js`:** el cero lo pone él («Agárralo como vas a volar» → Listo, o Centrar en vuelo) y nunca cambia solo. Zona quieta en grados, cinco pasos de respuesta y filtro del temblor. Usa solo la gravedad, sin integrar, así que no se corre con el tiempo.
