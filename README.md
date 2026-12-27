@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v45 (27 dic 2026): arma tu ruta
+
+- `vuela/js/ruta.js`: de Toluca a Cuernavaca, Puebla o Santa Lucía por los VOR que toques en el mapa. `planea()` busca el cerro más alto en una franja de 1.2 km a cada lado, deja 1,000 pies arriba, respeta lo que el avión alcanza a subir (la Cessna topa en 13,000 pies) y pone el punto de bajada. En rojo, donde el cerro te queda encima: volada con el instructor, esa ruta choca; las verdes llegan.
+- Los VOR (nombre, frecuencia y lugar) son de OurAirports, dominio público, del 27 dic 2026. No es una carta oficial.
+- `navRuta()` en `app.js`: en ruta la aguja, el DME y el GPS del tablero van al punto que sigue (antes iban siempre al destino), en las tres rutas. Con GPS mide millas fuera de la línea; con VOR, grados.
+
+Deshacer: `git revert` hasta 5c78200 (v44).
+
 ## v44 (27 dic 2026): el clima de ahora y la frecuencia
 
 - Clima: los vuelos que salen de Toluca (`com`, `tol`, `r-cue`, `r-pue`) usan el METAR de MMTO: viento, ráfagas, temperatura, presión, nubes, lluvia y visibilidad (`climaReal` en `app.js`). Si el viento pasa de lo demostrado de lado (15 nudos la Cessna, 25 el King Air) o de 10 de cola, se recorta y se avisa. Con «Lluvia y viento» o «Grabados» en Ajustes no se usa.
