@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v27 (26 dic 2026): inclinar para volar y sentir el avión
+
+- `vuela/js/inclina.js`: el iPhone como volante. Usa `deviceorientation` convertido a la dirección de «arriba», así vale parado o casi acostado y en los dos sentidos (si lo acuestas al revés, el dibujo se voltea: `vuelta`). El ladeo pide alabeo directo (`apo.dir`), acercar la orilla de arriba sube la nariz. Se centra solo cuando lo tienes quieto y con **Centrar**. Sensibilidad e inversión en Ajustes. La palanca sigue y manda mientras la tocas. El permiso se pide en un toque; si dice que no, se queda la palanca.
+- `vuela/js/sentir.js`: cabeza con masa y resorte movida por las ráfagas, gotas en los vidrios que corren con el aire, lluvia afuera y humo de llantas. Llueve si lo dice el METAR (hangar y Tu vuelo de hoy), en rutas con sierra movida, o con Ajustes > Clima > Lluvia y viento.
+- Sonido: cada llanta rechina por su lado al tocar (`av.toques`), lluvia en la lámina y frenos.
+- «Ver tu aterrizaje»: tres cámaras junto a la pista con cámara lenta en el toque (`Repite.filma`). El vuelo se graba 20 veces por segundo cerca del suelo.
+- Safari no deja vibrar el iPhone, así que no hay vibración.
+
+Pruebas: `tests/inclina.test.js` y `inc.py` (inclinación simulada). Deshacer: volver a la v26.
+
 ## v26 (26 dic 2026): el menú
 
 Cabina ya no abre en el hangar: siempre abre en el menú principal, y al hangar se entra por su pestaña. El hangar tiene arriba a la izquierda **Menú**. En pleno vuelo la X detiene el vuelo (`S.pausa`) y abre «En pausa»: seguir, empezar de nuevo, al hangar (o a la escuela si vino de una lección) y menú principal. El resultado del vuelo y el del avión del radar también llevan Menú. Se quitó el ajuste «Al abrir Cabina».

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b7c4cf">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
 <link rel="stylesheet" href="estilo.css">
-<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/losas.js"><link rel="modulepreload" href="js/ciudad.js"><link rel="modulepreload" href="js/cessna.js"><link rel="modulepreload" href="js/tablero.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="js/rinde.js"><link rel="modulepreload" href="js/radio.js"><link rel="modulepreload" href="js/ir.js"><link rel="modulepreload" href="js/casa.js"><link rel="modulepreload" href="js/carrera.js"><link rel="modulepreload" href="js/rutas.js"><link rel="modulepreload" href="js/instructor.js"><link rel="modulepreload" href="js/piloto.js"><link rel="modulepreload" href="js/repite.js"><link rel="modulepreload" href="js/hangar.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
+<link rel="modulepreload" href="js/app.js"><link rel="modulepreload" href="js/mundo.js"><link rel="modulepreload" href="js/ambiente.js"><link rel="modulepreload" href="js/aviones.js"><link rel="modulepreload" href="js/losas.js"><link rel="modulepreload" href="js/ciudad.js"><link rel="modulepreload" href="js/cessna.js"><link rel="modulepreload" href="js/tablero.js"><link rel="modulepreload" href="js/campos.js"><link rel="modulepreload" href="js/vuelo.js"><link rel="modulepreload" href="js/sonido.js"><link rel="modulepreload" href="js/trafico.js"><link rel="modulepreload" href="js/vivo.js"><link rel="modulepreload" href="js/rinde.js"><link rel="modulepreload" href="js/radio.js"><link rel="modulepreload" href="js/ir.js"><link rel="modulepreload" href="js/casa.js"><link rel="modulepreload" href="js/inclina.js"><link rel="modulepreload" href="js/sentir.js"><link rel="modulepreload" href="js/carrera.js"><link rel="modulepreload" href="js/rutas.js"><link rel="modulepreload" href="js/instructor.js"><link rel="modulepreload" href="js/piloto.js"><link rel="modulepreload" href="js/repite.js"><link rel="modulepreload" href="js/hangar.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="lib/three.core.min.js">
 <script>addEventListener('error',(e)=>{if(!window.__listo&&e.message)document.getElementById('cargaT').textContent='No se pudo abrir el simulador en este aparato. Cierra otras apps y vuelve a entrar.'});window.__pre={};for(const u of ['relieve.webp','lejos.png','suelo.webp','lejos.webp','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
 </head>
 <body>
@@ -26,6 +26,7 @@
   <div class="lado">
     <button class="redondo" id="bSalir" aria-label="Pausa y salir"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="redondo" id="bVista" aria-label="Cambiar de vista"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="redondo soloTac" id="bInc" aria-label="Volar inclinando el teléfono" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="8.5" rx="2" transform="rotate(-18 12 12)"/><path d="M3 18.5c1.2 1.6 3 2.7 5 3M21 5.5c-1.200-1.600-3-2.700-5-3"/></svg></button>
     <button class="redondo" id="bSon" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
   </div>
   <div class="mandos">
@@ -34,6 +35,7 @@
     <div id="pie" role="slider" aria-label="Pedales" aria-valuemin="-100" aria-valuemax="100"><em>izq</em><small>Pedales</small><em>der</em><i></i></div>
     <div id="palanca" aria-label="Palanca"><em class="ar">baja</em><em class="ab">sube</em><em class="iz">gira</em><em class="de">gira</em><i></i></div>
   </div>
+  <button id="centra" hidden>Centrar</button>
   <div id="radio" role="status" hidden></div>
 </div>
 <div id="portada" hidden>

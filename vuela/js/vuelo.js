@@ -27,7 +27,7 @@ export class Avion {
     this.masa = 1080; this.pos = [0, 0, 0]; this.v = [0, 0, 0]; this.q = [1, 0, 0, 0]; this.w = [0, 0, 0];
     this.ctl = { cabeceo: 0, alabeo: 0, timon: 0, comp: 0, gas: 0, flaps: 0, freno: 0, park: false, motor: true };
     this.flap = 0; this.rpm = 700; this.roto = null; this.golpe = null; this.o = { ias: 0, tas: 0, alt: 0, agl: 0, vs: 0, rumbo: 0, cab: 0, ala: 0, gs: 0, track: 0, alfa: 0, beta: 0, g: 1, tierra: true, rpm: 700, hp: 0, bola: 0, giro: 0, perdida: 0, aviso: 0, rueda: 0 };
-    this.t = 0; this.tAire = 0; this.mezcla = 1;
+    this.t = 0; this.tAire = 0; this.mezcla = 1; this.pisa = [0, 0, 0]; this.toques = [];
   }
   pon({ n = 0, e = 0, alt = null, rumbo = 0, vel = 0, cab = 0, gas = 0 }) {
     const g = this.aire.suelo(n, e), tierra = alt === null;
@@ -36,7 +36,7 @@ export class Avion {
     this.q = [cy * cp, -sy * sp, cy * sp, sy * cp];
     this.v = [vel * Math.cos(rumbo), vel * Math.sin(rumbo), 0]; this.w = [0, 0, 0];
     Object.assign(this.ctl, { cabeceo: 0, alabeo: 0, timon: 0, comp: 0, gas, flaps: 0, freno: 0, park: tierra, motor: true });
-    this.flap = 0; this.rpm = 700 + gas * 1700; this.roto = null; this.golpe = null; this.t = 0; this.tAire = 0; this.o.tierra = tierra;
+    this.flap = 0; this.rpm = 700 + gas * 1700; this.roto = null; this.golpe = null; this.t = 0; this.tAire = 0; this.o.tierra = tierra; this.pisa = tierra ? [1, 1, 1] : [0, 0, 0]; this.toques = [];
   }
   paso(dt) {
     const A = C172, c = this.ctl, o = this.o, q = this.q, w = this.w, pos = this.pos, v = this.v;
@@ -86,17 +86,17 @@ export class Avion {
     const alto = alt - sue; let N3 = 0, tierra = false, rueda = 0;
     if (alto < 6) {
       const rumbo = Math.atan2(R[3], R[0]), ch = Math.cos(rumbo), sh = Math.sin(rumbo);
-      for (const g of A.tren) {
+      let ig = -1; for (const g of A.tren) { ig++;
         const [x, y, z] = g.r, pn = R[0] * x + R[1] * y + R[2] * z, pe = R[3] * x + R[4] * y + R[5] * z, pd = R[6] * x + R[7] * y + R[8] * z;
         const hund = pos[2] + pd + this.aire.suelo(pos[0] + pn, pos[1] + pe);
-        if (hund <= 0) continue;
+        if (hund <= 0) { this.pisa[ig] = 0; continue; }
         tierra = true;
         const wx = w[1] * z - w[2] * y, wy = w[2] * x - w[0] * z, wzz = w[0] * y - w[1] * x;
         const vn = v[0] + R[0] * wx + R[1] * wy + R[2] * wzz, ve = v[1] + R[3] * wx + R[4] * wy + R[5] * wzz, vd = v[2] + R[6] * wx + R[7] * wy + R[8] * wzz;
         const N = Math.max(0, g.k * hund + g.c * vd); N3 += N;
         const dir = g.gira ? c.timon * 0.30 * cl(1.15 - o.gs / 45, 0.12, 1) : 0, cd = Math.cos(dir), sd = Math.sin(dir);
         const lx = (vn * ch + ve * sh) * cd + (-vn * sh + ve * ch) * sd, ly = -(vn * ch + ve * sh) * sd + (-vn * sh + ve * ch) * cd;
-        rueda = Math.max(rueda, Math.abs(lx));
+        rueda = Math.max(rueda, Math.abs(lx)); if (!this.pisa[ig]) { this.pisa[ig] = 1; if (this.tAire > .15 && Math.abs(lx) > 9 && this.toques.length < 8) this.toques.push({ i: ig, v: Math.abs(lx), baja: vd, n: pos[0] + pn, e: pos[1] + pe }); }
         const mu = 0.022 + (g.freno ? 0.42 * Math.max(c.freno, c.park ? 1 : 0) : 0);
         const fx = -cl(lx * 9000, -mu * N, mu * N), fy = -cl(ly * 5200, -0.75 * N, 0.75 * N);
         const hx = fx * cd - fy * sd, hy = fx * sd + fy * cd, fn = hx * ch - hy * sh, fe = hx * sh + hy * ch, fd = -N;
@@ -141,7 +141,8 @@ export class Apoyo {
     if (!this.on) { c.cabeceo = py; c.alabeo = px; c.timon = pie; return; }
     if (Math.abs(py) > 0.03) this.cab = cl(this.cab + py * 0.22 * dt * (py > 0 ? 1 : 1.1), -0.42, 0.42);
     this.cab += cl(o.cab - this.cab, -0.12, 0.12) * Math.min(1, dt * (Math.abs(py) > 0.03 ? 1.4 : 0.12));
-    if (Math.abs(px) > 0.03) this.ala = cl(this.ala + px * 0.5 * dt, -0.72, 0.72);
+    if (this.dir != null) this.ala += cl(this.dir * 0.56 - this.ala, -1.3 * dt, 1.3 * dt);
+    else if (Math.abs(px) > 0.03) this.ala = cl(this.ala + px * 0.5 * dt, -0.72, 0.72);
     else if (Math.abs(this.ala) < (this.ped ? 0.012 : 0.07)) this.ala *= Math.exp(-dt * 1.5);
     // no deja jalar hasta la pérdida: la nariz cede cuando suena la bocina
     if (!this.libre && (o.aviso > 0.4 || o.perdida > 0.1)) this.cab = Math.min(this.cab, o.cab - 0.05);

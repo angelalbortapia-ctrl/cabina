@@ -28,7 +28,7 @@ const caja = (w, h, d, x, y, z, c, rx = 0) => { const g = new T.BoxGeometry(w, h
 const bola = (r, x, y, z, c, sx = 1, sy = 1, sz = 1, a = 18, b = 12) => { const g = new T.SphereGeometry(r, a, b); g.scale(sx, sy, sz); g.translate(x, y, z); return tinte(g, c); };
 
 // pintura, remaches, juntas y ventanas, todo por posición en el avión: nítido a cualquier distancia
-const PINTA = /* glsl */`
+export const PINTA = /* glsl */`
 float sR(float a, float b, float k){ return (a < k && b < k) ? k-length(vec2(k-a,k-b)) : min(a,b); }
 float vent(vec3 p){ float x = abs(p.x), d = -1.0; if(p.y < 0.40 || p.z > 2.0) return -1.0;
   if(x > 0.40 && p.z > -0.55 && p.z < 1.3){ float a = min(p.y-0.462, 0.918-p.y), b = min((p.z+0.47-(p.y-0.462)*0.80)*0.78, 0.425-p.z); d = max(d, sR(a,b,0.05)); float a2 = min(p.y-0.478, 0.905-p.y-max(0.0,p.z-0.75)*0.20), b2 = min(p.z-0.545, 1.13-(p.y-0.478)*0.22-p.z); d = max(d, sR(a2,b2,0.06)); }

@@ -1,0 +1,31 @@
+// Lo que se siente adentro: la cabeza que se mueve con las ráfagas, la lluvia en el parabrisas y el humo de las llantas.
+import * as T from '../lib/three.module.min.js';
+import { PINTA } from './cessna.js';
+const cl = (x, a, b) => Math.min(b, Math.max(a, x));
+// una cabeza con cuello: masa y resorte movidos por lo que acelera el asiento
+export class Cabeza { constructor() { this.x = this.y = this.vx = this.vy = 0; }
+  mueve(dt, g, lado) { const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, w = 9.5; for (let i = 0; i < n; i++) { this.vy += (-w * w * this.y - 2 * .42 * w * this.vy - cl(g - 1, -1.2, 1.6) * 9.8 * 1.05) * h; this.vx += (-w * w * this.x - 2 * .42 * w * this.vx - cl(lado, -1, 1) * 6) * h; this.y += this.vy * h; this.x += this.vx * h; } this.y = cl(this.y, -.07, .06); this.x = cl(this.x, -.06, .06); } }
+export class Lluvia {
+  // avi: el avión (el agua va pegada a sus vidrios); escena: donde caen las gotas
+  constructor(avi, escena) { this.k = 0; this.u = { uT: { value: 0 }, uA: { value: 0 }, uV: { value: 0 }, uC: { value: new T.Color() }, uS: { value: new T.Color() } }; const vid = avi.userData.vid;
+    this.vi = new T.Mesh(vid.geometry, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: this.u, vertexShader: 'varying vec3 vOb; void main(){ vOb=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `precision highp float; varying vec3 vOb; uniform float uT,uA,uV; uniform vec3 uC,uS; ${PINTA}
+      vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
+      // gotas quietas: nacen, crecen y se las lleva el aire. d = alto de la gota, n = hacia dónde mira
+      void gotas(vec2 p, float m, float ritmo, inout float a, inout vec2 n){ vec2 q=p*m, c=floor(q); vec3 h=h3(c+m); float t=fract(uT*ritmo+h.z), r=(.13+.24*h.x)*smoothstep(0.,.08,t)*(1.-smoothstep(.55,1.,t)); vec2 o=q-c-.5-(h.xy-.5)*.45; float l=length(o); if(h.y<uA && l<r){ float k=1.-l/r; if(k>a){ a=k; n=o/r; } } }
+      // las que corren con el viento y dejan rastro
+      void corren(vec2 p, float m, inout float a, inout vec2 n){ float x=p.x*m, c=floor(x); vec3 h=h3(vec2(c,7.)); float v=(.10+.55*uV)*(.6+.8*h.x), y=p.y*2.2-uT*v+h.y*9.; vec3 g=h3(vec2(c,floor(y))); float f=fract(y), w=(x-c-.5-(h.z-.5)*.3-.10*sin(p.y*34.+h.x*20.)); if(g.x>uA*.75) return; vec2 o=vec2(w,(f-.80)*m/2.2*.55); float l=length(o)/.21; if(l<1.){ a=max(a,1.-l); n=o/.21; } else if(f<.80 && abs(w)<.085*f){ float k=.35*f; if(k>a){ a=k; n=vec2(w/.085,0.); } } }
+      void main(){ if(vent(vOb)<0.) discard; bool fr=vOb.z<-.22; vec2 p=fr?vec2(vOb.x,vOb.y*1.35):vec2(vOb.y,vOb.z); if(!fr && uV<.2) p=vec2(vOb.z,-vOb.y); else if(fr && uV<.12) p.y=-p.y; float a=0.; vec2 n=vec2(0.); gotas(p,62.,.35,a,n); gotas(p+3.1,104.,.55,a,n); gotas(p+8.7,34.,.22,a,n); corren(p,30.,a,n); corren(p+.37,19.,a,n); if(a<=0.) discard;
+        float y=fr?n.y:-n.x; vec3 c=mix(uC*1.12,uS*.55,smoothstep(-.35,.75,y)); c+=uC*.9*smoothstep(.55,.0,length(n-vec2(-.35,.42))*2.2); gl_FragColor=vec4(c,smoothstep(0.,.35,a)*.62);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` })); this.vi.renderOrder = 5; this.vi.visible = false; avi.add(this.vi);
+    const N = this.N = 420, p = this.p = new Float32Array(N * 6); this.q = Array.from({ length: N }, () => [Math.random() * 24 - 12, Math.random() * 24 - 12, Math.random() * 24 - 12]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); this.li = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#dfe8ee', transparent: true, opacity: .28, depthWrite: false })); this.li.frustumCulled = false; this.li.visible = false; this.li.renderOrder = 3; escena.add(this.li); }
+  // vel = lo que se mueve el avión en la escena (x este, y arriba, z sur); dentro = cabina
+  mueve(dt, t, k, vel, dentro, cie, sue) { this.k += (k - this.k) * (1 - Math.exp(-dt * .5)); if (k && this.k < .01) this.k = .01; const K = this.k, on = K > .02; this.vi.visible = this.li.visible = on; if (!on) return; const u = this.u, v = Math.hypot(...vel); u.uT.value = t % 900; u.uA.value = cl(K * 1.1, 0, 1); u.uV.value = cl(v / 60, 0, 1); u.uC.value.copy(cie); u.uS.value.copy(sue);
+    const rx = -vel[0] + 1.5, ry = -8.5 - vel[1], rz = -vel[2], n = Math.round(this.N * cl(K, .2, 1)), p = this.p, L = .022; this.li.geometry.setDrawRange(0, n * 2); const w = (x) => x - 24 * Math.floor((x + 12) / 24); for (let i = 0; i < n; i++) { const q = this.q[i]; q[0] = w(q[0] + rx * dt); q[1] = w(q[1] + ry * dt); q[2] = w(q[2] + rz * dt); const j = i * 6; let [x, y, z] = q; if (Math.abs(x) < 1.6 && Math.abs(y) < 1.6 && Math.abs(z) < 1.6) { x += 12; } p[j] = x; p[j + 1] = y; p[j + 2] = z; p[j + 3] = x - rx * L; p[j + 4] = y - ry * L; p[j + 5] = z - rz * L; } this.li.geometry.attributes.position.needsUpdate = true; this.li.material.opacity = dentro ? .20 : .30; }
+}
+// humo azul de la llanta que se pone a girar de golpe
+export class Humo { constructor(escena) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); this.L = Array.from({ length: 18 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; s.renderOrder = 6; escena.add(s); return { s, t: 9 }; }); this.i = 0; }
+  echa(n, e, u, fu, ve = 0, vn = 0) { for (let k = 0; k < 6; k++) { const h = this.L[this.i++ % this.L.length]; Object.assign(h, { n: n + (Math.random() - .5) * .3 + vn * k * .018, e: e + (Math.random() - .5) * .3 + ve * k * .018, u: u + .12, t: -k * .02, fu, r: Math.random() * 6 }); } }
+  mueve(dt, C, luz) { for (const h of this.L) { if (h.t > 1.8) { h.s.visible = false; continue; } h.t += dt; const f = cl(h.t / 1.8, 0, 1); h.s.visible = h.t > 0; h.s.position.set(h.e - C.e, h.u + f * .9 - C.u, -(h.n - C.n)); h.s.scale.setScalar(.35 + 2.6 * Math.sqrt(f)); h.s.material.rotation = h.r; h.s.material.opacity = (1 - f) ** 1.6 * .55 * h.fu; h.s.material.color.setScalar(luz); } }
+}
