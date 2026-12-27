@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v53 (27 dic 2026): el avión obedece a la mano y tu música
+
+- **Mando** (`Apoyo` en `vuelo.js`, solo cuando vuelas tú; el instructor y el piloto automático no cambian): a los 5 grados de ladeo llegaba en 0.57 s y ahora en 0.2; al soltar se queda donde va en vez de seguirse 18 grados. Puedes ladear hasta 60. Suelto, la nariz sigue a la velocidad como un avión compensado: sin gas baja sola y planea a unos 60 nudos. En un viraje fuerte hay que jalar o pierdes altura. `tests/mano.test.js`.
+- **Aire** (`giro` en `app.js`): las ráfagas ahora también tuercen el avión, no solo lo empujan.
+- **Cámara**: por fuera se ladea contigo, se queda atrás cuando aceleras y se acerca cuando frenas; por dentro la cabeza se asoma al viraje, se hace para atrás al despegar y vibra al pasarte de velocidad.
+- **Con tu música** (Ajustes, Audífonos): pide al iPhone la sesión de audio `ambient`, que deja sonar otra app al mismo tiempo, y baja el motor. Al volver de otra app el sonido se reanuda.
+- Deshacer: `git revert` hasta 21b6e56 (v52).
+
 ## v52 (27 dic 2026): voces nuevas y tu vuelo en la tele
 
 - **Voces** (`datos/voz2/`): todas se volvieron a grabar con Supertonic 3, cuatro voces de hombre, una por papel. El reclamo era que el instructor sonaba a robot: era una voz de 8 kHz. Ahora el instructor va a 24 kHz y la radio a 16, con un codificador que busca el menor ruido (`adpcm.c`), uniones más suaves y frases más largas de un solo aliento (vientos, autorizaciones, alturas y tráfico completos), y los filtros de radio e interfono (`_voz` en `sonido.js`) aprietan menos. Se arman igual que antes; se rehacen con `lista.mjs`, `graba.py` y `adpcm.c`, que están en la rama de trabajo.

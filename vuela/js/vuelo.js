@@ -2,7 +2,7 @@
 // derivadas de estabilidad de libro (Roskam, McCormick), hélice por teoría del disco y
 // tren con resorte. Los números del manual que cumple están en pruebas/manual.mjs.
 export const KT = 0.514444, FT = 0.3048, D2R = Math.PI / 180, G = 9.80665;
-const cl = (x, a, b) => (x < a ? a : x > b ? b : x);
+const cl = (x, a, b) => (x < a ? a : x > b ? b : x), CERO = [0, 0, 0];
 const suave = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export const C172 = {
@@ -93,7 +93,7 @@ export class Avion {
     if (!vivo) T = -0.5 * rho * u * u * 0.21; else T -= 0.5 * rho * u * u * 0.075 * (1 - c.gas) * suave(20, 35, u);
     }
     // alas
-    const ph = w[0] * A.b / (2 * V), qh = w[1] * A.c / (2 * V), rh = w[2] * A.b / (2 * V);
+    const gi = this.aire.giro?.(V) || CERO, ph = (w[0] - gi[0]) * A.b / (2 * V), qh = (w[1] - gi[1]) * A.c / (2 * V), rh = (w[2] - gi[2]) * A.b / (2 * V);
     const altoAla = Math.max(0.5, alt - sue + A.hAla), hb = altoAla / A.b, suelo = (16 * hb) ** 2 / (1 + (16 * hb) ** 2);
     const elev = c.cabeceo + c.comp, de = elev > 0 ? elev * A.ang[0] * D2R : elev * A.ang[1] * D2R; // + = jalar
     const da = c.alabeo * A.ang[2] * D2R, dr = c.timon * A.ang[3] * D2R;
@@ -168,10 +168,10 @@ export class Avion {
 // Las manos de apoyo: con el pulgar suelto mantiene cabeceo y alabeo, pone el pie en el timón y compensa.
 export class Apoyo {
   constructor(av) { this.av = av; this.on = true; this.cab = 0; this.ala = 0; this.iT = 0; this.iE = 0; this.iA = 0; }
-  reinicia() { this.iT = 0; this.iE = 0; this.iA = 0; this.cab = this.av.o.cab; this.ala = this.av.o.ala; this.libreP = false; }
-  // px, py: pulgar (-1..1, py + = jalar); pie: timón a mano
-  mueve(dt, px, py, pie) {
-    const a = this.av, o = a.o, c = a.ctl, w = a.w;
+  reinicia() { this.vt = null; this.ve = 0; this.iT = 0; this.iE = 0; this.iA = 0; this.cab = this.av.o.cab; this.ala = this.av.o.ala; this.libreP = false; }
+  // px, py: pulgar (-1..1, py + = jalar); pie: timón a mano. mano: lo mueve una persona, no el instructor ni el piloto automático
+  mueve(dt, px, py, pie, mano) {
+    const a = this.av, o = a.o, c = a.ctl, w = a.w, fr = cl((o.ias - 18) / 28, .35, 1); let rx = 0, ry = 0; // rx, ry: el giro que pide la mano, para que el avión arranque luego luego
     if (o.tierra) {
       c.alabeo = cl(px * (this.ped ? 0.6 : this.on ? 0.2 : 0.5) - (this.on ? 2.5 * o.ala + 0.6 * w[0] : 0), -1, 1); const lib = this.on ? Math.max(0, o.cab - 0.13) * 14 + Math.max(0, w[1]) * 1.6 : 0; c.cabeceo = cl(Math.max(py, this.on ? c.freno * 0.6 : -1) - lib, -1, 1); c.comp += (0.06 - c.comp) * Math.min(1, dt); c.timon = cl((this.ped ? pie : pie || px) * 0.95, -1, 1); this.reinicia(); return;
     }
@@ -183,18 +183,22 @@ export class Apoyo {
       this.cab += cl(q - this.cab, -0.42 * dt, 0.38 * dt);
     } else {
       this.nv = null;
-      if (Math.abs(py) > 0.03) this.cab = cl(this.cab + py * 0.22 * dt * (py > 0 ? 1 : 1.1), -0.42, 0.42);
-      this.cab += cl(o.cab - this.cab, -0.12, 0.12) * Math.min(1, dt * (Math.abs(py) > 0.03 ? 1.4 : 0.12));
+      if (Math.abs(py) > 0.03) { ry = py * (mano ? .30 * fr : 0.22) * (py > 0 ? 1 : 1.1); this.cab = cl(this.cab + ry * dt, -0.42, 0.42); }
+      this.cab += cl(o.cab - (this.ve || 0) - this.cab, -0.12, 0.12) * Math.min(1, dt * (Math.abs(py) > 0.03 ? 1.4 : 0.12));
     }
+    // al soltar se queda donde va, sin seguirse de largo
+    if (mano) { const sx = Math.abs(px) > .03, sy = Math.abs(py) > .03; if (this.sx && !sx && this.dir == null) this.ala = o.ala + w[0] * .16; if (this.sy && !sy && this.dirY == null) this.cab = o.cab - (this.ve || 0) + w[1] * .22; this.sx = sx; this.sy = sy; }
     if (this.dir != null) this.ala += cl(this.dir * 0.56 - this.ala, -1.3 * dt, 1.3 * dt);
-    else if (Math.abs(px) > 0.03) this.ala = cl(this.ala + px * 0.5 * dt, -0.72, 0.72);
+    else if (Math.abs(px) > 0.03) { const tope = mano ? 1.05 : .72; rx = px * (mano ? (a.A.rey ? .58 : .82) * fr : 0.5); if (this.ala * px > 0) rx *= cl((tope - Math.abs(this.ala)) / .3, 0, 1); this.ala = cl(this.ala + rx * dt, -tope, tope); }
     else if (Math.abs(this.ala) < (this.ped ? 0.012 : 0.07)) this.ala *= Math.exp(-dt * 1.5);
     // no deja jalar hasta la pérdida: la nariz cede cuando suena la bocina
     if (!this.libre && (o.aviso > 0.4 || o.perdida > 0.1)) this.cab = Math.min(this.cab, o.cab - 0.05);
     if (this.dirY == null && Math.abs(py) <= 0.03) this.cab += (cl(this.cab, -0.055, 0.17) - this.cab) * Math.min(1, dt * 0.5);
-    const ep = this.cab - o.cab; this.iE = cl(this.iE + 1.1 * ep * dt, -0.9, 0.9);
-    c.comp = this.iE; c.cabeceo = cl(3.4 * ep - 0.75 * w[1], -1, 1);
-    const ea = this.ala - o.ala; this.iA = cl(this.iA + 0.35 * ea * dt, -0.3, 0.3); c.alabeo = cl(2.0 * ea - 0.42 * w[0] + this.iA, -1, 1);
+    // suelto, la nariz sigue a la velocidad como en un avión compensado: si pierdes nudos baja un poco, si ganas sube
+    let ve = 0; if (mano && this.dirY == null && !this.libre) { if (Math.abs(py) > .03 || this.vt == null || o.agl < 40 || a.t < 1.5) this.vt = o.ias; else { this.vt += (o.ias - this.vt) * dt * .02; ve = cl((o.ias - this.vt) * .0065, -.09, .05); } this.ve = (this.ve || 0) + (ve - (this.ve || 0)) * Math.min(1, dt * 1.1); } else { this.vt = null; this.ve = 0; }
+    if (!mano) rx = ry = 0; else ry += 9.81 / Math.max(a.A.vMin, o.tas) * Math.sin(o.ala) * Math.tan(cl(o.ala, -1.1, 1.1)); /* en el viraje la nariz tiene que ir girando */ const ep = this.cab + (this.ve || 0) - o.cab; this.iE = cl(this.iE + 1.1 * ep * dt, -0.9, 0.9);
+    c.comp = this.iE; c.cabeceo = cl(3.4 * ep - 0.75 * (w[1] - ry), -1, 1);
+    const ea = this.ala - o.ala; this.iA = cl(this.iA + 0.35 * ea * dt, -0.3, 0.3); c.alabeo = cl(2.0 * ea - 0.42 * (w[0] - rx) + rx * (a.A.rey ? .55 : .42) + this.iA, -1, 1);
     const wz = 9.81 / Math.max(a.A.vMin, o.tas) * Math.sin(o.ala) * Math.cos(o.cab); const be = o.beta + (this.ped ? pie * 0.21 : 0); // con pedales, el pie pide cuánto atravesar el avión
     this.iT = cl(this.iT + 0.7 * be * dt, -0.9, 0.9); c.timon = cl(pie * (this.ped ? 0.5 : 1) + 0.42 * c.alabeo + 1.6 * be + this.iT - 1.5 * (w[2] - (this.ped && pie ? 0 : wz)), -1, 1);
     // con el ala despegada el alerón la tira más: lo suelta, frena el giro con el pie y, si no jalas, baja la nariz
