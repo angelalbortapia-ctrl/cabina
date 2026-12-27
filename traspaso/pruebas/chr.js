@@ -1,0 +1,2 @@
+const {chromium}=require('playwright-core');const c=require('@sparticuz/chromium').default||require('@sparticuz/chromium');
+module.exports=async()=>chromium.launch({executablePath:await c.executablePath(),headless:true,args:[...c.args.filter(a=>!/disable-gpu|single-process|zygote|use-gl|use-angle|swiftshader/.test(a)),'--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});

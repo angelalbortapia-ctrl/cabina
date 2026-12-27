@@ -1,0 +1,4 @@
+#!/bin/bash
+# lv.sh puerto w h salida c|k "{d,v,g}" segundos vista : tu ruta volada por el instructor hasta ese segundo
+P=$1; W=$2; H=$3; O=$4; A=$5; R=$6; T=$7; VI=$8
+./jj.sh $P $W $H $O "window.__sinDibujo=1;$([ $A = k ] && echo "await V.traeRey();V.ponAv('k');V.mem.avion='k';" || echo "V.mem.avion='c';")V.mem.hora=${HORA:-0};V.mem.tab=${TAB:-0};V.mem.ruta=$R;V.empieza(V.VUELOS.find(x=>x.id=='r-lib'));await new Promise(r=>setTimeout(r,300));V.ins.modo='demo';V.pil.toma();for(let t=0;t<$T&&V.estado=='vuelo';t+=.05){V.vive(.05,t);if(V.radio.abierta)document.querySelector('#radio button[data-ok]')?.click()}V.luz();window.__quieto=1;V.ins.modo=null;V.ins.nota='';V.ins.tn=0;V.vista($VI);const n=V.navega();for(let i=0;i<30;i++)V.vive(.05,$T+i*.05);window.__sinDibujo=0;V.vive(.05,$T+2);V.vive(.05,$T+2.05);return n"

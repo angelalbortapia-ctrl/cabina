@@ -1,0 +1,3 @@
+#!/bin/bash
+# tres.sh : reinicia y corre hasta tres nov.sh a la vez, deja cargar las losas y retrata; argumentos "avion vuelo seg vista hora" por toma
+rm -f n1.png n2.png n3.png; [ -z "$SIGUE" ] && bash reinicia.sh; i=0; for a in "$@"; do i=$((i+1)); (JS="$ANTES" ESP=50 ./nov.sh 900$i ${TW:-390} ${TH:-700} - $a >/tmp/t$i; ./jj.sh 900$i ${TW:-390} ${TH:-700} n$i "V.vive(.02,900);const t1=performance.now();for(let i=0;i<300&&performance.now()-t1<14000;i++){V.trae(.3);await new Promise(r=>setTimeout(r,16))};return [V.mundo.luz.s.filter(q=>q.ok).length,V.mundo.far.faltan]") & done; wait; ./jun.sh $(ls n[123].png | sed 's/.png//')
