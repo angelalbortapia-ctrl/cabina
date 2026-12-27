@@ -47,7 +47,7 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
-## v38 (27 dic 2026): el King Air
+## v38 y v39 (27 dic 2026): el King Air
 
 - En el hangar se escoge Cessna 172 o King Air (`mem.avion`, `escoge` y `ponAv` en `app.js`, `Casa.cual2`). En el King Air se vuelan Toluca, AICM, las rutas a Cuernavaca y Puebla, y la ciudad (`REY`); lecciones, maniobras y carrera siguen en la Cessna, y sus récords se guardan aparte (`id-k`). Los modelos se bajan la primera vez que lo escoges (1.3 MB comprimidos).
 - Modelo propio hecho en Blender con las medidas publicadas: `modelo/king.py` y `arma_king.py` (por fuera), `modelo/tablero_king.py` (cabina). Salen `king.bin` y `ktab.bin`; si cambian, sube `MOD` en `king.js` o `tablerok.js`. Pintura `reyPinta` en `pintura.js` (códigos 21 a 25). Sin marcas ni modelos de otros.
