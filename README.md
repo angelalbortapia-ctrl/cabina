@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v42 (27 dic 2026): tu avión, peso y gasolina
+
+- `vuela/js/mio.js`: dos hojas que se abren en el hangar sin tapar el avión. **Pintura**: tres diseños, color, franja, filo y matrícula, uno por avión (`mem.pinta`), por fuera, en la placa del tablero, en la radio y en la repetición. **Peso y gasolina** (`mem.carga`): la Cessna con la envolvente y los brazos de la sección 6 del manual (los mismos de `plan.js`); el King Air solo peso total y peso sin combustible, porque sus brazos no están verificados.
+- El peso cambia el vuelo: `carg` en `app.js` pone la masa y la baja con lo que se quema; `av.dx` corre el centro de gravedad en el momento de cabeceo (`vuelo.js`). Con la carga de siempre `dx` es cero y las lecciones no cambian. «Tu vuelo de hoy» usa su propia carga.
+- La carrera y la subida de la hoja salen de volar el modelo (`corta` y `rinde` en `rinde.js`), no de una tabla.
+- `tests/mio.test.js`.
+
+Deshacer: `git revert` hasta 334d677 (v41).
+
 ## v41 (27 dic 2026): vuelo completo y más sonido
 - `vuela/js/completo.js`, vuelo `com`, en la Cessna y en el King Air: ruedas por la calle real de Toluca siguiendo la raya verde, te detienes en la doble raya, esperas a que aterrice otro (`vida.final`), contestas a la torre, despegas, das la vuelta por la izquierda, aterrizas y sales por la primera calle que te quede bien (`salidas` en `vida.json`). La nota suma aterrizaje, rodaje, despegue, altura, velocidad en final, aros, torre y salida. Mientras dura, los demás aviones no usan la calle (`vida.solo`). El instructor también lo vuela completo («Enséñame primero», solo en la Cessna). La torre es escrita e inventada con las frases de la escuela.
 - `vuela/js/sonido.js`: marcha, motor del tren y sus topes, bocina de tren arriba con poco gas, reversa, motor de flaps que se esfuerza con la velocidad, juntas del concreto y los aviones que pasan cerca, con distancia, lado y Doppler. Todo se genera en el teléfono; no son grabaciones.

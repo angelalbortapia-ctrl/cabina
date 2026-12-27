@@ -1,0 +1,7 @@
+const test = require('node:test'), assert = require('node:assert'), path = require('node:path'), { pathToFileURL } = require('node:url');
+const M = (async () => await import(pathToFileURL(path.join(__dirname, '../vuela/js/mio.js'))))().catch((e) => e);
+test('peso: la carga con la que viene cabe y no mueve el avión', async () => { const m = await M; if (m instanceof Error) throw m; const p = m.pesa('c', m.CARGA.c); assert.equal(m.juicio('c', p)[0], 'bien'); assert.ok(p.cg > p.ad && p.cg < p.at); assert.ok(Math.abs(p.dx) < .001); });
+test('peso: el manual, 172S a 2,550 libras', async () => { const m = await M; const p = m.pesa('c', { del: 340, tras: 190, eq: 22, gal: 53 }); assert.ok(Math.abs(p.w - 2550) < 1); assert.notEqual(m.juicio('c', p)[0], 'mal'); });
+test('peso: avisa si se pasa, adelante o atrás', async () => { const m = await M; assert.match(m.juicio('c', m.pesa('c', { del: 480, tras: 480, eq: 120, gal: 53 }))[1], /Pasado/); assert.match(m.juicio('c', m.pesa('c', { del: 480, tras: 0, eq: 0, gal: 53 }))[1], /adelante|Dentro/); assert.match(m.juicio('c', m.pesa('c', { del: 120, tras: 480, eq: 120, gal: 4 }))[1], /atrás/); });
+test('peso: King Air', async () => { const m = await M; assert.equal(m.juicio('k', m.pesa('k', m.CARGA.k))[0], 'bien'); assert.equal(m.juicio('k', m.pesa('k', { per: 9, eq: 550, lb: 3645 }))[0], 'mal'); });
+test('matrícula: solo letras, números y guion', async () => { const m = await M; assert.equal(m.matLimpia('xb-ángel 1!'), 'XB-NGEL'); });

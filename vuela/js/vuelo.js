@@ -112,7 +112,7 @@ export class Avion {
     if (fa) this.gota = (this.gota || 0) + (sep * (Math.sin(this.t * 1.7) * 0.05 + beta * 0.6 + rh * 0.9) - (this.gota || 0)) * Math.min(1, dt * 5); else this.gota = 0;
     const estela = 1 + 0.55 * cl(T / (qS / A.S * Math.PI * A.D * A.D / 4 * (A.rey ? 2 : 1) + 60), 0, 2) * 0.35;                  // la cola vive en el soplo de la hélice
     const Cl = (A.Cl[0] * beta + A.Cl[1] * (fa ? 1 - 0.8 * sep : 1 - 0.93 * B) * ph + (A.Cl[2] * (1 - B) + A.Cl[3] * CLala) * rh + A.Cl[4] * da * (fa ? 1 - 0.7 * sep : 1 - B) + A.Cl[5] * dr + this.gota) * act - A.Cl[6] * c.gas * act;
-    const Cm = (A.Cm[0] + A.Cm[1] * alfa + A.Cm[2] * qh + A.Cm[3] * de * estela + A.Cm[4] * f + A.Cm[5] * sep) * act;
+    const Cm = (A.Cm[0] + A.Cm[1] * alfa + A.Cm[2] * qh + A.Cm[3] * de * estela + A.Cm[4] * f + A.Cm[5] * sep + (this.dx ? (o.CL || 0) * this.dx / A.c : 0)) * act;
     const Cn = (A.Cn[0] * beta + A.Cn[1] * (1 - B) * ph + A.Cn[2] * (1 - 0.6 * B) * rh + A.Cn[3] * da * (1 - B) * (0.4 + CLala) + A.Cn[4] * dr * estela - A.Cn[5] * c.gas * cl(A.Cn[6] / V, 0, 1.6)) * act;
     // viento relativo -> ejes del cuerpo
     const ca = Math.cos(alfa), sa = Math.sin(alfa), L = CL * qS, Dg = CD * qS;

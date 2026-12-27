@@ -90,3 +90,7 @@ export function aWgsl(f) {
 }
 export const DIBUJOS = ['Clásica', 'Dos tonos', 'Ráfaga'];
 export const COLORES = { blanco: '#e9e7e0', crema: '#efe4c8', plata: '#b9bec3', amarillo: '#e9b423', rojo: '#a3231d', vino: '#5d1420', azul: '#1d3a5f', cielo: '#3f86c4', verde: '#1f5a3d', naranja: '#d9641e', grafito: '#2b2e33', oro: '#b8892f' };
+
+// de qué color va la matrícula para que se lea: el que toca si contrasta con el avión; si no, el filo, y si no, negro o blanco
+const luz1 = (h) => { const n = parseInt(h.slice(1), 16); return (.3 * (n >> 16 & 255) + .59 * (n >> 8 & 255) + .11 * (n & 255)) / 255; };
+export function tintaMat(base, ...ops) { const L = luz1(base); return ops.find((c) => Math.abs(luz1(c) - L) > .34) || (L < .5 ? '#f4f1ea' : '#1b1d20'); }
