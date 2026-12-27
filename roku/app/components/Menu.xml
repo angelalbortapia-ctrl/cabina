@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Menu" extends="Group">
+  <interface>
+    <field id="tema" type="assocarray" onChange="alTema" />
+    <field id="lista" type="array" onChange="alLista" />
+    <field id="escoge" type="string" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Piezas.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Menu.brs" />
+  <children>
+    <Rectangle id="velo" width="1920" height="1080" color="0x00000088" />
+    <Group id="hoja" translation="[-760,0]" />
+    <Animation id="entra" duration="0.3" easeFunction="outCubic"><Vector2DFieldInterpolator key="[0,1]" keyValue="[[-760,0],[0,0]]" fieldToInterp="hoja.translation" /></Animation>
+  </children>
+</component>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Tablero" extends="Group">
+  <interface>
+    <field id="tema" type="assocarray" onChange="alTema" />
+    <field id="datos" type="assocarray" onChange="alDatos" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Piezas.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Tablero.brs" />
+  <children>
+    <Rectangle id="fondo" width="1920" height="1080" />
+    <Poster id="mapa" width="1920" height="1080" opacity="0.3" />
+    <Group id="filas" />
+    <Timer id="gira" duration="0.045" repeat="true" />
+  </children>
+</component>

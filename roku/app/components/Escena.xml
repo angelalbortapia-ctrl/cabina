@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Escena" extends="Scene">
+  <interface>
+    <field id="modo" type="string" onChange="alModo" />
+    <field id="salir" type="boolean" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/source/avion.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Escena.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Radar.brs" />
+  <children>
+    <Group id="radar">
+      <Poster id="mapaA" width="1920" height="1080" />
+      <Poster id="mapaB" width="1920" height="1080" opacity="0" />
+      <Group id="disco">
+        <Poster id="anillos" uri="pkg:/images/anillos.png" width="1080" height="1080" translation="[-540,-540]" scaleRotateCenter="[540,540]" />
+        <Poster id="barrido" uri="pkg:/images/barrido.png" width="1080" height="1080" translation="[-540,-540]" scaleRotateCenter="[540,540]" />
+        <Label id="an1" horizAlign="center" width="120" /><Label id="an2" horizAlign="center" width="120" /><Label id="an3" horizAlign="center" width="120" />
+        <Poster id="zonaP" uri="pkg:/images/zona.png" width="40" height="40" translation="[-20,-20]" />
+      </Group>
+      <Group id="estelas" />
+      <Group id="aviones" />
+      <Poster id="mira" uri="pkg:/images/mira.png" width="104" height="104" visible="false" />
+      <Group id="tapas">
+        <Group id="reloj" translation="[54,48]" />
+        <Group id="cerca" translation="[1430,48]" />
+        <Group id="elegido" translation="[54,850]" visible="false" />
+        <Group id="pie" translation="[54,984]" />
+      </Group>
+    </Group>
+    <Group id="capas" />
+    <Group id="aviso" opacity="0" translation="[960,48]" />
+    <Animation id="giro" duration="6" repeat="false" easeFunction="linear">
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,-6.2831853]" fieldToInterp="barrido.rotation" />
+    </Animation>
+    <Animation id="cambiaMapa" duration="0.7" easeFunction="outCubic">
+      <FloatFieldInterpolator id="cm" key="[0,1]" keyValue="[0,1]" fieldToInterp="mapaB.opacity" />
+    </Animation>
+    <Animation id="avisoAn" duration="5" easeFunction="linear">
+      <FloatFieldInterpolator key="[0,0.06,0.92,1]" keyValue="[0,1,1,0]" fieldToInterp="aviso.opacity" />
+    </Animation>
+    <Timer id="tic" duration="0.2" repeat="true" />
+    <Timer id="seg" duration="1" repeat="true" />
+  </children>
+</component>

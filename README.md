@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v33 (27 dic 2026): Cabina en la tele
+
+- `roku/`: la app para Roku, con radar, avión que pasa cerca y tablero. Se instala a mano; cómo se arma y de dónde salen los datos, en `roku/README.md`.
+- `tele.js`: Ajustes > «Tu tele». El iPhone se enlaza con el código de seis letras (o el QR) de la tele y, al tocar un avión, sale en la tele. Se apaga con un interruptor o se desenlaza. Solo viaja qué avión se tocó.
+- `supabase/tele.sql`: esquema aparte `tele` y cinco funciones `public.tele_*`. Las tablas no se pueden leer desde fuera.
+- `siluetas.js`: `C17` también atrapaba `C172`, y las Cessna 172 salían dibujadas como avión de fuselaje ancho.
+
+Pruebas: en el simulador de `roku/arma/prueba/`, no en un Roku real. Deshacer: volver a d239961 (v32); el servidor, con lo que dice `roku/README.md`.
+
 ## v32 (27 dic 2026): pérdida y barrena
 
 - `vuela/js/vuelo.js`: pasada la pérdida, el ala se calcula en diez pedazos (cinco por lado), cada uno con su ángulo, su torcido (3 grados menos en la punta) y su propio despegue del aire. Un pedazo despegado no se recupera hasta bajar unos 4 grados (histéresis). De ahí salen solas la caída de un ala, el alerón que empeora la pérdida y la barrena. Antes de la pérdida todo sigue igual: `node vuela/pruebas/manual.mjs` cumple los mismos nueve números del manual.

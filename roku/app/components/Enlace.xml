@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Enlace" extends="Group">
+  <interface>
+    <field id="tema" type="assocarray" onChange="alTema" />
+    <field id="codigo" type="assocarray" onChange="alCodigo" />
+    <field id="enlazado" type="boolean" onChange="alEnlazado" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Piezas.brs" />
+  <script type="text/brightscript" uri="pkg:/source/qr.brs" />
+  <script type="text/brightscript" uri="pkg:/source/fuentes.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Enlace.brs" />
+  <children>
+    <Rectangle id="fondo" width="1920" height="1080" />
+    <Poster id="mapa" width="1920" height="1080" opacity="0.35" />
+    <Group id="hoja" />
+    <Group id="qr" translation="[1220,300]" />
+  </children>
+</component>

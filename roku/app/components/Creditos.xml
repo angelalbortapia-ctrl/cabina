@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Creditos" extends="Group">
+  <interface>
+    <field id="tema" type="assocarray" onChange="alTema" />
+
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Piezas.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Creditos.brs" />
+  <children>
+    <Rectangle id="fondo" width="1920" height="1080" />
+    <Group id="hoja" />
+  </children>
+</component>

@@ -1,0 +1,31 @@
+// Datos de prueba: posiciones reales grabadas el 26 dic 2026 a las 9:03 PM (cabina.snap), movidas con su velocidad y rumbo.
+const http = require('http'), fs = require('fs');
+const S = [["0d0e3a","VOI1396",18.7499,-99.874,30000,416,113,"A20N"],["0d0db8","AMX188",20.0322,-99.0762,20950,381,338,"B38M"],["0d112e","AMX403",19.9043,-99.1116,20725,347,274,"B38M"],["3951c1","AFR6722",19.95,-99.09,14325,331,220,"B77L"],["0d123a","VIV1358",19.7122,-98.8989,17100,314,1,"A321"],["a445b0","DAL589",19.8971,-99.0013,21975,397,274,"B738"],["0d0939","VIV7305",20.0803,-98.9903,14775,317,231,"A320"],["a4a484","DAL585",19.8916,-98.8942,24250,364,267,"B738"],["0d03f4","SLI2041",19.4949,-98.5268,22775,409,316,"E190"],["0d10e4","VOI1253",19.2097,-98.8035,30000,415,275,"A21N"],["0d0984","VOI441",18.838,-98.9695,16575,295,283,"A320"],["a699b0","VOI710",19.6315,-98.7897,14625,321,48,"A320"],["347388","IBE0308",19.6639,-98.7518,15475,311,48,"A359"],["ad526b","AMX121",19.6218,-98.8003,16125,320,47,"B738"],["347659","IBE0311",19.8913,-98.9014,24350,436,267,"A359"],["0d11e6","VIV2286",20.2116,-98.7468,19300,333,281,"A21N"],["e8033c","VIV4008",19.5761,-98.2831,16500,339,189,"A20N"],["a03ed2","AMX556",19.3951,-98.3162,23125,375,115,"B39M"],["0d0d4b","XAMHA",20.8591,-100.0361,33000,480,178,"GALX"],["a5b3ad","ASA633",19.1136,-98.3112,34000,448,310,"B739"],
+// en final y en tierra: puestos a mano para ver esas pantallas
+["0d0a01","VOI803",19.3650,-99.2010,9900,165,59,"A20N",-800],["0d0a02","AMX695",19.3190,-99.2850,12100,190,60,"B789",-900],["0d0a03","VIV1025",19.4500,-99.0500,9300,170,58,"A20N",1900],["0d0a04","VOI1712",19.4310,-99.0820,"ground",8,59,"A21N"],["0d0a05","XBLSD",19.3950,-99.2300,9200,95,300,"C172",0],["0d0a06","VIV3104",19.6900,-99.0700,10100,170,45,"A320",-700],["0d0a07","XAUHF",19.4200,-99.5980,10800,150,157,"C25B",-750],["0d0a08","XCLMR",19.4100,-99.1900,8700,110,20,"EC45",100]];
+const A = { MMMX:['MEX','Mexico City',19.4363,-99.0721],MMUN:['CUN','Cancun',21.0365,-86.8771],MMMY:['MTY','Monterrey',25.7785,-100.107],MMTJ:['TIJ','Tijuana',32.5411,-116.97],MMGL:['GDL','Guadalajara',20.5218,-103.311],LEMD:['MAD','Madrid',40.4719,-3.5626],KATL:['ATL','Atlanta',33.6367,-84.4281],LFPG:['CDG','Paris',49.0128,2.55],MMSM:['NLU','Santa Lucía',19.7458,-99.0153],MMMD:['MID','Merida',20.937,-89.6577],KSEA:['SEA','Seattle',47.449,-122.309],MMTG:['TGZ','Tuxtla Gutiérrez',16.5636,-93.0225],SAEZ:['EZE','Buenos Aires',-34.8222,-58.5358],KJFK:['JFK','New York',40.6398,-73.7789],MMPR:['PVR','Puerto Vallarta',20.6801,-105.254],MMVR:['VER','Veracruz',19.1459,-96.1873] };
+const R = { VOI1396:'MMPR-MMMX',AMX188:'MMMX-MMTJ',AFR6722:'KATL-MMSM',VIV1358:'MMMX-MMMY',DAL589:'KATL-MMMX',VIV7305:'MMMY-MMMX',DAL585:'KATL-MMMX',SLI2041:'MMTG-MMMX',VOI1253:'MMMD-MMTJ',VOI710:'MMMX-MMTJ',IBE0308:'MMMX-LEMD',AMX121:'MMMX-KSEA',IBE0311:'LEMD-MMMX',VIV2286:'KJFK-MMMX',VIV4008:'MMMY-MMSM',AMX556:'MMMX-MMMD',VOI803:'MMUN-MMMX',AMX695:'SAEZ-MMMX',VIV1025:'MMMX-MMUN',VOI1712:'MMMX-MMGL',VIV3104:'MMUN-MMSM',AMX403:'KJFK-MMMX' };
+const t0 = Date.now(), ap = (k) => ({ i: k, a: A[k][0], n: A[k][1], c: A[k][1], la: A[k][2], lo: A[k][3] });
+let n = 0, orden = null, abierta = false; const log = [];
+const lista = () => { const s = (Date.now() - t0) / 1000; return S.map(([hex, flight, la, lo, alt, gs, tr, t, vs]) => { const d = alt === 'ground' ? 0 : gs * 0.000514444 * s / 111.195, r = tr * Math.PI / 180; const v = vs ?? (({ A321: 1800, A320: hex === 'a699b0' ? 2100 : -1400, B738: hex === 'ad526b' ? 1900 : -1500, A359: hex === '347388' ? 1300 : -1700 })[t] || 0); return { hex, flight: flight + ' ', r: 'XA-' + flight.slice(-3), t, alt_baro: alt === 'ground' ? alt : Math.round(alt + v * s / 60), gs, track: tr, baro_rate: v, lat: +(la + d * Math.cos(r)).toFixed(5), lon: +(lo + d * Math.sin(r) / Math.cos(la * Math.PI / 180)).toFixed(5), category: 'A3', seen_pos: 1, squawk: '1200' }; }); };
+http.createServer((q, r) => {
+  const u = new URL(q.url, 'http://x'); let b = ''; q.on('data', (c) => b += c); q.on('end', () => {
+    const j = (v) => { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(v)); };
+    log.push(q.method + ' ' + u.pathname + u.search.slice(0, 60));
+    if (process.env.CAIDO && u.pathname === '/trafico') { r.writeHead(503); return r.end(); }
+    if (u.pathname === '/trafico') return j({ ac: lista(), now: Date.now() });
+    if (u.pathname === '/hex') return j({ ac: [{ hex: u.searchParams.get('h'), flight: 'THY181', t: 'A359', r: 'TC-LGE', lat: 41.2, lon: 28.8, alt_baro: 36000, gs: 480, track: 300, baro_rate: 0, category: 'A5', seen_pos: 1 }] });
+    if (u.pathname === '/wx') return j([{ icaoId: 'MMMX', temp: 14, dewp: 6, wdir: 60, wspd: 5, visib: '6+', clouds: [{ cover: 'SCT', base: 20000 }], rawOb: 'MMMX' }, { icaoId: 'MMTO', temp: 7, wdir: 0, wspd: 0, visib: 5, clouds: [{ cover: 'BKN', base: 2500 }] }, { icaoId: 'MMSM', temp: 11, wdir: 40, wspd: 8, visib: '6+', clouds: [{ cover: 'FEW', base: 20000 }] }]);
+    if (u.pathname === '/cabina') { const a = u.searchParams.get('a');
+      if (a === 'routes') { const o = {}; for (const p of JSON.parse(b).planes) { const k = R[p.callsign]; o[p.callsign] = k ? { ok: true, ap: k.split('-').map(ap) } : null; } return j({ routes: o }); }
+      if (a === 'info') { const cs = u.searchParams.get('cs'); return setTimeout(() => j({ hex: u.searchParams.get('hex'), ...(process.env.SINFOTO || /^(XB|XC)/.test(cs || '') ? {} : { photo: { src: 'http://127.0.0.1:'+(process.env.PUERTO||8099)+'/foto.jpg', by: 'imagen de prueba', w: 420, h: 280 }, os: { built: '2019-05-01' } }) }), 900); } }
+    if (u.pathname === '/foto.jpg') { r.writeHead(200, { 'Content-Type': 'image/jpeg' }); return r.end(fs.readFileSync(process.env.FOTO)); }
+    if (u.pathname.startsWith('/rpc/')) { const f = u.pathname.slice(5), d = JSON.parse(b || '{}');
+      if (f === 'tele_abre') { abierta = true; return j({ codigo: 'K7M2QX' }); }
+      if (f === 'tele_suelta') { abierta = false; n = 0; return j({ ok: true }); }
+      if (f === 'tele_lee') return j({ enlazada: n > 0, nueva: n === 1, n, o: orden }); }
+    if (u.pathname === '/manda') { n++; orden = JSON.parse(b || '{}'); return j({ n }); }
+    if (u.pathname === '/log') return j(log);
+    r.writeHead(404); r.end();
+  });
+}).listen(+(process.env.PUERTO || 8099));

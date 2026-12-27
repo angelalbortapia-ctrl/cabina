@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 32;
+const VER = 33;
 window.CABINA_VER = VER;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
@@ -83,6 +83,7 @@ async function api(params, body, ms = 15000) {
   return run;
 }
 window.Cabina.api = api;
+window.Cabina.toast = (a, b) => { toast._hex = null; toast(a, b); };
 // diagnóstico: últimos 100 eventos de red y de datos, en memoria
 const DIAG = [];
 function diag(k, ms, info) { DIAG.push({ t: Date.now(), k, ms: ms == null ? null : Math.round(ms), info: info == null ? '' : String(info).slice(0, 140) }); if (DIAG.length > 100) DIAG.shift(); }
@@ -752,6 +753,7 @@ function select(hex, fly) {
   const p = planes.get(hex); if (!p) return;
   const nuevo = sel !== hex;
   if (nuevo) { photoKey = ''; sheetBig = false; camSeg = null; $('#recentrar').hidden = true; }
+  if (nuevo) window.Tele?.elige(p);
   setOverlay('flight'); selSeen = Date.now();
   sel = hex; selApt = null; selLast = { cs: csOf(p) }; openSheet(); $('#results').hidden = true;
   if (wide()) $('#sheet').classList.toggle('big', sheetBig);
@@ -2038,6 +2040,7 @@ function renderAj() {
     <label class="item row"><span class="t"><b>Sonidos</b><small style="white-space:normal">Cuatro sonidos cortos de cabina. Vienen apagados y respetan el modo silencio.</small></span><input type="checkbox" class="sw" id="aj-snd" ${prefs.sonidos ? 'checked' : ''}></label>
     <label class="item row"><span class="t"><b>Modo noche</b><small style="white-space:normal">Fondo carbón para usar de noche. Viene apagado.</small></span><input type="checkbox" class="sw" id="aj-tema" ${noche() ? 'checked' : ''}></label>
    </div>
+   ${window.Tele ? Tele.ajustes() : ''}
    <div class="gt">Horas</div>
    <div class="group">
     <div class="item"><span class="t"><b>Cómo ver las horas</b><small>Se calculan en UTC y se muestran en hora del centro de México</small></span><select class="inp" id="aj-hora" style="width:auto">${[['ambas', 'Local y Zulu'], ['local', 'Solo local'], ['zulu', 'Solo Zulu']].map(([k, n]) => `<option value="${k}" ${prefs.hora === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>

@@ -1,0 +1,15 @@
+title=Cabina
+subtitle=Radar de vuelos
+major_version=1
+minor_version=0
+build_version=1
+mm_icon_focus_fhd=pkg:/images/icono_fhd.jpg
+mm_icon_focus_hd=pkg:/images/icono_hd.jpg
+splash_screen_fhd=pkg:/images/portada_fhd.jpg
+splash_screen_hd=pkg:/images/portada_hd.jpg
+splash_screen_sd=pkg:/images/portada_sd.jpg
+splash_color=#0E1217
+splash_min_time=800
+ui_resolutions=fhd
+rsg_version=1.2
+screensaver_title=Cabina: radar en vivo

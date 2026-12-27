@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RedFicha" extends="Task">
+  <interface>
+    <field id="pideFicha" type="assocarray" alwaysNotify="true" />
+    <field id="pideRutas" type="array" alwaysNotify="true" />
+    <field id="pideClima" type="boolean" alwaysNotify="true" />
+    <field id="ficha" type="assocarray" alwaysNotify="true" />
+    <field id="rutas" type="assocarray" alwaysNotify="true" />
+    <field id="clima" type="assocarray" alwaysNotify="true" />
+  </interface>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/red.brs" />
+    <script type="text/brightscript" uri="pkg:/source/fuentes.brs" />
+    <script type="text/brightscript" uri="pkg:/components/RedFicha.brs" />
+</component>

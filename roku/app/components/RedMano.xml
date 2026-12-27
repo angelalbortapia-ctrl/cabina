@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RedMano" extends="Task">
+  <interface>
+    <field id="abre" type="boolean" alwaysNotify="true" />
+    <field id="suelta" type="boolean" alwaysNotify="true" />
+    <field id="codigo" type="assocarray" alwaysNotify="true" />
+    <field id="orden" type="assocarray" alwaysNotify="true" />
+    <field id="enlazado" type="boolean" alwaysNotify="true" />
+  </interface>
+    <script type="text/brightscript" uri="pkg:/source/util.brs" />
+    <script type="text/brightscript" uri="pkg:/source/red.brs" />
+    <script type="text/brightscript" uri="pkg:/source/fuentes.brs" />
+    <script type="text/brightscript" uri="pkg:/components/RedMano.brs" />
+</component>

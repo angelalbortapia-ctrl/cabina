@@ -68,7 +68,7 @@
     t = String(t || '').toUpperCase(); cat = cat || '';
     if (/^A38/.test(t)) return 'a380';
     if (/^(B74|A34|A124|AN12|AN22|K35R)/.test(t) || /^(C5|C5M|E3TF|E3CF|E6)$/.test(t)) return 'cuatri';
-    if (/^(A33|A35|B76|B77|B78|A30|A31|MD11|DC10|IL96|C17|KC10|KC46)/.test(t)) return 'pesado';
+    if (/^(A33|A35|B76|B77|B78|A30|A31|MD11|DC10|IL96|KC10|KC46)/.test(t) || t === 'C17') return 'pesado';
     if (/^(B75)/.test(t)) return 'b757';
     if (/^(F15|F16|F18|FA18|F22|F35|EUFI|RFAL|T38|AV8|HAWK|L39|M346|T50)/.test(t) || /^(F5|A4|TOR)$/.test(t)) return 'caza';
     if (/^(B06|B407|B412|B429|B505|EC|AS3|AS5|AS6|S76|S92|UH|R44|R22|R66|A109|A119|A139|A169|H60|H47|MI|B230|EH10)/.test(t) || cat === 'A7') return 'heli';

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Zona" extends="Group">
+  <interface>
+    <field id="tema" type="assocarray" onChange="alTema" />
+    <field id="punto" type="array" onChange="alPunto" />
+    <field id="primera" type="boolean" onChange="alTema" />
+    <field id="listo" type="string" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Piezas.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Zona.brs" />
+  <children>
+    <Rectangle id="velo" width="1920" height="1080" />
+    <Group id="mira"><Poster id="cruz" uri="pkg:/images/cruz.png" width="160" height="160" translation="[-80,-80]" /></Group>
+    <Group id="hoja" translation="[54,48]" />
+    <Timer id="rep" duration="0.03" repeat="true" />
+  </children>
+</component>

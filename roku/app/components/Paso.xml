@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Paso" extends="Group">
+  <interface>
+    <field id="tema" type="assocarray" onChange="alTema" />
+    <field id="datos" type="assocarray" onChange="alDatos" />
+    <field id="cierra" type="boolean" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/util.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Piezas.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Paso.brs" />
+  <children>
+    <Rectangle id="fondo" width="1920" height="1080" />
+    <Poster id="borrosa" width="2112" height="1188" translation="[-96,-54]" loadDisplayMode="scaleToZoom" loadWidth="96" loadHeight="54" opacity="0" />
+    <Rectangle id="velo" width="1920" height="1080" />
+    <Group id="cuadro" translation="[96,196]" clippingRect="[0,0,930,620]">
+      <Rectangle id="hueco" width="930" height="620" />
+      <Poster id="mapaF" width="3072" height="1728" />
+      <Poster id="siluetaH" width="236" height="236" translation="[347,192]" scaleRotateCenter="[118,118]" />
+      <Poster id="silueta" width="236" height="236" translation="[347,192]" scaleRotateCenter="[118,118]" />
+      <Poster id="foto" width="954" height="636" translation="[-12,-8]" loadDisplayMode="scaleToZoom" scaleRotateCenter="[477,318]" opacity="0" />
+    </Group>
+    <Group id="textos" />
+    <Animation id="entra" duration="0.9" easeFunction="outCubic">
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[-1000,196],[96,196]]" fieldToInterp="cuadro.translation" />
+      <FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="textos.opacity" />
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[90,0],[0,0]]" fieldToInterp="textos.translation" />
+      <FloatFieldInterpolator key="[0,0.4]" keyValue="[0,1]" fieldToInterp="fondo.opacity" />
+    </Animation>
+    <ParallelAnimation id="vive">
+      <Animation duration="0.8" easeFunction="linear"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="foto.opacity" /></Animation>
+      <Animation duration="0.8" easeFunction="linear"><FloatFieldInterpolator key="[0,1]" keyValue="[0,1]" fieldToInterp="borrosa.opacity" /></Animation>
+      <Animation duration="40" easeFunction="linear"><Vector2DFieldInterpolator key="[0,1]" keyValue="[[1,1],[1.09,1.09]]" fieldToInterp="foto.scale" /></Animation>
+    </ParallelAnimation>
+    <Animation id="cruza" duration="1.5" easeFunction="inOutQuad">
+      <Vector2DFieldInterpolator key="[0,1]" keyValue="[[-700,300],[2000,120]]" fieldToInterp="sombra.translation" />
+    </Animation>
+    <Poster id="sombra" width="620" height="620" translation="[-700,300]" scaleRotateCenter="[310,310]" rotation="-1.45" />
+    <Animation id="avanza" duration="2.1" easeFunction="linear">
+      <Vector2DFieldInterpolator id="avI" key="[0,1]" keyValue="[[0,0],[0,0]]" fieldToInterp="mapaF.translation" />
+    </Animation>
+    <Timer id="cuenta" duration="0.04" repeat="true" />
+  </children>
+</component>
