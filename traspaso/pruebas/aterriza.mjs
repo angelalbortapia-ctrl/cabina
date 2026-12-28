@@ -1,0 +1,10 @@
+// node traspaso/pruebas/aterriza.mjs : el instructor aterriza el King y la Cessna a distintas alturas, vientos y pesos. Sin gráficos.
+import { Avion, Apoyo, B200, C172, atmosfera } from '../../vuela/js/vuelo.js'; import { Piloto } from '../../vuela/js/piloto.js';
+const KT = .514444, R = [], ve = process.argv.includes('-v'); let peor = 0;
+for (const [A, nom] of [[B200, 'king'], [C172, 'cessna']]) for (const elev of [6, 1528, 2230]) for (const [vf, vx, ra] of [[0, 0, 0], [8, 0, 0], [14, 4, 1.4], [-4, 3, .8]]) {
+  let t = 0; const sen = (f, p) => Math.sin(t * f + p), av = new Avion({ suelo: () => elev, atm: (h) => atmosfera(h), viento: () => { const g = ra * (sen(.9, 1) + sen(2.3, 2) * .6 + sen(.37, .4)); return [-(vf + g) * KT, vx * KT, ra * .35 * sen(1.3, 3)]; } }); av.avion(A); const apo = new Apoyo(av), pil = new Piloto(av);
+  const rumbo = 0, p = { un: 1, ue: 0, n0: 0, e0: 0, L: 3000, rumbo, elev }, h0 = 240, v0 = A.vk(A.rey ? 67 : 67) * KT; av.pon({ n: -h0 / .0524 + 380, e: 0, alt: elev + h0 + A.alto, rumbo, vel: v0, cab: -.05, gas: .4, real: 1 }); av.ctl.tren = av.tren = 1; av.flap = 1; av.ctl.flaps = 1; av.flap = 1; av.v[2] = v0 * .0524; pil.toma(); apo.reinicia(); const T = []; let hm = 1e9, sube = 0, gm = 9, gM = 0;
+  for (; t < 220 && !av.o.tierra; t += 1 / 120) { pil.mueve(1 / 120, { p, aros: [] }); apo.mueve(1 / 120, pil.px, pil.py, pil.pp); av.paso(1 / 120); const h = av.pos[2] * -1 - elev - A.alto; if (h < 25) { hm = Math.min(hm, h); sube = Math.max(sube, h - hm); if (ve && Math.round(t * 120) % 60 === 0) T.push([t | 0, h.toFixed(1), (av.o.vs * 196.85) | 0, (av.o.ias / KT) | 0, av.ctl.gas.toFixed(2), av.o.cab.toFixed(3)].join(' ')); } }
+  const fpm = av.toques.length ? Math.max(...av.toques.map((q) => q.baja)) * 196.85 : NaN, vs = av.toques[0]?.baja * 196.85; peor = Math.max(peor, vs || 999); R.push([nom, elev, vf, ra, 'baja', Math.round(vs), 'sube', sube.toFixed(1), 'en', Math.round(av.pos[0]), 'kt', Math.round(av.o.ias / KT), av.roto || ''].join(' ')); if (ve) R.push(T.join(' | '));
+}
+console.log(R.join('\n')); console.log('peor', Math.round(peor));

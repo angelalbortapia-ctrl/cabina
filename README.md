@@ -47,6 +47,13 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v66 (27 dic 2026): el instructor aterriza suave
+
+- `vuela/js/piloto.js`: el redondeo ahora persigue una bajada que se va acabando con la altura. Antes flotaba, volvía a subir y caía. En rutas largas del King pasó de 650-750 pies por minuto al tocar a entre 180 y 400.
+- En ruta cambia de actitud despacio: al nivelar ya no llega a cero g (ahora 0.6 o más).
+- `traspaso/pruebas/aterriza.mjs` y `tests/aterriza.test.js`: 24 aterrizajes sin gráficos, dos aviones, tres alturas y cuatro vientos.
+- Pendiente: en «Vuelo completo» con el King, el instructor sigue diciendo las velocidades de la Cessna.
+
 ## v65 (27 dic 2026): la cabina con luz y materiales de verdad, y viajes con historia
 
 **Cabina (los dos aviones, los dos motores)**

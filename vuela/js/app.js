@@ -39,7 +39,7 @@ import { cuenta } from './carrera.js';
 import { dicho, Casa, climas } from './casa.js';
 import { Inclina, hayInclina } from './inclina.js';
 import { Lluvia, Humo, Cabeza } from './sentir.js';
-const VER = 65; // la pone sube.sh
+const VER = 66; // la pone sube.sh
 const $ = (i) => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), MN = 1852, VAR = 4.5 * D2R, nf = (n) => Math.round(n).toLocaleString('es-MX');
 const AERO = [
   { ic: 'MMMX', nom: 'AICM', id1: '05L', id2: '23R', la1: 19.427601, lo1: -99.0905, la2: 19.4457, lo2: -99.058197, elev: 7316 * FT, ancho: 45 },
