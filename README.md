@@ -47,6 +47,10 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v73 (27 dic 2026): Inicio nuevo
+
+La app abre en un inicio con foto del AICM según la hora, un botón grande para volar y el directorio: radar, escuela, aeropuertos y ajustes. Colores y letra nuevos en toda la app: fondo claro, amarillo de letrero para lo que se toca y la letra de los tableros de avión. En el hangar quedó una sola tarjeta con tu avión, el vuelo que sigue y cinco accesos.
+
 ## v72 (27 dic 2026): Los datos, a la vista
 
 Velocidad, altura, rumbo y subida salen en grande también dentro de la cabina, y abajo de cada uno dice cuánto quieres llevar. Lo magenta es por dónde ir: una flecha con la distancia, marcos en el cielo para pasar por en medio, y un aviso a la orilla cuando el punto queda fuera de vista. Sonido, inclinación y asiento quedaron juntos en el botón de tres puntos. Los marcos se quitan en Ajustes.

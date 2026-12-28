@@ -5,7 +5,7 @@ await p.addInitScript(`window.__pruebas=1;window.__quieto=1;localStorage.setItem
 await p.evaluate(()=>{document.getElementById('carga').hidden=true;__v.empieza(__v.VUELOS.find(x=>x.id=='ciudad'));__v.vista(1);window.__sinDibujo=1;for(let i=0;i<5;i++)__v.vive(.05,i)});
 const N=`${w}x${h} inc${inc}`,centro=async s=>{const q=await p.locator(s).boundingBox();return q&&[q.x+q.width/2,q.y+q.height/2]},toca=async s=>{const q=await centro(s);if(!q)return false;await p.touchscreen.tap(...q);await p.waitForTimeout(120);return true};
 const cam=()=>p.evaluate(()=>JSON.stringify(__v.mem.cam)),ab=()=>p.evaluate(()=>!document.getElementById('asiento').hidden);
-await toca('#bAsi');di(N+' abre',await ab());
+if(!await p.locator('#bAsi').isVisible())await toca('#bMas');await toca('#bAsi');di(N+' abre',await ab());
 for(const i of [0,1,2]){await toca(`#asiento [data-p="${i}"]`);di(N+' posición '+i,!!await cam()&&await cam()!=='null',await cam())}
 for(const n of ['z','h','d','i']){const a=await cam(),q=await p.locator(`#asiento input[data-n=${n}]`).boundingBox();if(q){await p.touchscreen.tap(q.x+q.width*.88,q.y+q.height/2);await p.waitForTimeout(80)}di(N+' raya '+n,await cam()!==a)}
 await toca('#asiento .listo');di(N+' Listo',!await ab()&&await p.evaluate(()=>!__v.S.pausa));

@@ -3,7 +3,7 @@
   "short_name": "Cabina",
   "description": "Radar de vuelos en vivo y escuela de piloto privado",
   "lang": "es-MX",
-  "start_url": "./#radar",
+  "start_url": "./#inicio",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f2f2f7",
