@@ -22,7 +22,7 @@ namespace Landorisco.Editor
         [MenuItem("Landorisco/1. Preparar proyecto", false, 20)]
         static void Proyecto()
         {
-            Carpeta(); var ren = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(ren, "Assets/Ajustes/Dibujo.asset"); var urp = UniversalRenderPipelineAsset.Create(ren); urp.msaaSampleCount = 4; urp.shadowDistance = 60; AssetDatabase.CreateAsset(urp, "Assets/Ajustes/URP.asset");
+            Carpeta(); var ren = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(ren, "Assets/Ajustes/Dibujo.asset"); var urp = UniversalRenderPipelineAsset.Create(ren); urp.msaaSampleCount = 4; urp.shadowDistance = 140; AssetDatabase.CreateAsset(urp, "Assets/Ajustes/URP.asset");
             GraphicsSettings.defaultRenderPipeline = urp; QualitySettings.renderPipeline = urp; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.companyName = "Landorisco"; PlayerSettings.productName = "Landorisco"; PlayerSettings.iOS.targetOSVersionString = "16.0"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Arte" }))
             {
@@ -35,11 +35,14 @@ namespace Landorisco.Editor
         [MenuItem("Landorisco/2. Armar escena de prueba", false, 21)]
         static void Escena()
         {
-            Carpeta(); hechos.Clear(); var es = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); var pin = Material("pintura", "Landorisco/Pintura"); pin.SetTexture("_Pintura", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Avion/pintura.png"));
-            var av = Pon("Assets/Arte/Avion/737.fbx", Vector3.zero); foreach (var r in av.GetComponentsInChildren<Renderer>()) r.sharedMaterial = pin;
+            Carpeta(); hechos.Clear(); var es = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); var pin = Material("pintura", "Universal Render Pipeline/Lit"); pin.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Avion/pintura.png")); pin.SetColor("_BaseColor", Color.white); pin.SetFloat("_Smoothness", .72f);
+            // Blender entrega la nariz hacia atrás: una vuelta de 180 y queda viendo a +z, como lo pide el vuelo
+            var av = new GameObject("Avion"); var cu = Pon("Assets/Arte/Avion/737.fbx", Vector3.zero); cu.transform.SetParent(av.transform, false); cu.transform.localEulerAngles = new Vector3(0, 180, 0); foreach (var r in av.GetComponentsInChildren<Renderer>()) r.sharedMaterial = pin;
             var cab = new GameObject("Cabina 737").transform; cab.position = new Vector3(0, 0, -40);
             Tabla(cab, "tablero", new Vector3(0, .74f, .92f), new Vector3(-75, 0, 0)); Tabla(cab, "mcp", new Vector3(0, 1.06f, .86f), new Vector3(-84, 0, 0)); Tabla(cab, "pedestal", new Vector3(0, .46f, .08f), new Vector3(-6, 0, 0)); Tabla(cab, "techo", new Vector3(0, 1.62f, .32f), new Vector3(-155, 0, 0));
-            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; var c = Camera.main.transform; c.position = new Vector3(-30, 6, 28); c.LookAt(new Vector3(0, 2, 0)); EditorSceneManager.SaveScene(es, "Assets/Prueba.unity");
+            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; var cam = Camera.main.gameObject.AddComponent<CamaraLibre>(); cam.avion = av.transform; cam.cabina = cab;
+            var piso = GameObject.CreatePrimitive(PrimitiveType.Plane); piso.name = "Piso"; piso.transform.position = new Vector3(0, -3.195f, 0); piso.transform.localScale = Vector3.one * 200; var mp = Material("piso", "Universal Render Pipeline/Lit"); mp.SetColor("_BaseColor", new Color(.36f, .355f, .34f)); mp.SetFloat("_Smoothness", .12f); piso.GetComponent<Renderer>().sharedMaterial = mp;
+            var sol = Object.FindAnyObjectByType<Light>(); sol.transform.eulerAngles = new Vector3(32, 200, 0); sol.intensity = 1.6f; sol.color = new Color(1, .95f, .87f); sol.shadows = LightShadows.Soft; EditorSceneManager.SaveScene(es, "Assets/Prueba.unity");
         }
         // nombre del material en Blender -> color, brillo, metal y luz propia
         static readonly Dictionary<string, (string color, float brillo, float metal, float luz)> Tonos = new Dictionary<string, (string, float, float, float)>
@@ -50,7 +53,7 @@ namespace Landorisco.Editor
         static readonly Dictionary<string, Material> hechos = new Dictionary<string, Material>();
         static void Tabla(Transform padre, string n, Vector3 p, Vector3 giro)
         {
-            var g = Pon($"Assets/Arte/Cabina/{n}.fbx", Vector3.zero); g.transform.SetParent(padre, false); g.transform.localPosition = p; g.transform.localEulerAngles = giro;
+            var g = Pon($"Assets/Arte/Cabina/{n}.fbx", Vector3.zero); g.transform.SetParent(padre, false); g.transform.localPosition = p; g.transform.localRotation = Quaternion.Euler(giro) * Quaternion.Euler(0, 180, 0);
             foreach (var r in g.GetComponentsInChildren<Renderer>())
             {
                 var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) { string k = ms[i] != null ? ms[i].name.Split('.')[0] : r.name; k = k switch { "punta" => "pun", "negro" => "neg", "cromo" => "cro", "perilla" => "per", "guarda" => "roj", "guardanegra" => "gun", "marco" => "mar", "tornillo" => "tor", "aguja" => "agu", "ambar" => "am", "azul" => "az", "verde" => "ve", "radio" => "amb", "apagada" => "of", "letrap" => "neop", "palancas" => "cla", "amarillo" => "ama", _ => k }; ms[i] = De(n, k); } r.sharedMaterials = ms;

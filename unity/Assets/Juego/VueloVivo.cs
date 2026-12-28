@@ -35,7 +35,8 @@ namespace Landorisco.Juego
         {
             float e = Screen.height / 390f; GUI.matrix = Matrix4x4.Scale(new Vector3(e, e, 1)); float w = Screen.width / e; GUILayout.BeginArea(new Rect(w - 372, 8, 364, 374), GUI.skin.box);
             GUILayout.Label($"{Torre.Frecuencia}   {Torre.Fase}   {Av.O.Ias / M.KT:F0} kt   {Av.O.Alt / M.FT:F0} pies"); if (actual != null) { GUILayout.Label($"{actual.De}: {actual.Texto}"); if (actual.Opciones != null && Torre.Esperando == actual) foreach (int i in orden) if (GUILayout.Button(actual.Opciones[i])) { var m = actual; actual = null; m.Contesta(i); break; } } if (voz != "") GUILayout.Label("Copiloto: " + voz);
-            GUILayout.FlexibleSpace(); GUILayout.BeginHorizontal(); foreach (var (id, t) in new[] { ("autorizacion", "Autorización"), ("remolque", "Remolque"), ("rodaje", "Rodaje"), ("listo", "Listo") }) if (GUILayout.Button(t)) Torre.Llama(id); GUILayout.EndHorizontal(); GUILayout.EndArea();
+            if (Copiloto.Activa != null) foreach (var q in Copiloto.Activa.Renglones) GUILayout.Label((q.Hecho ? "✓ " : "•  ") + q.Pide);
+            GUILayout.FlexibleSpace(); GUILayout.BeginHorizontal(); Copiloto.Puertas = GUILayout.Toggle(Copiloto.Puertas, "Puertas"); Copiloto.CintasPuestas = GUILayout.Toggle(Copiloto.CintasPuestas, "Cinturones"); Copiloto.Transpondedor = GUILayout.Toggle(Copiloto.Transpondedor, "Transpondedor"); GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); foreach (var (id, t) in new[] { ("autorizacion", "Autorización"), ("remolque", "Remolque"), ("rodaje", "Rodaje"), ("listo", "Listo") }) if (GUILayout.Button(t)) Torre.Llama(id); GUILayout.EndHorizontal(); GUILayout.EndArea();
         }
     }
 }
