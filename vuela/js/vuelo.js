@@ -114,10 +114,10 @@ export class Avion {
     // motor y hélice
     const lapso = Math.max(0.05, sig - (1 - sig) / 7.55) * this.mezcla, vivo = c.motor && !this.roto;
     const gas = 0.06 + 0.94 * Math.pow(c.gas, 0.85);
-    /* sin gas y volando, el aire empuja la hélice: no baja a las 620 de estar parado */ const rpmObj = vivo ? Math.max(o.tierra ? 0 : 560 + 11 * Math.max(0, u), 620 + (1720 + 6.1 * Math.max(0, u)) * Math.pow(c.gas, 0.62) * (0.9 + 0.1 * sig)) : Math.min(1100, 17 * Math.max(0, u));
+    /* sin gas y volando, el aire empuja la hélice: no baja a las 620 de estar parado */ const propias = 620 + (1720 + 6.1 * Math.max(0, u)) * Math.pow(c.gas, 0.62) * (0.9 + 0.1 * sig), rpmObj = vivo ? Math.max(o.tierra ? 0 : 560 + 11 * Math.max(0, u), propias) : Math.min(1100, 17 * Math.max(0, u));
     // un solo magneto baja las vueltas; la marcha la gira despacio antes de prender
     this.rpm += (Math.max(this.marcha ? 190 : 0, Math.min(2720, rpmObj) - this.caida) - this.rpm) * Math.min(1, dt * 2.2);
-    hp = vivo ? 180 * cl(this.rpm / 2700, 0, 1.01) * lapso * gas : 0; const P = hp * 745.7;
+    hp = vivo ? 180 * cl(Math.min(this.rpm, propias) / 2700, 0, 1.01) * lapso * gas : 0; const P = hp * 745.7;
     const areaD = Math.PI * A.D * A.D / 4, H = A.heli, eta = H[0] + (H[1] - H[0]) * cl(u / 38, 0, 1) + (H[2] - H[1]) * cl((u - 38) / 24, 0, 1) - 0.16 * cl((u - 60.5) / 8, 0, 1); // la hélice de paso fijo casi no jala parada; rinde en crucero
     if (P > 0) { T = P * eta / Math.max(12, u); for (let i = 0; i < 6; i++) T = P * eta / (0.5 * Math.max(u, 0) + Math.sqrt(0.25 * u * u + T / (2 * rho * areaD)) + 0.6); }
     if (!vivo) T = -0.5 * rho * u * u * 0.27; else T -= 0.5 * rho * u * u * 0.17 * (1 - c.gas) * suave(20, 35, u);
