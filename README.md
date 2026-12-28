@@ -47,6 +47,12 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v82 (28 dic 2026): Pistas más reales
+
+- Pistas repintadas en los dos motores: hule negro por donde ruedan los aviones, juntas, sellos y pintura gastada; las rayas ya no se borran de lejos.
+- Marcas en su lugar: doce franjas de umbral, número con la letra del lado del umbral, visada a 300 m y zona de toque a los dos lados.
+- Balizas en 3D en todos los aeropuertos: luces de orilla, umbral y final, postes de aproximación y cajas del PAPI. El tamaño va a ojo.
+
 ## v81 (28 dic 2026): aproximación derecha y física
 
 - Aproximación: la cámara de la cabina miraba 7 a 10 grados a la derecha y por eso la pista salía chueca; ya mira al frente. El túnel se tendía desde el avión; ahora está clavado sobre el eje de la pista a 3 grados (`Senda` y `senda3` en `hud.js`) y en la final reemplaza a los aros.
