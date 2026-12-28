@@ -5,7 +5,7 @@
 import sys, os, json, time, ctypes, subprocess, gzip, numpy as np; from base import lee, guarda
 AQ = os.path.dirname(os.path.abspath(__file__)); K = sys.argv[1]; RAY = int(os.environ.get('RAYOS', 384)); t0 = time.time(); SO = '/tmp/luz.so'; subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-fopenmp', '-shared', '-fPIC', AQ + '/luz.c', '-o', SO, '-lm']); C = ctypes.CDLL(SO); fp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
 F = [AQ + '/../vuela/modelo/' + n for n in (('c172.bin', 'tab.bin') if K == 'c' else ('king.bin', 'ktab.bin'))]; M = [lee(f) for f in F]; L = json.load(open(f'{AQ}/lugar_{K}.json'))
-AFU = {'vid', 'vpd', 'vpi', 'mat', 'mata', 'hel', 'con', 'vsm'}                    # vidrios, calcas y hélice no tapan
+AFU = {'vid', 'vpd', 'vpi', 'mat', 'mata', 'let', 'hel', 'con', 'vsm'}                    # vidrios, calcas y hélice no tapan
 TAB = {n for n in M[1]}; lug = {}
 for n, v, m in L: lug.setdefault(n, []).append(np.array(m).reshape(4, 4).T)
 def de(n, m):  # en qué archivo vive: «vid» está en los dos

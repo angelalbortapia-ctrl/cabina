@@ -1,0 +1,10 @@
+// Los letreros chicos de los aviones: una hoja con un renglón por letrero. El renglón lo escogen modelo/c172.py y modelo/king.py (letreros).
+import * as T from '../lib187/three.module.min.js';
+const L = [['ABIERTO  ◂  ▸  CERRADO'], ['TOMA DE ESTÁTICA · NO TAPAR'], ['NO EMPUJAR AQUÍ'], ['COMBUSTIBLE 100LL · 106 L ÚTILES', 'r'], ['NO PISAR', 'r'], ['ACEITE 15W-50 · 8 QT MÁX'], ['CARGA MÁXIMA 54 KG'], ['HECHO POR CABINA · Nº 172-0927'], ['bandera'], ['AMARRE AQUÍ'], ['LEVANTE Y GIRE'], ['PELIGRO · HÉLICE', 'R'], ['COMPARTIMIENTO DE AVIÓNICA'], ['TURBOSINA JET A-1 · 1,030 L', 'r'], ['SALIDA DE EMERGENCIA', 'r'], []];
+export function hoja(a) { // a: el avión; oscuro o claro según la pintura, por eso cada letrero trae su filete
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 24 * 88; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
+  L.forEach(([s, m], i) => { if (!s) return; const y = i * 88; if (s === 'bandera') { [['#006847', 0], ['#f7f6f1', 1], ['#ce1126', 2]].forEach(([k, j]) => { x.fillStyle = k; x.fillRect(j * 341.4, y + 1, 342, 86); }); x.fillStyle = '#7a5a30'; x.beginPath(); x.ellipse(512, y + 44, 62, 17, 0, 0, 7); x.fill(); return; }
+    if (m === 'R') { x.fillStyle = '#b3140f'; x.fillRect(0, y + 2, 1024, 84); }
+    let t = 66; x.font = `700 ${t}px "Arial Narrow", "Helvetica Neue", Arial, sans-serif`; const w = x.measureText(s).width; x.save(); x.translate(512, y + 46); x.scale(Math.min(1.1, 990 / w), 1); if (!m) { x.strokeStyle = 'rgba(240,240,236,.92)'; x.lineWidth = 9; x.lineJoin = 'round'; x.strokeText(s, 0, 0); } else if (m === 'r') { x.strokeStyle = 'rgba(245,243,238,.95)'; x.lineWidth = 8; x.lineJoin = 'round'; x.strokeText(s, 0, 0); } x.fillStyle = m === 'R' ? '#fff' : m === 'r' ? '#b3140f' : '#1a1c1f'; x.fillText(s, 0, 0); x.restore(); });
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }
+let M = null; export const matLetreros = () => M ||= new T.MeshStandardMaterial({ map: hoja(), transparent: true, roughness: .35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });

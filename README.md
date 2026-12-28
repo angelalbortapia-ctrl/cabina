@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v67 (27 dic 2026): aviones con lámina de verdad
+
+- `cabLamina`, `cabTono` y `cabRe` en `pintura.js`: la lámina se hunde en las costillas y ondula entre remaches, cada panel tiene su tono y su mugre en la junta, y las filas de remaches ya no desaparecen de lejos.
+- Letreros en español, matrícula legible y bandera: `letreros()` en `modelo/c172.py` y `letreros_k()` en `king.py` ponen los pañitos; el texto está en `vuela/js/letreros.js`.
+- King: ventanas con marco limpio (la cáscara va más fina) y sin manchas de sombra alrededor.
+- Sombra en el suelo sacada del modelo (`modelo/silueta.py`, después de `luz.py`) y contacto oscuro bajo cada llanta.
+- Pista de cerca con piedra, grietas selladas y pintura gastada (solo en el motor nuevo).
+- Hélice girando con orillas suaves.
+
 ## v66 (27 dic 2026): el instructor aterriza suave
 
 - `vuela/js/piloto.js`: el redondeo ahora persigue una bajada que se va acabando con la altura. Antes flotaba, volvía a subir y caía. En rutas largas del King pasó de 650-750 pies por minuto al tocar a entre 180 y 400.
