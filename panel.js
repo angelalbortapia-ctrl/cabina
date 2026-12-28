@@ -2,7 +2,6 @@
 // Velocímetro, horizonte artificial, altímetro, coordinador de viraje, indicador de rumbo y variómetro.
 (function () {
 'use strict';
-const NS = 'http://www.w3.org/2000/svg';
 const rad = (d) => d * Math.PI / 180;
 const pol = (cx, cy, r, a) => [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))];
 const f1 = (n) => Math.round(n * 10) / 10;

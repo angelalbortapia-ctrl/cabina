@@ -1,6 +1,6 @@
 // El instructor en vivo: mira cómo vuelas y te lo dice corto, como en la cabina. Avisa si el error dura,
 // se calla si ya lo estás arreglando, y guarda qué te corrige más para empezar por ahí en el siguiente vuelo.
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), lado = (v, a = 'izquierda', b = 'derecha') => v < 0 ? a : b;
+const lado = (v, a = 'izquierda', b = 'derecha') => v < 0 ? a : b;
 /** qué está mal en este instante. x: k nudos, vs m/s, agl m, ala °, s y t en la pista, ang ° de la senda, dt deriva m/s, fase, vk, gas, flap, motor... */
 export function mira(x) { const L = [], vk = x.vk, e = (id, m, u, a, b) => m > 0 && L.push({ id, m, u, a, b });
   if (x.fase === 'carrera') { e('eje', Math.abs(x.t) - 5, 2, `Al centro. Más a la ${lado(-x.t)}.`, `Te sales. A la ${lado(-x.t)}, suave.`); e('jala', (x.k - vk(62)) / 5, 2, 'Ya jala.', 'Jala, el avión ya vuela.'); return L; }

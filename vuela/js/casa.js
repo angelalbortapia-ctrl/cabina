@@ -2,7 +2,7 @@
 import * as T from '../lib187/three.module.min.js';
 import { pide } from './vivo.js';
 import { PASOS, carrera, sigVuelo } from './carrera.js';
-const $ = (i) => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX');
+const $ = (i) => document.getElementById(i), nf = (n) => Math.round(n).toLocaleString('es-MX');
 const CUB = { CLR: 0, SKC: 0, NSC: 0, NCD: 0, CAVOK: 0, FEW: .28, SCT: .55, BKN: .9, OVC: 1, VV: 1 }, NUB = { FEW: 'pocas nubes', SCT: 'nubes dispersas', BKN: 'casi nublado', OVC: 'nublado', VV: 'cielo tapado' };
 const TIE = [['TS', 'tormenta'], ['FG', 'niebla'], ['BR', 'neblina'], ['HZ', 'bruma'], ['FU', 'humo'], ['VA', 'ceniza'], ['SH', 'chubascos'], ['DZ', 'llovizna'], ['RA', 'lluvia'], ['SN', 'nieve']];
 // el reporte de Toluca; null si no hay uno de hace menos de 3 horas

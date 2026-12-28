@@ -46,7 +46,7 @@ export function sorpresa(K, rey) { const S = K.S, s = S.so ||= { t: K.azar() < .
   if (K.tv() < s.t || o.tierra || o.agl < 180 || !av.ctl.motor) return; s.ya = 1;
   if (s.q === 'luz') { z.f.alt = 1; K.luego(3, () => { L.abre('luz'); K.dice('<b>VOLTS prendido:</b> se murió el alternador.', 5); }); } else if (s.q === 'motor') { z.f.gasolina = 1; S.sinMotor = 1; K.luego(1.4, () => L.abre('motor')); K.dice('<b>Se paró el motor.</b> Baja la nariz: 68 nudos.', 4); }
   else { const l = K.azar() < .5 ? 1 : 2; av.eng[l - 1].f = 1; K.luego(1.2, () => L.abre('unmotor', { lado: l })); K.dice(`<b>Se fue el motor ${l === 1 ? 'izquierdo' : 'derecho'}.</b> Alas parejas y la nariz derecha.`, 4); } }
-export function emergencias(K) { const { av } = K, S = () => K.S, vk = (k) => av.A.vk(k), sis = () => K.sis(), L = () => K.lista, U0 = () => K.mundo.u.uVis.value, final = (o, p) => K.guiaFinal(o, p);
+export function emergencias(K) { const { av } = K, S = () => K.S, sis = () => K.sis(), L = () => K.lista, U0 = () => K.mundo.u.uVis.value, final = (o, p) => K.guiaFinal(o, p);
   // en el aire, a `mn` millas del umbral y `pies` arriba de la pista
   const pon = (f, { id, mn, lado = 0, pies, giro = 0, vel = 52 }) => { const p = f.p = K.pista(id), a = K.enPista(p, -mn * MN, lado * MN); av.pon({ n: a.n, e: a.e, alt: p.elev + pies * FT, rumbo: p.rumbo + giro * D2R, vel, cab: .03, gas: .62 }); K.T0(3300); K.turb(.18); K.viento(p.rumbo / D2R + 10, 5); const s = S(); s.tf = 7 + K.azar() * 6; s.em = 1; return p; };
   const dist = (p) => { const a = p.e0 - av.pos[1], b = p.n0 - av.pos[0], r = Math.atan2(a, b) - av.o.rumbo; return [Math.hypot(a, b) / MN, Math.atan2(Math.sin(r), Math.cos(r)) / D2R]; };

@@ -1,6 +1,6 @@
 // Vuelos de noche de verdad: sin aros, con lo que hay afuera. Las luces de la pista, el PAPI y la luz del avión.
 // El PAPI se calcula como el real: cuatro focos que se ven blancos o rojos según el ángulo con que los miras, alrededor de 3 grados.
-const KT = .514444, FT = .3048, MN = 1852, D2R = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX');
+const KT = .514444, MN = 1852, D2R = Math.PI / 180, nf = (n) => Math.round(n).toLocaleString('es-MX');
 /** ángulo hacia el PAPI y cuántas luces se ven blancas (0 a 4) */
 export function papi(p, n, e, alt) { const a = e - p.e0, b = n - p.n0, s = a * p.ue + b * p.un, an = Math.atan2(alt - p.elev, 300 - s) / D2R; return { s, t: a * p.un - b * p.ue, an, bl: [3.5, 3.17, 2.83, 2.5].filter((x) => an > x).length }; }
 export const PINTA = (bl) => `<i class="papi" aria-label="${bl} blancas y ${4 - bl} rojas">${[0, 1, 2, 3].map((i) => `<b class="${i < bl ? 'bl' : ''}"></b>`).join('')}</i>`;

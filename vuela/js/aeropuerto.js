@@ -2,7 +2,7 @@
 // Los datos salen de modelo/campo.py (datos/campo.json) y el avión de modelo/linea.py (modelo/campo.bin). Solo se arma el que está cerca.
 import * as T from '../lib187/three.module.min.js';
 import { abreModelo, geo } from './cessna.js';
-const lin = (h) => new T.Color(h), COL = ['#17375e', '#7a1fa2', '#17375e', '#4f9a2c', '#b3131f', '#1d4f91', '#e0701a', '#17375e'], M3 = new T.Matrix4(), V = new T.Vector3();
+const lin = (h) => new T.Color(h), COL = ['#17375e', '#7a1fa2', '#17375e', '#4f9a2c', '#b3131f', '#1d4f91', '#e0701a', '#17375e'];
 // junta cajas y planos sueltos en una sola pieza; uv en metros para que las ventanas salgan del mismo tamaño en todos
 class Pila { constructor() { this.p = []; this.n = []; this.c = []; this.u = []; }
   /** cuatro esquinas a favor del reloj vistas de afuera; col: color; us, vs: metros por lado */
@@ -37,7 +37,7 @@ export class Aeropuerto {
     const en = (q, t) => [p.e0 + p.ue * q + p.un * t * sg, p.n0 + p.un * q - p.ue * t * sg], H = p.rumbo - sg * Math.PI / 2, d = { rayas: [], dobles: [], letreros: [], azul: [], ter: [], han: [], quita: [], P: [], pas: [], foco: [], par: [[en(0, tr), en(p.L, tr)]], nom: a.nom.toUpperCase(), sur: a.sur, el: p.elev, c: en(me, t0) };   // H: de la plataforma hacia la pista
     const id = p.id1 + '-' + p.id2, W = p.ancho / 2; for (let i = 0; i <= 5; i++) { const q = p.L * i / 5, c = Math.min(p.L - .1, Math.max(.1, q)); d.rayas.push([en(c, W + 2), en(c, tr)]); d.par.push([en(c, 0), en(c, W + 2)]); d.dobles.push([...en(c, 75), H, -10, 10]); d.letreros.push([...en(c - sg * 16, 76), H, id]); for (let t = W + 30; t < tr - 14; t += 45) d.azul.push(en(c - 11.5, t), en(c + 11.5, t)); }
     for (let q = 0; q < p.L; q += 45) d.azul.push(en(q, tr + 12.5)); const carr = t0 + Math.min(58, (t1 - t0) * .24); d.rayas.push([en(s0 + 30, carr), en(s1 - 30, carr)]); for (let q = s0 + 200; q < s1 - 10; q += 400) d.rayas.push([en(q, tr), en(q, carr)]);
-    const LT = Math.min(La * .62, 760), alas = Math.max(1, Math.round(LT / 260)), fo = 64, alF = 13, laF = Math.min(118, (t1 - t0) * .42), bo = (q, t) => [...en(q, t)]; d.ter.push([...en(me, t1 + 10 + fo / 2), LT, fo, 16.5, H]);
+    const LT = Math.min(La * .62, 760), alas = Math.max(1, Math.round(LT / 260)), fo = 64, alF = 13, laF = Math.min(118, (t1 - t0) * .42); d.ter.push([...en(me, t1 + 10 + fo / 2), LT, fo, 16.5, H]);
     // de cada lado del muelle; h: de la fachada al avión
     let n = 0; const tope = Math.round(a.jets * 1.35), pon = (q, t, h) => { if (n >= tope) return; n++; const u = Math.sin(h), v = Math.cos(h), [e, m] = en(q, t); d.pas.push([e, m, h, d.P.length]); d.P.push([e + u * 27, m + v * 27, h + Math.PI, 1, az() < .2 ? 0 : 1]); };
     const mu = []; for (let i = 0; i < alas; i++) { const q = me - LT / 2 + LT * (i + .5) / alas; mu.push(q); d.ter.push([...en(q, t1 + 10 - laF / 2), laF, 24, alF, H + Math.PI / 2]); for (let j = 0; j < Math.floor((laF - 6) / 44); j++) for (const l of [1, -1]) pon(q + l * 12, t1 + 10 - laF + 24 + j * 44, l > 0 ? p.rumbo : p.rumbo + Math.PI); }

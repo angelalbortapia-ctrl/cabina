@@ -2,7 +2,7 @@
 // Peso y balance de la 172S: manual de operación, sección 6 (vacío de ejemplo 1,680 lb, 39.7 in), el mismo de la escuela.
 import { COLORES } from './pintura.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX'), LB = .45359237, $ = (s, q = document) => q.querySelector(s);
-export const PINTA = { c: { dis: 3, b: 'blanco', c1: 'grafito', c2: 'rojo', mat: 'XB-VLA' }, k: { dis: 3, b: 'blanco', c1: 'azul', c2: 'oro', mat: 'XB-KNG' }, m: { dis: 3, b: 'blanco', c1: 'azul', c2: 'cielo', mat: 'XA-CAB' } }; const NOMA = { c: 'Cessna', k: 'King Air', m: '737 MAX' };
+export const PINTA = { c: { dis: 3, b: 'blanco', c1: 'grafito', c2: 'rojo', mat: 'XB-VLA' }, k: { dis: 3, b: 'blanco', c1: 'azul', c2: 'oro', mat: 'XB-KNG' }, m: { dis: 3, b: 'blanco', c1: 'azul', c2: 'rojo', mat: 'XA-CAB' } }; const NOMA = { c: 'Cessna', k: 'King Air', m: '737 MAX' };
 export const CARGA = { c: { del: 340, tras: 0, eq: 40, gal: 41 }, k: { per: 5, eq: 260, lb: 2010 }, m: { per: 120, eq: 4000, lb: 17000 } };
 const NOMC = { blanco: 'Blanco', crema: 'Crema', plata: 'Plata', amarillo: 'Amarillo', rojo: 'Rojo', vino: 'Vino', azul: 'Azul', cielo: 'Azul cielo', verde: 'Verde', naranja: 'Naranja', grafito: 'Grafito', oro: 'Oro' };
 const limAd = (w) => w <= 1950 ? 35 : 35 + (w - 1950) / 600 * 6;

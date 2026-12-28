@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 77;
+const VER = 78;
 window.CABINA_VER = VER;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
@@ -53,7 +53,6 @@ const fmt = (n, d = 0) => n == null || isNaN(n) ? '—' : Number(n).toLocaleStri
 // altitud barométrica: con QNH abajo de la altitud de transición de México (18,500 ft), nivel de vuelo arriba
 const TA = 18500;
 const altTxt = (a) => a === 'g' ? 'En tierra' : a == null ? '—' : a >= TA ? 'FL' + String(Math.round(a / 100)).padStart(3, '0') : fmt(a) + ' ft';
-const altM = (a) => a === 'g' || a == null ? '' : fmt(a * 0.3048) + ' m';
 function airline(cs) { const p = (cs || '').slice(0, 3); return /^[A-Z]{3}\d/.test(cs || '') ? (AEROLINEAS[p] || '') : ''; }
 function tipoNombre(t, desc) { return TIPOS[t] || (desc ? desc.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()) : '') || t || 'Tipo desconocido'; }
 function timeAgo(ts) { const s = (Date.now() - ts) / 1000; if (s < 60) return 'hace un momento'; if (s < 3600) return `hace ${Math.round(s / 60)} min`; if (s < 86400) return `hace ${Math.round(s / 3600)} h`; return new Date(ts).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); }
@@ -133,20 +132,6 @@ addEventListener('hashchange', route);
 
 // ---------- mapa ----------
 let map = null, mapReady = false, noMap = false;
-const ICON_PATHS = {
-  jet: 'M32 3c2.2 0 3.4 2.6 3.4 6v13l23 13v5l-23-6v15l7 5v4l-10.4-3-10.4 3v-4l7-5V34l-23 6v-5l23-13V9c0-3.4 1.2-6 3.4-6z',
-  pesado: 'M32 2c2.8 0 4.2 3 4.2 7v12l25 15v6l-25-7v14l8 6v4l-12.2-3.5L19.8 59.5v-4l8-6V35l-25 7v-6l25-15V9c0-4 1.4-7 4.2-7z',
-  cuatri: 'M32 2c2.8 0 4.2 3 4.2 7v12l25 15v6l-25-7v14l8 6v4l-12.2-3.5L19.8 59.5v-4l8-6V35l-25 7v-6l25-15V9c0-4 1.4-7 4.2-7zM44 27h3.4v8H44zM52 32h3.4v8H52zM16.6 27H20v8h-3.4zM8.6 32H12v8H8.6z',
-  ejecutivo: 'M32 4c1.8 0 2.8 2.4 2.8 5.5V25l19 11v4.5l-19-5.5v11l6 4.5v3.5L32 52l-8.8 2.5V51l6-4.5v-11l-19 5.5V36l19-11V9.5C29.2 6.4 30.2 4 32 4zM36 40h5v6h-5zM23 40h5v6h-5z',
-  helice: 'M32 6c1.8 0 2.8 2 2.8 4v10h24v6l-24 2v18h8v4H21.2v-4h8V28l-24-2v-6h24V10c0-2 1-4 2.8-4zM22 3h20v2.4H22z',
-  heli: 'M32 13a8 8 0 1 1 0 17 8 8 0 1 1 0-17zM30.6 28h2.8v24h-2.8zM24 50h16v3H24zM8.5 19.6l1.6-2.2 45.4 26.9-1.6 2.2zM53.9 17.4l1.6 2.2-45.4 26.9-1.6-2.2z',
-};
-function makeIcon(path, size = 64) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const x = c.getContext('2d'); x.scale(size / 64, size / 64);
-  x.fillStyle = '#000'; x.fill(new Path2D(path));
-  return x.getImageData(0, 0, size, size);
-}
 const INK_COLOR = () => ['case', ['==', ['get', 'alt'], -1], '#8e8e93', noche() ? '#D5DDE5' : '#1B2330'];
 const acColor = () => ['case', ['==', ['get', 'em'], 1], noche() ? '#f07a72' : '#c4262b', ['==', ['get', 'sel'], 1], noche() ? '#ffffff' : '#0E1217', prefs.altColor ? ALT_COLOR() : INK_COLOR()];
 // paleta de altitud de Cabina: ámbar cerca del suelo, azul marino en crucero
@@ -393,7 +378,7 @@ function setHome(lat, lng) {
 // ---------- datos de vuelos ----------
 const planes = new Map(); // hex -> objeto
 window.Cabina.planes = planes;
-let lastFetch = 0, pollT = null, inflight = false, lastSrc = '', failCount = 0, pollSeq = 0, pollCtl = null, lastOk = 0;
+let lastFetch = 0, pollT = null, inflight = false, lastSrc = '', failCount = 0, pollSeq = 0, lastOk = 0;
 const routeCache = store.get('routes', {}); // cs -> {v, t}
 let routeAsk = 0;
 function radiusNm() {
@@ -526,7 +511,6 @@ function predicted(p) {
   else { dx = v / w * (Math.cos(t0) - Math.cos(t0 + w * dt)); dy = v / w * (Math.sin(t0 + w * dt) - Math.sin(t0)); }
   return [p.lon + dx / (60 * Math.cos(rad(p.lat))), p.lat + dy / 60];
 }
-const SIZE = { jet: 1, pesado: 1.22, cuatri: 1.32, ejecutivo: 0.82, helice: 0.8, heli: 0.82 };
 let q = '';
 // radar polar 2D: anillos de 5, 15, 30 y 60 NM, ecos por marcación real, un barrido por cada lectura nueva
 let r2dHit = [], r2dSweep = 0;
@@ -1080,7 +1064,6 @@ function drawTrail() {
     map.getSource('rt').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'MultiLineString', coordinates: N.circuloMaximo(la, lo, rt.d.la, rt.d.lo) } }] });
   } else map.getSource('rt').setData({ type: 'FeatureCollection', features: [] });
 }
-function gc(a, b, c, d, n = 48) { const out = []; const p1 = rad(a), l1 = rad(b), p2 = rad(c), l2 = rad(d); const dd = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2)); if (!dd) return [[b, a], [d, c]]; for (let i = 0; i <= n; i++) { const f = i / n, A = Math.sin((1 - f) * dd) / Math.sin(dd), B = Math.sin(f * dd) / Math.sin(dd); const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2), y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2), z = A * Math.sin(p1) + B * Math.sin(p2); out.push([deg(Math.atan2(y, x)), deg(Math.atan2(z, Math.sqrt(x * x + y * y)))]); } return out; }
 function refPoint() { if (me) return { lat: me.lat, lng: me.lng, k: 'ti' }; if (prefs.home) return { ...prefs.home, k: 'tu punto' }; return null; }
 window.Cabina.refPoint = () => refPoint(); window.Cabina.distNm = (a, b, c, d) => distNm(a, b, c, d);
 // sin ubicación: el aeropuerto grande más cercano al centro del mapa
@@ -1264,7 +1247,6 @@ const hhmmH = (ms) => { const c = cuando(ms); return c.sub ? `${c.txt}<small cla
 window.Cabina.hora = hhmm; window.Cabina.horaH = hhmmH;
 // hora del lugar (no la del teléfono) cuando sabemos su desfase UTC en segundos
 const hhLoc = (ms, off) => off == null ? hhmm(ms) : new Date(ms + off * 1000).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
-const durTxt = (min) => min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')} min` : `${Math.round(min)} min`;
 function flightSeries(p) {
   const tr = traceCache[p.hex]?.pts || [];
   const lastT = tr.length ? tr[tr.length - 1][0] : 0;

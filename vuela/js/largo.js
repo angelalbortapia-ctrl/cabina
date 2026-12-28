@@ -1,6 +1,6 @@
 // De Los Cabos al AICM: el viaje largo, de mar a mil trescientos metros más arriba de donde la mayoría aprende a volar.
 // Pista y frecuencias de Los Cabos: OurAirports (dominio público). La ruta es mía, no es una aerovía publicada.
-const KT = .514444, FT = .3048, MN = 1852, D2R = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX');
+const KT = .514444, FT = .3048, MN = 1852, D2R = Math.PI / 180, nf = (n) => Math.round(n).toLocaleString('es-MX');
 // [nombre, lat, lon, altitud en pies, velocidad de mando en nudos de Cessna, lo que ves]
 export const CABOS = [
   ['El arco', 22.86, -109.62, 9000, 78, 'Atrás se quedan Los Cabos y la sierra de la Laguna. Ahora puro mar hasta Nayarit.'],

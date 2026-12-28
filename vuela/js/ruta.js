@@ -1,7 +1,7 @@
 // Arma tu ruta: de Toluca a otro aeropuerto, pasando por los VOR que escojas, con el perfil de los cerros abajo.
 // Los VOR (nombre, frecuencia y lugar) son de OurAirports, dominio público, bajados el 27 dic 2026. No es una carta oficial.
 import { aLocal } from './mundo.js';
-const KT = .514444, FT = .3048, MN = 1852, D2R = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX'), $ = (s, q = document) => q.querySelector(s);
+const KT = .514444, FT = .3048, MN = 1852, cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX'), $ = (s, q = document) => q.querySelector(s);
 export const VOR = [['TLC', 'Toluca', 114.3, 19.3524, -99.5716], ['SMO', 'San Mateo', 112.1, 19.5557, -99.2283], ['MEX', 'México', 115.6, 19.4393, -99.0668], ['SLM', 'Santa Lucía', 116.6, 19.7428, -99.0298], ['OTU', 'Otumba', 115, 19.6831, -98.7764], ['APN', 'Apan', 114.8, 19.6372, -98.3986], ['PCA', 'Pachuca', 112.7, 20.1318, -98.6844], ['PTJ', 'Pastejé', 114.5, 19.6457, -99.798], ['CVJ', 'Cuernavaca', 113.9, 18.825, -99.27], ['TEQ', 'Tequesquitengo', 113.1, 18.6761, -99.2553], ['CUA', 'Cuautla', 116.3, 18.7853, -98.9008], ['PBC', 'Puebla', 115.2, 19.1609, -98.3702]];
 export const DESTI = { MMCB: ['Cuernavaca', '118.35'], MMPB: ['Puebla', '118.20'], MMSM: ['Santa Lucía', '119.35'] };
 const PASOS = { oc1: ['La subida', 19.14, -99.476], oc2: ['Paso de Ocuilan', 19.035, -99.442], oc3: ['Malinalco', 18.945, -99.392] };

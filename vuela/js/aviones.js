@@ -18,7 +18,7 @@ function ala(est, c) { const per = [[0, 0], [0.03, 0.5], [0.12, 0.92], [0.3, 1],
 const barra = (a, b, r, c, sx = 1) => { const va = new T.Vector3(...a), vb = new T.Vector3(...b), d = vb.clone().sub(va), g = new T.CylinderGeometry(r, r, d.length(), 8); g.scale(sx, 1, 1); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize())); g.translate(...va.add(vb).multiplyScalar(0.5).toArray()); return tinte(g, c); };
 
 export function cessna() {
-  const B = lin('#f4f2ec'), AZ = lin('#1d3a5f'), AM = lin('#e09a1a'), NE = lin('#15171a'), GR = lin('#9aa0a6'), g = new T.Group(), P = [];
+  const B = lin('#f4f2ec'), AZ = lin('#1d3a5f'), NE = lin('#15171a'), GR = lin('#9aa0a6'), g = new T.Group(), P = [];
   const pinta = () => [-1, 1, 1];
   P.push(huso([[-2.02, .10, .12, -.12, 2], [-1.98, .30, .26, -.34, 2.4], [-1.75, .42, .34, -.50, 2.8], [-1.2, .49, .40, -.60, 3.2], [-.85, .53, .44, -.64, 3.6], [-.3, .56, .46, -.66, 3.8], [.4, .57, .46, -.66, 3.8], [1.2, .53, .44, -.60, 3.4], [2.0, .40, .40, -.44, 2.8], [3.2, .25, .34, -.20, 2.4], [4.4, .13, .30, .02, 2.2], [5.05, .05, .27, .10, 2]], pinta, 40));
   P.push(huso([[-.32, .50, .98, .40, 4], [.1, .54, 1.02, .4, 4], [.9, .53, 1.02, .4, 4], [1.25, .50, .96, .40, 3.4], [2.1, .30, .52, .34, 2.6], [2.6, .20, .40, .30, 2]].map((s) => s), (x, y, z) => B, 28));
@@ -71,7 +71,7 @@ export class Trafico {
   constructor(escena, V, mundo) { this.g = new T.Group(); escena.add(this.g); this.v = []; const pista = mundo.R05;
     this.mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, side: T.DoubleSide }); const geo = {};
     for (const [cs, ty, que, pts] of V) { let P = pts.map(([t, la, lo, fl]) => { const p = aLocal(la, lo); return [t, p.e, p.n, fl * 30.48]; }), real = [P[0][0], P[P.length - 1][0]];
-      if (que === 'sale') { const a = P[0], b = P[1], v = 128, d = Math.hypot(a[1] - pista.e0, a[2] - pista.n0), t0 = a[0] - d / 118 - 22; const at = (s, u, t) => [t, pista.e0 + pista.ue * s, pista.n0 + pista.un * s, u];
+      if (que === 'sale') { const a = P[0], d = Math.hypot(a[1] - pista.e0, a[2] - pista.n0), t0 = a[0] - d / 118 - 22; const at = (s, u, t) => [t, pista.e0 + pista.ue * s, pista.n0 + pista.un * s, u];
         const pre = [at(120, pista.elev + 3, t0 - 60), at(140, pista.elev + 3, t0), at(700, pista.elev + 3, t0 + 13), at(1500, pista.elev + 3, t0 + 24), at(2150, pista.elev + 25, t0 + 32), at(5200, pista.elev + 330, t0 + 62)].filter((q) => q[0] < a[0] - 25); P = [...pre, ...P]; }
       if (que === 'llega') { const a = P[P.length - 1], L = (s, u) => [pista.e0 - pista.ue * s, pista.n0 - pista.un * s, u], sur = a[2] < pista.n0; const ruta = [[a[1] + (sur ? -9000 : -12000), a[2] + (sur ? 14000 : -9000), 4100], [pista.e0 - 34000, pista.n0 + (sur ? -26000 : -2000), 3900], L(30000, pista.elev + 1570), L(16000, pista.elev + 840), L(6000, pista.elev + 315), L(1000, pista.elev + 55), L(-350, pista.elev + 3), L(-1700, pista.elev + 3), L(-2300, pista.elev + 3)], vel = [125, 118, 105, 88, 75, 71, 69, 40, 12]; let q = a, t = a[0]; ruta.forEach((r, i) => { t += Math.hypot(r[0] - q[1], r[1] - q[2]) / vel[i]; const n = [t, r[0], r[1], r[2]]; P.push(n); q = n; }); }
       const k = cs.slice(0, 3), col = COLA[k] || '#667'; if (!geo[col]) geo[col] = jet(col); const me = new T.Mesh(geo[col], this.mat); const L = LARGO[ty] || 38; me.scale.setScalar(L); me.frustumCulled = true; me.visible = false; this.g.add(me); this.v.push({ cs, ty, que, P, real, me, L, nom: NOMBRE[ty] || ty, pos: null }); }
