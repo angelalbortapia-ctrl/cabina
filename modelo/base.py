@@ -185,4 +185,19 @@ def exporta(ruta, piezas):
         d = {'n': int(nv), 'c': int(t.size), 'lo': [round(float(x), 6) for x in lo], 'es': [round(float(x), 6) for x in es], 'p': mete(L[0][prim]), 'q': mete(L[1][prim]), 'k': mete(L[2][prim]), 'e': mete(L[3][prim])}
         if m.UV: d['u'] = mete(L[4][prim])
         d['w'] = 4 if nv > 65535 else 2; d['i'] = mete(t.astype(np.uint32 if nv > 65535 else np.uint16).reshape(-1)); cab['piezas'][nom] = d
-    j = json.dumps(cab, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(ruta, 'wb').write(struct.pack('<II', 0x32373143, len(j)) + j + dat); return cab
+    j = json.dumps(cab, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(ruta, 'wb').write(struct.pack('<II', 0x32373143, len(j)) + j + dat); aprieta(ruta); return cab
+
+def aprieta(ruta):
+    """ruta.bin -> ruta.z: diferencias entre vecinos, bytes separados y gzip. Queda en la quinta parte; lo abre abreModelo en cessna.js"""
+    import gzip; b = open(ruta, 'rb').read(); n = struct.unpack('<II', b[:8])[1]; P = json.loads(b[8:8 + n])['piezas']; o = 8 + n; out = bytearray(struct.pack('<II', n, len(b) - o) + b[8:8 + n])
+    def pl(a, k):
+        a = a.reshape(-1, k); e = np.diff(a, axis=0, prepend=np.zeros((1, k), a.dtype))
+        for j in range(k):
+            y = np.frombuffer(e[:, j].astype(a.dtype).tobytes(), 'u1').reshape(-1, a.dtype.itemsize)
+            for q in range(a.dtype.itemsize): out.extend(y[:, q].tobytes())
+    for d in P.values():
+        N = d['n']; g = lambda k, t, c: np.frombuffer(b, t, c, o + d[k]); pl(g('p', '<u2', N * 3), 3); pl(g('q', '<u2', N * 3), 3); pl(g('k', 'u1', N * 4), 4); pl(g('e', 'u1', N * 3), 3)
+        if 'u' in d: pl(g('u', '<u2', N * 2), 2)
+        i = g('i', '<u4' if d['w'] == 4 else '<u2', d['c']).astype('<i8'); r = (np.maximum.accumulate(np.r_[0, i[:-1] + 1]) - i).astype('<u4'); y = np.frombuffer(r.tobytes(), 'u1').reshape(-1, 4)
+        for q in range(4): out.extend(y[:, q].tobytes())
+    open(ruta.replace('.bin', '.z'), 'wb').write(gzip.compress(bytes(out), 9, mtime=0))

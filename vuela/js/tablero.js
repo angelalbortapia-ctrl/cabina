@@ -28,7 +28,6 @@ const ROJO = '#ff4a26', NOM = { alt: 'ALT', bat: 'BAT', bom: 'FUEL PUMP', far: '
 export const REGION = { sw: { x: -.315, y: -.172, w: .345, h: .10, t: 'Interruptores', ids: ['llave', ...Object.keys(NOM), 'dim', 'fus'] }, man: { x: .064, y: -.160, w: .20, h: .13, t: 'Gas, mezcla y flaps', ids: ['gasV', 'mezV', 'fl'] }, rad: { x: .085, y: .040, w: .175, h: .27, t: 'Radios y GPS', ids: ['aud', 'gps', 'co1', 'co2', 'xpd', 'kap'] }, ped: { x: .008, y: -.36, w: .22, h: .25, z: .06, t: 'Compensador y tanques', ids: ['com', 'sel', 'cor'] } };
 // con pantallas, las radios viven arriba de la principal y el mapa tiene su propia pantalla
 const REGV = { sw: REGION.sw, man: REGION.man, ped: REGION.ped, pri: { x: -.2445, y: .0555, w: .30, h: .195, t: 'Pantalla de vuelo', ids: ['pfd', 'co1', 'kap', 'xpd'] }, map: { x: .1005, y: .0555, w: .30, h: .195, t: 'Motor y mapa', ids: ['gps', 'mot'] } };
-export const RADIOS = { gps: 'GPS', aud: 'Panel de audio', co1: 'Radio 1', co2: 'Radio 2', xpd: 'Transpondedor', kap: 'Piloto automático' };
 
 export class Tablero {
   constructor(avi) { this.g = avi; const ud = avi.userData, mat = ud.piel, G = this.p = new T.Group(); G.position.z = PZ; G.rotation.x = -INC; ud.G.add(G); this.matP = mat; let K = this.gR = new T.Group(); G.add(K); this.reg = REGION; this.mats = []; this.t = 0; this.zonas = []; this.i = {}; this.ed = {};
