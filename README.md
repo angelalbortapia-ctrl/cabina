@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v80 (28 dic 2026): 737 con los planos de Boeing
+
+- 737 medido sobre los dibujos del 737-8 en el manual de Boeing para aeropuertos (D6-38A004 rev. K, hojas 2-10 y 2-14; el propio manual da +/- 15 cm). La v78 estaba medida sobre una foto y salía corta de atrás y ancha de nariz.
+- Nariz: 25 a 30 cm más angosta de cada lado a la altura de los pilotos, parabrisas 30 cm más adelante y frente más alta.
+- Motores 70 cm más atrás, punta del ala 80 cm más atrás, cola y puerta trasera 70 a 90 cm más atrás, fuselaje de 39.1 m. Faltan dos ventanillas por lado, donde van los ductos de aire.
+- Cabina de vuelo 17 cm más adelante y tablero más angosto, con las pantallas pegadas en pares; capelo que llega hasta el parabrisas. El ojo del piloto queda a 2.65 m de la punta; Boeing da 2.49 para el 737-800.
+- `MOD` 3 en `max.js` y `tablerom.js`.
+- Sin comprobar: en un iPhone real.
+
 ## v79 (28 dic 2026): nitidez en vuelo
 
 - Motor de respaldo: el paisaje se dibuja con menos puntos en una esquina del lienzo y se estira; el avión y la cabina van encima a 2 puntos por pixel siempre. Antes todo bajaba junto, hasta 0.5. Piso del paisaje: 0.92.

@@ -7,15 +7,14 @@ S0, H0 = 18.35, 3.20; KF, KW, KS, KD, KN = 26, 27, 28, 28, 29; LT = 6.0; G_ = gl
 def usa(mod, *n):                                        # las mismas cuentas del King Air con las medidas de este avión
     for k in n: f = getattr(mod, k); G_[k] = types.FunctionType(f.__code__, G_, k, f.__defaults__, f.__closure__)
 NEG = (*lin('#121315'), 0, .62, 0); CRO = (*lin('#dfe2e5'), 0, .16, .95); ESC = (*lin('#8f8a84'), 0, .34, .9); GRI = (*lin('#8d9399'), 0, .5, .35); BLA = (*lin('#e9ebec'), 0, .32, 0); HUL = (*lin('#17181a'), 13, .8, 0); VIO = (*lin('#141b22'), 0, .06, .2); TIT = (*lin('#6b6865'), 0, .36, .85)
-# nariz, puertas y ventanillas: medidas sobre una foto del avión real, sacando de ella dónde estaba la cámara
-K = np.array([[.0, .015, 2.87, 2.83, 2, 2, 2.85], [.04, .17, 2.945, 2.77, 2, 2, 2.856], [.15, .335, 3.07, 2.60, 2, 2, 2.85], [.40, .57, 3.245, 2.37, 2.05, 2.05, 2.85], [.80, .83, 3.435, 2.13, 2.1, 2.1, 2.86], [1.30, 1.075, 3.60, 1.93, 2.15, 2.15, 2.91], [1.70, 1.24, 3.69, 1.80, 2.2, 2.2, 2.96], [1.86, 1.30, 3.735, 1.752, 2.25, 2.2, 2.985], [2.15, 1.395, 3.95, 1.675, 2.5, 2.2, 3.03], [2.50, 1.49, 4.20, 1.585, 2.95, 2.2, 3.09], [2.85, 1.565, 4.43, 1.51, 3.05, 2.2, 3.15], [3.30, 1.64, 4.665, 1.445, 2.75, 2.2, 3.23], [3.80, 1.705, 4.865, 1.40, 2.45, 2.2, 3.31], [4.40, 1.77, 5.035, 1.375, 2.2, 2.2, 3.39],
-[5.20, 1.835, 5.195, 1.358, 2.05, 2.2, 3.45], [6.20, 1.87, 5.315, 1.35, 2, 2.2, 3.49], [7.40, 1.88, 5.36, 1.35, 2, 2.2, 3.50], [12, 1.88, 5.36, 1.35, 2, 2.2, 3.50], [24, 1.88, 5.36, 1.35, 2, 2.2, 3.50], [26, 1.865, 5.36, 1.44, 2, 2.2, 3.52], [28, 1.78, 5.355, 1.75, 2, 2.1, 3.62], [30, 1.60, 5.33, 2.16, 2, 2.05, 3.78], [32, 1.34, 5.28, 2.63, 2, 2, 3.96], [34, 1.02, 5.20, 3.13, 2, 2, 4.16], [36, .66, 5.08, 3.67, 2, 2, 4.37], [37.4, .39, 4.97, 4.05, 2, 2, 4.51], [38.2, .22, 4.88, 4.30, 2, 2, 4.59], [38.55, .13, 4.80, 4.44, 2, 2, 4.62]])
-FK = [Pchip(K[:, 0], K[:, i]) for i in range(1, 7)]; ZA, ZB = 0., 38.55; TH = KG.TH
+# perfil, planta, puertas, ventanillas, ala y cola: medidos sobre los dibujos del 737-8 de Boeing (D6-38A004 rev. K, hoja 2-10, +/- 15 cm)
+K = np.array([[0, 0.015, 2.86, 2.82, 2, 2, 2.84], [0.04, 0.15, 2.93, 2.73, 2, 2, 2.842], [0.15, 0.285, 3.085, 2.545, 2, 2, 2.845], [0.4, 0.445, 3.3, 2.365, 2.05, 2.05, 2.86], [0.8, 0.6, 3.51, 2.185, 2.1, 2.1, 2.9], [1.25, 0.76, 3.695, 1.995, 2.15, 2.15, 2.97], [1.5, 0.845, 3.785, 1.885, 2.2, 2.2, 3.02], [1.6, 0.88, 3.875, 1.845, 2.2, 2.2, 3.04], [1.8, 0.945, 4.095, 1.775, 2.25, 2.2, 3.07], [2, 1.01, 4.255, 1.715, 2.3, 2.2, 3.11], [2.25, 1.085, 4.41, 1.645, 2.4, 2.2, 3.15], [2.5, 1.155, 4.525, 1.585, 2.45, 2.2, 3.19], [3, 1.285, 4.7, 1.49, 2.35, 2.2, 3.27], [3.5, 1.405, 4.855, 1.43, 2.25, 2.2, 3.34], [4, 1.505, 4.965, 1.39, 2.15, 2.2, 3.4], [4.5, 1.6, 5.055, 1.365, 2.1, 2.2, 3.44], [5, 1.68, 5.12, 1.355, 2.05, 2.2, 3.46], [6, 1.79, 5.215, 1.35, 2, 2.2, 3.49], [7, 1.85, 5.285, 1.35, 2, 2.2, 3.5], [8, 1.875, 5.335, 1.35, 2, 2.2, 3.5], [9.5, 1.88, 5.36, 1.35, 2, 2.2, 3.5], [12, 1.88, 5.36, 1.35, 2, 2.2, 3.5], [24, 1.88, 5.36, 1.35, 2, 2.2, 3.5], [26, 1.88, 5.36, 1.36, 2, 2.2, 3.5], [27, 1.88, 5.36, 1.4, 2, 2.15, 3.51], [28, 1.87, 5.36, 1.46, 2, 2.1, 3.54], [29, 1.85, 5.355, 1.58, 2, 2.1, 3.58], [30, 1.79, 5.35, 1.735, 2, 2.05, 3.63], [31, 1.69, 5.33, 1.92, 2, 2.05, 3.69], [32, 1.55, 5.295, 2.13, 2, 2, 3.77], [33, 1.38, 5.24, 2.375, 2, 2, 3.87], [34, 1.18, 5.19, 2.63, 2, 2, 3.98], [35, 0.96, 5.14, 2.91, 2, 2, 4.09], [36, 0.74, 5.095, 3.24, 2, 2, 4.22], [37, 0.53, 5.04, 3.57, 2, 2, 4.35], [38, 0.33, 4.97, 3.93, 2, 2, 4.49], [38.7, 0.2, 4.9, 4.22, 2, 2, 4.57], [39.08, 0.13, 4.82, 4.45, 2, 2, 4.62]])
+FK = [Pchip(K[:, 0], K[:, i]) for i in range(1, 7)]; ZA, ZB = 0., 39.08; TH = KG.TH
 usa(KG, 'sec', 'Sp', 'Snn', 'Th', 'Tx', 'liso', 'marco')
 _a = lambda L: [(s, (Th(s, v) if k else Tx(s, v)) * LT) for s, v, k in L]
 def _sx(h, x):
     """en qué estación el costado mide x a la altura h: así un poste sale recto visto de frente y de lado"""
-    a, b = 1.88, 3.20
+    a, b = 1.58, 3.40
     for _ in range(40): c = (a + b) / 2; a, b = (c, b) if float(Sp(c, Th(c, h))[0]) < x else (a, c)
     return (a + b) / 2
 def poste(p, q, k):
@@ -32,9 +31,9 @@ def frente(sb, hb, s0, st, ht, s1, x0=.040, n=9):
     """parabrisas de enfrente: abajo y arriba las orillas se van hacia atrás conforme se alejan del centro"""
     xb, xt = float(Sp(sb, Th(sb, hb))[0]), float(Sp(st, Th(st, ht))[0]); u = np.linspace(0, 1, n); b = [(s0 + (sb - s0) * f * f, x0 + (xb - x0) * f, 0) for f in u]; t = [(s1 + (st - s1) * f * f, x0 + (xt - x0) * f, 0) for f in u[::-1]]; m = poste((sb, hb), (st, ht), n)
     L = b + m + t; Q = [.001] * len(L); Q[0] = Q[-1] = .02; Q[n - 1] = .035; Q[n + len(m)] = .040; return liso(_a(L), Q, .045)
-PAR = frente(2.050, 3.700, 1.880, 2.555, 4.190, 2.475)
-TRI = recta([(2.115, 3.675, 1), (2.445, 3.630, 1), (2.770, 4.215, 1), (2.640, 4.200, 1)], [.03, .035, .035, .03])
-LAD = recta([(2.520, 3.630, 1), (3.020, 3.830, 1), (3.060, 4.165, 1), (2.845, 4.215, 1)], [.035, .05, .05, .035]); VEN = []
+PAR = frente(1.965, 3.735, 1.590, 2.235, 4.150, 1.895)
+TRI = recta([(2.035, 3.705, 1), (2.430, 3.640, 1), (2.660, 4.180, 1), (2.315, 4.170, 1)], [.03, .035, .035, .03])
+LAD = recta([(2.505, 3.640, 1), (3.050, 3.830, 1), (3.110, 4.150, 1), (2.735, 4.180, 1)], [.035, .05, .05, .035]); VEN = []
 def cascara(enc=0., s0=0., s1=ZB, nt=44, cab=.075, resto=.75):
     """media cáscara derecha partida en piel y vidrios; junto a los parabrisas la malla es más fina"""
     L = [PAR, TRI, LAD]; ss_ = [s0]
@@ -58,19 +57,20 @@ def placa_(s0, s1, h0, h1, a, sx, r=.1, e=.006, borde=None, k=5):
 def ventanas():
     m = Malla(); lin_ = (*lin('#7d848a'), 0, .5, .3); sal = (*lin('#8b9298'), 0, .45, .4); bco = (*lin('#c9cdd0'), 0, .5, 0); JU = (*lin('#5b6167'), 0, .6, 0)
     for sx in (-1, 1):
-        for i, s in enumerate(np.arange(6.40, 30.3, .508)):
+        for s in 16.70 + .508 * np.arange(-21, 27):
+            if abs(s - 13.652) < .01 or abs(s - 14.668) < .01: continue        # ahí van los ductos del aire: no hay ventanilla
             hh = 3.80; m.junta(placa_(s - .108, s + .108, hh - .158, hh + .158, VIO, sx, .10, .010, (.013, bco, 5), 5))
-        for s0, s1, h0, h1, r in ((4.42, 5.27, 2.80, 4.58, .15), (30.80, 31.56, 2.85, 4.50, .15), (15.92, 16.43, 3.18, 4.15, .08), (16.94, 17.45, 3.18, 4.15, .08)): m.junta(placa_(s0, s1, h0, h1, None, sx, r, .001, (.011, JU, 5), 6))
-        for s0, s1, h0, h1, r in ((9.3, 10.55, 1.62, 2.55, .12), (24.2, 25.4, 1.78, 2.62, .12)):
+        for s0, s1, h0, h1, r in ((4.60, 5.46, 2.87, 4.70, .15), (31.53, 32.30, 2.90, 4.70, .15), (16.445, 16.955, 3.18, 4.15, .08), (17.461, 17.971, 3.18, 4.15, .08)): m.junta(placa_(s0, s1, h0, h1, None, sx, r, .001, (.011, JU, 5), 6))
+        for s0, s1, h0, h1, r in ((7.96, 9.18, 1.56, 2.47, .12), (27.39, 28.61, 1.70, 2.58, .12)):
             if sx > 0: m.junta(placa_(s0, s1, h0, h1, None, sx, r, .001, (.0075, GRI, 4), 6))
-        for s, h in ((4.85, 4.02), (31.18, 3.95)): m.junta(placa_(s - .06, s + .06, h - .06, h + .06, VIO, sx, .05, .010, (.009, sal, 4)))
-        for s, h in ((4.86, 3.72), (31.20, 3.62)): m.junta(caja(pared(s, h, .004, sx), (.02, .05, .20), sal, .006))
+        for s, h in ((5.03, 4.02), (31.92, 3.98)): m.junta(placa_(s - .06, s + .06, h - .06, h + .06, VIO, sx, .05, .010, (.009, sal, 4)))
+        for s, h in ((5.04, 3.72), (31.94, 3.66)): m.junta(caja(pared(s, h, .004, sx), (.02, .05, .20), sal, .006))
     return m
 # ---- ala
 XK, XT = 5.7, 16.30; UF, UFB = .745, .72
-def est(x): a = abs(x); f = cl((a - XK) / (XT - XK)); le = 13.75 + .523 * a - .62 * cl((4.6 - a) / 4.6) ** 1.4; te = 21.05 if a < XK else 21.05 + 3.15 * f; return 1.76 + a * .105 + .0010 * max(0, a - 6) ** 2, le, te - le, math.radians(1.2 - 3.0 * cl(a / 16)), .150 - .045 * cl(a / 8)
+def est(x): a = abs(x); f = cl((a - XK) / (XT - XK)); le = 13.09 + .727 * a if a < 5.45 else 17.052 + .552 * (a - 5.45); te = 21.19 if a < XK else 21.19 + 3.53 * f; return 1.76 + a * .105 + .0010 * max(0, a - 6) ** 2, le, te - le, math.radians(1.2 - 3.0 * cl(a / 16)), .150 - .045 * cl(a / 8)
 usa(KG, 'pt', 'perf', 'ani', 'movil', 'bis', 'raiz')
-XF1, XF2, XAL = (2.15, 5.60), (5.78, 12.30), (12.42, 15.75); LETT = est(XT)
+XF1, XF2, XAL = (2.15, 5.60), (5.78, 13.00), (12.42, 15.75); LETT = est(XT)
 def perfil_t(ce, c, an, gr, z0): u = (1 - np.cos(np.linspace(0, 1, 17) * PI)) / 2; _, p, _ = naca(0, gr, xs=u); Q = [(q, v) for q, v in zip(u[::-1], p[::-1])] + [(q, -v) for q, v in zip(u[1:-1], p[1:-1])]; return [(ce[0] - math.sin(an) * v * c, ce[1] + math.cos(an) * v * c, z0 + q * c) for q, v in Q]
 def aletas():                                            # punta partida: una aleta para arriba y otra para abajo
     m = Malla(); h, le, c, _, g = est(XT); z = le - S0; y = h - H0
@@ -97,9 +97,9 @@ def panza():                                             # carenado entre las do
     for s, a, t, b in ((12.6, .3, 1.55, 1.36), (13.1, 1.25, 1.82, 1.30), (13.9, 1.72, 2.10, 1.22), (15.5, 1.98, 2.35, 1.17), (18.5, 2.02, 2.38, 1.16), (20.8, 1.94, 2.30, 1.20), (22.2, 1.60, 2.05, 1.27), (23.2, 1.05, 1.75, 1.34), (23.9, .3, 1.55, 1.38)): y = (t + b) / 2; G.append([(a * math.copysign(abs(math.cos(q)) ** .75, math.cos(q)), y - H0 + (t - b) / 2 * math.copysign(abs(math.sin(q)) ** .75, math.sin(q)), s - S0) for q in np.arange(36) / 36 * 2 * PI])
     return rejilla(np.array(G), (*lin('#aab0b5'), 0, .4, 0), cv=True, tope=50, tapa0=True, tapa1=True)
 # ---- motores LEAP: cofre ancho, boca pulida, abanico de 18 palas y salida en picos
-XG = 4.83; HE = np.array([XG, 1.70 - H0, 12.98 - S0])
+XG = 4.83; HE = np.array([XG, 1.70 - H0, 13.68 - S0])
 def gondola():
-    m = Malla(); c = np.array([XG, 1.70 - H0, 12.30 - S0]); k = 72; ap = lambda q: 1 - .075 * max(0, -math.sin(q)) ** 2   # más chata por abajo
+    m = Malla(); c = np.array([XG, 1.70 - H0, 13.00 - S0]); k = 72; ap = lambda q: 1 - .075 * max(0, -math.sin(q)) ** 2   # más chata por abajo
     def rev(P, a, tope=40, picos=0): G = [[(c[0] + r * math.cos(q), c[1] + r * ap(q) * math.sin(q), c[2] + z + (picos * (abs(((i * 18 / k) % 1) - .5) * 2 - .5) if j == len(P) - 1 else 0)) for i, q in enumerate(np.arange(k) / k * 2 * PI)] for j, (r, z) in enumerate(P)]; return rejilla(np.array(G), a, cv=True, tope=tope)
     def cara(q, sg):                                       # sg: 1 mira hacia afuera del eje, -1 hacia adentro
         P, N = np.concatenate(q.P), np.concatenate(q.N); d = P - c; d[..., 2] = 0; return q if (N * d).sum() * sg > 0 else q.reves()
@@ -107,9 +107,9 @@ def gondola():
     m.junta(cara(q, -1), cara(r2, -1))
     fo = [torno(P, c, NEG, 'z', 40) for P in ([(.888, .95), (0, .96)], [(1.04, 2.7), (.70, 2.6)])]; fo = [q if np.concatenate(q.N)[..., 2].mean() * sg > 0 else q.reves() for q, sg in zip(fo, (-1, 1))]; m.junta(*fo, torno([(.70, 2.55), (.72, 3.1), (.67, 3.8), (.56, 4.45), (.495, 4.72)], c, (*lin('#b8bdc1'), 0, .38, .35), 'z', 48, 40), torno([(.50, 4.40), (.47, 4.90), (.435, 5.02)], c, TIT, 'z', 48, 40), torno([(.42, 4.95), (.44, 4.6)], c, NEG, 'z', 36), torno([(.34, 4.55), (.31, 5.0), (.20, 5.45), (.09, 5.72), (0, 5.78)], c, ESC, 'z', 32, 40))
     G = []                                                 # pilón
-    for f in np.linspace(0, 1, 9): s = 12.30 + 1.35 + 6.2 * f; w = .02 + .19 * math.sin(min(1, f * 1.6 + .08) * PI / 2) * (1 - .75 * max(0, f - .55) / .45); _, le, cu, _, gr = est(XG); u = (s - le) / cu; ar = pt(XG, cl(u, .02, 1), -.02)[1] if u > 0 else 1.70 - H0 + 1.19 + .20 * f; ar = ar if u > .03 else max(ar, 1.70 - H0 + 1.16 + .28 * f); ab = (1.70 - H0 + .95) if s < 16.0 else 1.70 - H0 + .62 + .03 * (s - 16); ab = min(ab, ar - .03); G.append([(XG + w * a, y, s - S0) for a, y in ((-.55, ar), (0, ar + .025), (.55, ar), (1, (ar + ab) / 2), (.9, ab), (-.9, ab), (-1, (ar + ab) / 2))])
+    for f in np.linspace(0, 1, 9): s = 13.00 + 1.35 + 6.2 * f; w = .02 + .19 * math.sin(min(1, f * 1.6 + .08) * PI / 2) * (1 - .75 * max(0, f - .55) / .45); _, le, cu, _, gr = est(XG); u = (s - le) / cu; ar = pt(XG, cl(u, .02, 1), -.02)[1] if u > 0 else 1.70 - H0 + 1.19 + .20 * f; ar = ar if u > .03 else max(ar, 1.70 - H0 + 1.16 + .28 * f); ab = (1.70 - H0 + .95) if s < 16.7 else 1.70 - H0 + .62 + .03 * (s - 16.7); ab = min(ab, ar - .03); G.append([(XG + w * a, y, s - S0) for a, y in ((-.55, ar), (0, ar + .025), (.55, ar), (1, (ar + ab) / 2), (.9, ab), (-.9, ab), (-1, (ar + ab) / 2))])
     m.junta(rejilla(np.array(G), (*lin('#c3c8cc'), 0, .4, .05), cv=True, tope=50, tapa0=True, tapa1=True))
-    for sg in (1,): q = [np.array([XG - 1.24 * math.cos(.62) + dx, 1.70 - H0 + 1.24 * math.sin(.62) + dy, 12.30 + z - S0]) for z, dx, dy in ((.75, .02, -.02), (1.5, .02, -.02), (1.45, -.20, .15), (1.15, -.15, .11))]; A = np.array(q); B = A + [.012, .016, 0]; m.junta(rejilla(np.array([A, B]), cod(KN, .3), cv=True, tope=30, tapa0=True, tapa1=True))
+    for sg in (1,): q = [np.array([XG - 1.24 * math.cos(.62) + dx, 1.70 - H0 + 1.24 * math.sin(.62) + dy, 13.00 + z - S0]) for z, dx, dy in ((.75, .02, -.02), (1.5, .02, -.02), (1.45, -.20, .15), (1.15, -.15, .11))]; A = np.array(q); B = A + [.012, .016, 0]; m.junta(rejilla(np.array([A, B]), cod(KN, .3), cv=True, tope=30, tapa0=True, tapa1=True))
     P = lambda q, z: (np.array([c[0] + np.interp(z, [.46, 1.1, 1.5, 2.1, 2.75], [1.215, 1.262, 1.27, 1.25, 1.19]) * math.cos(q), c[1] + np.interp(z, [.46, 1.1, 1.5, 2.1, 2.75], [1.215, 1.262, 1.27, 1.25, 1.19]) * ap(q) * math.sin(q), c[2] + z]), np.array([math.cos(q), math.sin(q), 0]))
     lin_ = (*lin('#6d747a'), 0, .5, .2)
     for z in (.47, 1.95): m.junta(tubo(np.array([(lambda p, n: p + n * .0005)(*P(q, z)) for q in np.linspace(0, 2 * PI, 61)]), .006, lin_, 4, tapas=False))
@@ -131,23 +131,23 @@ def abanico():
     q = rejilla(np.array(G), (*lin('#f0f1f1'), 0, .4, 0)); return m.junta(q if np.concatenate(q.N)[..., 2].sum() < 0 else q.reves())
 # ---- cola
 HD0, HD1 = 4.95, 12.25
-def ev(h): f = (h - 5.2) / (HD1 - 5.2); return 30.85 + 6.25 * f, 34.75 + 3.35 * f, 36.62 + 2.05 * f
+def ev(h): f = (h - 5.2) / (HD1 - 5.2); return 31.75 + 5.85 * f, 35.60 + 2.95 * f, 37.42 + 1.80 * f
 def fp(h, u, v): a, _, c = ev(h); return np.array([v * (c - a), h - H0, a - S0 + u * (c - a)])
 def deriva_():
     m = Malla(); G = []
     for h in np.r_[4.75, 5.4, 6.3, 7.4, 8.5, 9.6, 10.7, 11.7, 12.12]: a, b, c = ev(h); ub = (b - a) / (c - a) - .004; us = KG.cos_(ub, 18); _, p, _ = naca(0, .105, xs=us); G.append([fp(h, u, v) for u, v in zip(us[::-1], p[::-1])] + [fp(h, u, -v) for u, v in zip(us[1:], p[1:])] + [fp(h, us[-1] - .01, -p[-1] * .8), fp(h, us[-1] - .01, p[-1] * .8)])
     m.junta(rejilla(np.array(G), cod(KD, .28), cv=True, tope=35, tapa0=True, tapa1=True)); us = (1 - np.cos(np.linspace(0, 1, 19) * PI)) / 2; G = []
     for h, k, q in ((12.12, 1, 1), (12.17, .9, .97), (12.215, .66, .90), (12.24, .35, .80), (12.25, .06, .70)): _, p, _ = naca(0, .105 * k, xs=us); G.append([fp(h, .5 + (u - .5) * q, v) for u, v in list(zip(us[::-1], p[::-1])) + [(u, -v) for u, v in zip(us[1:-1], p[1:-1])]])
-    m.junta(rejilla(np.array(G), cod(KD, .28), cv=True, tope=45, tapa0=True, tapa1=True)); hd = Pchip([27.2, 28.5, 30.0, 31.1, 32.0], [5.32, 5.42, 5.72, 6.12, 6.75]); G = []
-    for s in np.linspace(27.2, 32.0, 20): yb = float(FK[1](s)) - .10; H = max(.03, float(hd(s)) - yb); w = .02 + .15 * float(ss(27.4, 31.7, s)); G.append([(math.copysign(1, t) * w * abs(t) ** .7, yb - H0 + H * (1 - abs(t) ** 1.7), s - S0) for t in np.linspace(-1, 1, 17)])
+    m.junta(rejilla(np.array(G), cod(KD, .28), cv=True, tope=45, tapa0=True, tapa1=True)); hd = Pchip([28.4, 29.5, 30.8, 31.9, 33.3], [5.34, 5.55, 5.93, 6.30, 7.00]); G = []
+    for s in np.linspace(28.4, 33.3, 22): yb = float(FK[1](s)) - .10; H = max(.03, float(hd(s)) - yb); w = .02 + .15 * float(ss(28.6, 32.3, s)) - .06 * float(ss(32.3, 33.3, s)); G.append([(math.copysign(1, t) * w * abs(t) ** .7, yb - H0 + H * (1 - abs(t) ** 1.7), s - S0) for t in np.linspace(-1, 1, 17)])
     return m.junta(rejilla(np.array(G), cod(KD, .28), tope=60))
 def timon_():
     G = []
-    for h in np.linspace(5.32, 12.08, 14): a, b, c = ev(h); u0 = (b - a) / (c - a) + .004; us = np.linspace(u0, 1, 8); _, p, _ = naca(0, .105, xs=us); p = p * np.linspace(.97, 1, 8); na = [(u0 - .012 * math.cos(t), p[0] * math.sin(t)) for t in np.linspace(-PI / 2, PI / 2, 8)[1:-1]]; G.append([fp(h, u, v) for u, v in list(zip(us[::-1], p[::-1])) + na[::-1] + [(u, -v) for u, v in zip(us, p)]])
+    for h in np.r_[5.13, np.linspace(5.32, 12.08, 13)]: a, b, c = ev(h); u0 = (b - a) / (c - a) + .004; us = np.linspace(u0, 1, 8); _, p, _ = naca(0, .105, xs=us); p = p * np.linspace(.97, 1, 8); na = [(u0 - .012 * math.cos(t), p[0] * math.sin(t)) for t in np.linspace(-PI / 2, PI / 2, 8)[1:-1]]; G.append([fp(h, u, v) for u, v in list(zip(us[::-1], p[::-1])) + na[::-1] + [(u, -v) for u, v in zip(us, p)]])
     return rejilla(np.array(G), cod(KD, .3), cv=True, tope=40, tapa0=True, tapa1=True)
 XH = 7.17
-def eh(x): a = abs(x) / XH; return 33.05 + 4.15 * a, 36.10 + 2.15 * a, 37.15 + 1.45 * a
-def hp(x, u, v): a, _, c = eh(x); return np.array([x, 4.42 + abs(x) * .115 - H0 + v * (c - a), a - S0 + u * (c - a)])
+def eh(x): a = abs(x) / XH; return 33.95 + 4.45 * a, 37.00 + 2.05 * a, 38.05 + 1.40 * a
+def hp(x, u, v): a, _, c = eh(x); return np.array([x, 4.48 + abs(x) * .118 - H0 + v * (c - a), a - S0 + u * (c - a)])
 def estab_():
     m = Malla(); G = []
     for x in np.r_[.35, .9, 1.8, 2.8, 3.8, 4.8, 5.8, 6.75]: a, b, c = eh(x); us = KG.cos_((b - a) / (c - a) - .004, 16); _, p, _ = naca(0, .105, xs=us); G.append([hp(x, u, v) for u, v in zip(us[::-1], p[::-1])] + [hp(x, u, -v) for u, v in zip(us[1:], p[1:])] + [hp(x, us[-1] - .01, -p[-1] * .8), hp(x, us[-1] - .01, p[-1] * .8)])
@@ -180,50 +180,50 @@ def detalles_():
     for s, a, h in ((8.6, .42, .30), (22.5, .42, .30)): G = [[(k * .018 * (1 - .4 * f), top(s) - .02 + h * f, s - S0 + a * u * (1 - .45 * f) + .20 * f) for u, k in ((0, 0), (.3, 1), (1, 0), (.3, -1))] for f in np.linspace(0, 1, 5)]; n(rejilla(np.array(G), BLA, cv=True, tope=40, tapa0=True, tapa1=True))
     G = [[(.42 * r * math.cos(q), top(25.5) - .03 + .30 * r * max(0, math.sin(q)), 24.4 + 2.6 * f - S0) for q in np.linspace(0, PI, 15)] for f, r in ((0, .02), (.08, .5), (.22, .88), (.45, 1), (.72, .72), (.92, .3), (1, .02))]; n(rejilla(np.array(G), BLA, tope=60))   # domo de la antena de internet
     for s in (11.2, 27.0): n(rejilla(np.array([[(k * .016 * (1 - .4 * f), bot(s) + .02 - .26 * f, s - S0 + .34 * u * (1 - .4 * f) + .14 * f) for u, k in ((0, 0), (.3, 1), (1, 0), (.3, -1))] for f in np.linspace(0, 1, 4)]), BLA, cv=True, tope=40, tapa0=True, tapa1=True))
-    n(bola((0, top(17.5) + .03, 17.5 - S0), (.07, .09, .09), (*lin('#8e0d0d'), 0, .12, 0), 16, 10), bola((0, 1.14 - H0, 17.0 - S0), (.07, .07, .09), (*lin('#8e0d0d'), 0, .12, 0), 16, 10), torno([(.115, 38.50), (.10, 38.62), (.075, 38.60), (.07, 38.45)], (0, 4.62 - H0, -S0), TIT, 'z', 24))
+    n(bola((0, top(17.5) + .03, 17.5 - S0), (.07, .09, .09), (*lin('#8e0d0d'), 0, .12, 0), 16, 10), bola((0, 1.14 - H0, 17.0 - S0), (.07, .07, .09), (*lin('#8e0d0d'), 0, .12, 0), 16, 10), torno([(.115, 39.03), (.10, 39.15), (.075, 39.13), (.07, 38.98)], (0, 4.62 - H0, -S0), TIT, 'z', 24))
     for sx in (-1, 1):
         for h in ((2.72, 2.52)): p = pared(1.75, h, 0, sx); n(tubo(curva([p, p + [sx * .10, -.01, -.02], p + [sx * .13, -.015, -.10], p + [sx * .13, -.015, -.34]], 5), .016, CRO, 12))
         p = pared(1.95, 3.02, .004, sx); n(torno([(0, .006), (.05, .006), (.055, 0)], (0, 0, 0), GRI, 'y', 18).mueve(*base_(p, Snn(1.95, Th(1.95, 3.02)) * [sx, 1, 1])))
-        q = [Sp(1.84, Tx(1.84, .10)), Sp(2.10, Tx(2.10, .13)), Sp(2.40, Tx(2.40, .11))]; N = Snn(2.1, Tx(2.1, .2)); n(tubo([(a * [sx, 1, 1] + N * [sx, 1, 1] * e) for a, e in zip(q, (.03, .045, .035))], [.013, .010, .006], NEG, 8), tubo([(Sp(s, Tx(s, x)) + N * .026) * [sx, 1, 1] for s, x in ((1.95, .10), (2.42, .13))], .010, HUL, 7), torno([(0, .03), (.032, .028), (.036, 0)], q[0] * [sx, 1, 1], NEG, 'y', 14))
+        q = [Sp(1.565, Tx(1.565, .10)), Sp(1.72, Tx(1.72, .13)), Sp(1.86, Tx(1.86, .11))]; N = Snn(1.72, Tx(1.72, .2)); n(tubo([(a * [sx, 1, 1] + N * [sx, 1, 1] * e) for a, e in zip(q, (.03, .045, .035))], [.013, .010, .006], NEG, 8), tubo([(Sp(s, Tx(s, x)) + N * .026) * [sx, 1, 1] for s, x in ((1.63, .10), (1.87, .13))], .010, HUL, 7), torno([(0, .022), (.018, .020), (.022, .004)], (q[0] + N * .014) * [sx, 1, 1], NEG, 'y', 14))
         b = pt(XT, .02, 0); n(bola((sx * (XT + .10), b[1] + .02, b[2] + .10), (.07, .05, .16), (*lin('#c01712' if sx < 0 else '#0e8f3e'), 0, .06, 0), 16, 10)); b = pt(2.35, .0, 0); n(bola((sx * 2.35, b[1] + .01, b[2] + .05), (.16, .09, .10), (*lin('#dfe6ea'), 0, .05, .3), 16, 10))
         for x in (2.4, 4.2, 5.8): b = hp(x, 1, 0); n(tubo([(sx * b[0], b[1], b[2] - .02), (sx * b[0], b[1] - .02, b[2] + .22)], [.004, .002], NEG, 5))
-        n(caja(pared(33.9, 4.45, .006, sx), (.03, .60, 1.10), (*lin('#9aa1a7'), 0, .35, .6), .008))
+        n(caja(pared(34.8, 4.52, .006, sx), (.03, .60, 1.10), (*lin('#9aa1a7'), 0, .35, .6), .008))
     for h in (7.6, 9.4, 11.2): c = ev(h)[2]; n(tubo([(0, h - H0, c - S0 - .02), (0, h - H0 - .02, c - S0 + .22)], [.004, .002], NEG, 5))
     return m
 def calca(sg):
-    s0, s1, h0, h1 = 28.5, 30.7, 4.42, 4.87; fr = [[(Sp(s, Th(s, h)) + Snn(s, Th(s, h)) * .006, Snn(s, Th(s, h))) for h in np.linspace(h0, h1, 5)] for s in np.linspace(s0, s1, 10)]; P, Q, U = [], [], []; F = np.array([sg, 1, 1.])
+    s0, s1, h0, h1 = 28.6, 30.8, 4.42, 4.87; fr = [[(Sp(s, Th(s, h)) + Snn(s, Th(s, h)) * .006, Snn(s, Th(s, h))) for h in np.linspace(h0, h1, 5)] for s in np.linspace(s0, s1, 10)]; P, Q, U = [], [], []; F = np.array([sg, 1, 1.])
     for i in range(9):
         for j in range(4):
             for t in (((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1))): I = [(i + a, j + b) for a, b in t]; P.append([fr[a][b][0] * F for a, b in I]); Q.append([fr[a][b][1] * F for a, b in I]); U.append([(a / 9 if sg < 0 else 1 - a / 9, b / 4) for a, b in I])
     m = Malla(); m.tri(P, Q, (1, 1, 1, 0, .3, 0), U); return m
 # ---- cabina de vuelo por dentro
-EN = .075; FO = (*lin('#c3c7c9'), 18, .85, 0); FO2 = (*lin('#6b7076'), 18, .8, 0); MAR_ = (*lin('#868c91'), 18, .58, 0); ALF = (*lin('#2b2d30'), 12, .95, 0); HS = 2.70; SZ = 4.62; DC = .45   # DC: cuánto va adelante la cabina respecto a sus medidas de origen
+EN = .075; FO = (*lin('#c3c7c9'), 18, .85, 0); FO2 = (*lin('#6b7076'), 18, .8, 0); MAR_ = (*lin('#868c91'), 18, .58, 0); ALF = (*lin('#2b2d30'), 12, .95, 0); HS = 2.70; SZ = 4.62; DC = .62   # DC: cuánto va adelante la cabina respecto a sus medidas de origen
 usa(IK, 'en3'); marco_ = marco_i
 def cerco(L): A0, N = en3(L); A1 = en3(L, EN)[0]; return marco_i(A0, A1, N, _hacia(A0, N, True), a=MAR_)
 def forro_m():
-    P, N, f, en = cascara(EN, 1.55, SZ - DC, 40, .09); h = P[f].mean(1)[:, 1] + H0; m = Malla(); q = en == 0; a = q & (h > 3.5); b = q & (h <= 3.5); m.tri(P[f[a | b]], N[f[a | b]], FO); m.reves()
+    P, N, f, en = cascara(EN, 1.42, SZ - DC, 40, .09); h = P[f].mean(1)[:, 1] + H0; m = Malla(); q = en == 0; a = q & (h > 3.5); b = q & (h <= 3.5); m.tri(P[f[a | b]], N[f[a | b]], FO); m.reves()
     for l in (PAR, TRI, LAD): m.junta(cerco(l))
     x = lambda s, h: float(np.interp(-h, -sec(s, EN)[1], sec(s, EN)[0]))
     for h0, h1, sale, c in ((3.44, 3.56, .045, GR2), (3.00, 3.08, .02, GR2)):   # moldura bajo las ventanas
-        G = [[(x(s, h) - d, h - H0, s - S0) for h, d in ((h0, 0), (h0 + .012, sale * .8), ((h0 + h1) / 2, sale), (h1 - .012, sale * .8), (h1, 0))] for s in np.linspace(2.06, SZ - DC - .01, 22)]; r = rejilla(np.array(G), c, tope=50); m.junta(r if np.concatenate(r.N)[..., 0].sum() < 0 else r.reves())
+        G = [[(x(s, h) - d, h - H0, s - S0) for h, d in ((h0, 0), (h0 + .012, sale * .8), ((h0 + h1) / 2, sale), (h1 - .012, sale * .8), (h1, 0))] for s in np.linspace(1.92, SZ - DC - .01, 22)]; r = rejilla(np.array(G), c, tope=50); m.junta(r if np.concatenate(r.N)[..., 0].sum() < 0 else r.reves())
     return m
 def adentro():
     m = Malla(); n = m.junta; import asientos as A_; A_.FINO = True; A_.PIL = (*lin('#8b9096'), 16, .85, 0); A_.VIV = (*lin('#2b2e32'), 0, .6, 0); A_.HI = (*lin('#c4c8cc'), 0, .8, 0); A_.CON = (*lin('#33363b'), 18, .55, 0); y = lambda h: h - H0; z = lambda s: s - S0 - DC; CON = (*lin('#858b91'), 18, .7, 0); TAP = (*lin('#565b61'), 18, .65, 0); NE_ = (*lin('#1b1c1e'), 18, .6, 0); MET = (*lin('#a4a9ad'), 0, .35, .8)
     for s in (-1, 1):
         n(A_.asiento_n(.50, .52, .64, .27, 11, 5, s, False, .34, True).mueve(t=(s * .53, y(2.985), z(3.42))))
-        w = float(sec(3.3, EN)[0].max()); n(caja((s * 1.18, y(2.99), z(3.30)), (.42, .56, 1.35), CON, .03), caja((s * 1.18, y(3.278), z(3.30)), (.40, .012, 1.30), TAP, .005))   # consola lateral
-        for i, (dz, r) in enumerate(((-.58, .040), (-.50, .020), (-.44, .020))): n(torno([(r, 0), (r, .012), (r * .8, .016), (r * .72, .004), (0, .004)], (s * 1.12, y(3.284), z(3.30 + dz)), MET if i == 0 else NE_, 'y', 26))
-        n(caja((s * 1.10, y(3.292), z(3.52)), (.23, .018, .20), TAP, .006), caja((s * 1.10, y(3.302), z(3.52)), (.20, .006, .17), NE_, .003), caja((s * 1.10, y(3.310), z(3.585)), (.07, .010, .016), MET, .003), caja((s * 1.10, y(3.3065), z(3.47)), (.13, .003, .028), (*lin('#b3231a'), 0, .4, 0), .001))   # caja de la máscara de oxígeno
-        n(caja((s * 1.13, y(3.300), z(3.78)), (.17, .030, .23), (*lin('#22364d'), 16, .8, 0), .005), caja((s * 1.13, y(3.3005), z(3.781)), (.166, .022, .232), (*lin('#e3e4e0'), 0, .8, 0), .002))   # manual
-        n(tubo(curva([(s * 1.245, y(3.28), z(3.36)), (s * 1.250, y(3.36), z(3.36)), (s * 1.225, y(3.43), z(3.35))], 5), .009, NE_, 10), torno([(0, -.020), (.022, -.018), (.026, 0), (.022, .018), (0, .020)], (s * 1.215, y(3.445), z(3.345)), NE_, 'y', 18))   # lámpara de cuello
-        n(torno([(.030, 0), (.030, .020), (.022, .030), (.016, .075), (0, .075)], (s * 1.02, y(3.284), z(3.16)), NE_, 'y', 24), tubo(curva([(s * 1.02 + .070 * math.cos(q), y(3.366), z(3.16) + .070 * math.sin(q)) for q in np.linspace(-.35 * PI, 1.15 * PI, 9)], 4), .0125, NE_, 12), caja((s * 1.02, y(3.366), z(3.16)), (.120, .012, .024), NE_, .004))   # rueda para dirigir la nariz
+        w = float(sec(3.3, EN)[0].max()); n(caja((s * .935, y(2.99), z(3.45)), (.25, .56, 1.0), CON, .03), caja((s * .935, y(3.278), z(3.45)), (.24, .012, .97), TAP, .005))   # consola lateral
+        for i, (dz, r) in enumerate(((-.27, .036), (-.34, .018), (-.385, .018))): n(torno([(r, 0), (r, .012), (r * .8, .016), (r * .72, .004), (0, .004)], (s * (.865 if i == 0 else .99), y(3.284), z(3.30 + dz)), MET if i == 0 else NE_, 'y', 26))
+        n(caja((s * .925, y(3.292), z(3.52)), (.23, .018, .20), TAP, .006), caja((s * .925, y(3.302), z(3.52)), (.20, .006, .17), NE_, .003), caja((s * .925, y(3.310), z(3.585)), (.07, .010, .016), MET, .003), caja((s * .925, y(3.3065), z(3.47)), (.13, .003, .028), (*lin('#b3231a'), 0, .4, 0), .001))   # caja de la máscara de oxígeno
+        n(caja((s * .935, y(3.300), z(3.78)), (.17, .030, .23), (*lin('#22364d'), 16, .8, 0), .005), caja((s * .935, y(3.3005), z(3.781)), (.166, .022, .232), (*lin('#e3e4e0'), 0, .8, 0), .002))   # manual
+        n(tubo(curva([(s * 1.040, y(3.28), z(3.36)), (s * 1.045, y(3.36), z(3.36)), (s * 1.020, y(3.43), z(3.35))], 5), .009, NE_, 10), torno([(0, -.020), (.022, -.018), (.026, 0), (.022, .018), (0, .020)], (s * 1.010, y(3.445), z(3.345)), NE_, 'y', 18))   # lámpara de cuello
+        n(torno([(.030, 0), (.030, .020), (.022, .030), (.016, .075), (0, .075)], (s * .905, y(3.284), z(3.16)), NE_, 'y', 24), tubo(curva([(s * .905 + .070 * math.cos(q), y(3.366), z(3.16) + .070 * math.sin(q)) for q in np.linspace(-.35 * PI, 1.15 * PI, 9)], 4), .0125, NE_, 12), caja((s * .905, y(3.366), z(3.16)), (.120, .012, .024), NE_, .004))   # rueda para dirigir la nariz
         # tablero de fusibles a la espalda de cada piloto
-        x0, x1, h0, h1 = .52, 1.28, 2.95, 4.35; n(caja((s * (x0 + x1) / 2, y((h0 + h1) / 2), z(SZ - .06)), (x1 - x0, h1 - h0, .06), (*lin('#7b7d7c'), 18, .7, 0), .01))
-        for j in range(17):
-            for i in range(13): p = (s * (x0 + .06 + i * .053), y(h0 + .09 + j * .076), z(SZ - .092)); n(torno([(.0085, .004), (.0085, -.003), (.006, -.004), (.006, -.012), (0, -.012)], p, NE_ if (i * 7 + j * 3) % 11 else (*lin('#b8bcc0'), 0, .5, 0), 'z', 7))
+        x0, x1, h0, h1 = .50, 1.18, 2.95, 4.28; n(caja((s * (x0 + x1) / 2, y((h0 + h1) / 2), z(SZ - .06)), (x1 - x0, h1 - h0, .06), (*lin('#7b7d7c'), 18, .7, 0), .01))
+        for j in range(16):
+            for i in range(11): p = (s * (x0 + .06 + i * .053), y(h0 + .09 + j * .076), z(SZ - .092)); n(torno([(.0085, .004), (.0085, -.003), (.006, -.004), (.006, -.012), (0, -.012)], p, NE_ if (i * 7 + j * 3) % 11 else (*lin('#b8bcc0'), 0, .5, 0), 'z', 7))
         for j in range(5): n(caja((s * (x0 + x1) / 2, y(h0 + .13 + j * .304), z(SZ - .0915)), (x1 - x0 - .06, .004, .002), (*lin('#d9d7cd'), 0, .7, 0), .0005))
-        for i in range(2): n(tubo(curva([(s * 1.22, y(4.28), z(3.66 + .24 * i)), (s * 1.17, y(4.26), z(3.75 + .24 * i)), (s * 1.22, y(4.28), z(3.84 + .24 * i))], 5), .012, NE_, 9))   # agarraderas
-    F = [[(x, y(HS), s - S0) for x in np.linspace(-1, 1, 5) * (float(np.interp(-HS, -sec(s, EN)[1], sec(s, EN)[0])) + .02)] for s in np.linspace(1.62, SZ - DC, 8)]; q = rejilla(np.array(F), ALF); n(q if q.N[0][..., 1].mean() > 0 else q.reves())
+        for i in range(2): xa = lambda q: float(np.interp(-4.28, -sec(q - DC, EN)[1], sec(q - DC, EN)[0])); n(tubo(curva([(s * xa(3.68 + .24 * i), y(4.28), z(3.68 + .24 * i)), (s * (xa(3.76 + .24 * i) - .05), y(4.26), z(3.76 + .24 * i)), (s * xa(3.84 + .24 * i), y(4.28), z(3.84 + .24 * i))], 5), .012, NE_, 9))   # agarraderas
+    F = [[(x, y(HS), s - S0) for x in np.linspace(-1, 1, 5) * (float(np.interp(-HS, -sec(s, EN)[1], sec(s, EN)[0])) + .02)] for s in np.linspace(1.50, SZ - DC, 8)]; q = rejilla(np.array(F), ALF); n(q if q.N[0][..., 1].mean() > 0 else q.reves())
     A = [Sp(SZ - DC, t, EN) for t in np.linspace(0, 1, 40)]; A = A + [p * [-1, 1, 1] for p in A[::-1]]; ce = np.mean(A, 0); q = malla([[ce, A[i], A[(i + 1) % 80]] for i in range(80)], FO); q.N[0][:] = [0, 0, -1]; n(q)
     n(caja((0, y(3.62), z(SZ - .02)), (.62, 1.86, .035), (*lin('#8f959b'), 18, .75, 0), .012), caja((0, y(3.62), z(SZ - .036)), (.54, 1.78, .012), (*lin('#a0a6ab'), 18, .75, 0), .01), torno([(0, -.05), (.018, -.05), (.026, -.04), (.026, -.02), (.012, 0)], (.21, y(3.55), z(SZ - .04)), MET, 'z', 16), torno([(0, -.006), (.012, -.006), (.014, 0)], (0, y(4.12), z(SZ - .04)), MET, 'z', 16))   # puerta con mirilla
     n(caja((0, y(3.02), z(SZ - .16)), (.44, .09, .24), (*lin('#3d4a5c'), 16, .9, 0), .03), caja((0, y(3.34), z(SZ - .075)), (.42, .50, .06), (*lin('#3d4a5c'), 16, .9, 0), .025)); return m   # asiento plegable

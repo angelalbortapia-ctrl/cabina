@@ -3,25 +3,25 @@
 # El acomodo sigue al avión real pero simplificado: están los interruptores que la app usa y los demás son de bulto.
 import types, time, gzip; import max as Q; from max import sec as secM, S0, H0, Sp, Th; import tablero as B; from tablero import *; import tablero_king as TK; from tablero_king import normales, guia_, tren_palanca, rueda_k, LAK, LAK2, vis, perilla, raya, caja; from mano import mano, brazo, piernas; import interior as I_
 GM = C('#70767d', 14, .62); GM2 = C('#5c6269', 14, .64); GO = C('#43484e', 14, .62); BIS = C('#7d8288', 14, .5); NE = C('#17181a', 0, .5); PER_ = C('#b9bcbd', 0, .42); TEC = C('#24272b', 0, .5); BLN = C('#e9e7de', 0, .45); AMB = C('#c98a1c', 0, .35); PZ, PY, INC = 2.50 - Q.DC - S0, 3.35 - H0, .10
-PW, PH = .2860, .2145; YP_ = .0750; PV = {'pfd': (-.634, YP_), 'mfd': (-.322, YP_), 'pf2': (.634, YP_), 'mf2': (.322, YP_)}; AUX = {'ax1': (-.8135, YP_), 'ax2': (-.1425, YP_), 'ax3': (.1425, YP_), 'ax4': (.8135, YP_)}; AW_, AH_ = .058, .2145
-MAR = [(-.7245, .0), (-.2320, .0), (.2320, .0), (.7245, .0)]; BW, BH = .378, .242; RV = {'res': (0., .1480)}; TX = (0., .010); YB, YS = -.0600, -.330
+PW, PH = .2860, .2145; YP_ = .0750; PV = {'pfd': (-.593, YP_), 'mfd': (-.289, YP_), 'pf2': (.593, YP_), 'mf2': (.289, YP_)}; AUX = {'ax1': (-.7725, YP_), 'ax2': (-.1095, YP_), 'ax3': (.1095, YP_), 'ax4': (.7725, YP_)}; AW_, AH_ = .058, .2145
+MAR = [(-.626, .0), (-.256, .0), (.256, .0), (.626, .0)]; BW, BH = .368, .242; RV = {'res': (0., .1480)}; TX = (0., .010); YB, YS = -.0600, -.330
 
-CX_ = [(0, .300, .226, .086), (.478, .300, .226, .086), (.492, .298, .224, .084), (.56, .288, .216, .082), (.70, .268, .204, .076), (.86, .243, .188, .066), (.98, .218, .170, .054), (1.05, .188, .150, .040), (1.085, .150, .132, .022)]
+CX_ = [(0, .300, .226, .086), (.478, .300, .226, .086), (.492, .298, .224, .084), (.56, .288, .216, .082), (.64, .272, .206, .076), (.72, .256, .196, .066), (.78, .240, .191, .056), (.82, .216, .178, .042), (.85, .172, .150, .024)]
 def capelo_m():
     """capelo de una pieza: caja recta al centro para el piloto automático y dos alas que bajan hacia los lados, con su cojín oscuro encima"""
-    X = np.r_[np.linspace(0, .478, 9), np.linspace(.492, 1.085, 22)]; X = np.r_[-X[::-1], X[1:]]; I = lambda x, k: float(np.interp(abs(x), [q[0] for q in CX_], [q[k] for q in CX_])); CO = C('#2e3237', 13, .86); FR = C('#666c73', 14, .62); G, H = [], []
+    X = np.r_[np.linspace(0, .478, 9), np.linspace(.492, .85, 22)]; X = np.r_[-X[::-1], X[1:]]; I = lambda x, k: float(np.interp(abs(x), [q[0] for q in CX_], [q[k] for q in CX_])); CO = C('#2e3237', 13, .86); FR = C('#666c73', 14, .62); G, H = [], []
     for x in X:
         t, b, z = I(x, 1), I(x, 2), I(x, 3); R = .011; f = [(x, t - R + math.sin(q) * R, z - R + math.cos(q) * R) for q in np.linspace(.15, PI / 2, 6)] + [(x, t + .001, z * .45)]
-        for k, zz in ((.35, -.06), (.75, -.12), (1., -.165)):
+        for k, zz in ((.15, -.08), (.40, -.17), (.70, -.26), (1., -.35)):
             Xs, Y, _ = secM(PZ + zz + S0, .03); a = int(np.argmax(Xs)); w = float(np.interp(-(max(t, .05) + PY + H0), -Y, Xs)) - .004; xx = float(np.clip(x * (1 + .10 * k), -w, w)); yt = float(np.interp(abs(xx), Xs[:a + 1], Y[:a + 1])) - H0 - PY; f.append((xx, min(t + (yt - .004 - t) * k, max(t, yt - .004)) if t > .06 else t, zz))
         G.append(f); H.append([(x, t - R + .0016, z - .0004), (x, t - R - .002, z), (x, b + .006, z), (x, b + .0015, z - .0015), (x, b, z - .006), (x, b + .006, .010), (x, b + .010, -.004)])
     m = rejilla(np.array(G), CO, tope=60); k = rejilla(np.array(H), FR, tope=40); m.junta(k if np.concatenate(k.N)[..., 2].mean() > 0 else k.reves())
     for s in (-1, 1):                                      # avisos de precaución, seis luces, reloj y perilla de cada lado
-        q = lambda x, dy=0: (s * x, (I(x, 1) + I(x, 2)) / 2 + dy, I(x, 3)); a = -s * math.degrees(math.atan((I(.72, 1) - I(.54, 1)) / .18)) * -1
+        q = lambda x, dy=0: (s * x, (I(x, 1) + I(x, 2)) / 2 + dy, I(x, 3)); a = -s * math.degrees(math.atan((I(.70, 1) - I(.54, 1)) / .16)) * -1
         for x, c, w in ((.545, ROJ, .030), (.580, AMB, .030)): x0, y0, z0 = q(x); m.junta(caja((x0, y0, z0 + .001), (w, .026, .010), c, .002), caja((x0, y0, z0 - .001), (w + .006, .032, .006), NE, .002))
         x0, y0, z0 = q(.640); m.junta(caja((x0, y0, z0 + .0005), (.064, .034, .008), NE, .002)); [m.junta(caja((x0 + i * .019, y0 + j * .0095, z0 + .004), (.0165, .0076, .004), C('#5b4a1c' if (i + j) % 2 else '#4a3d1c', 0, .35), .0008)) for i in (-1, 0, 1) for j in (-1, 0, 1)]
-        for x in (.80, .87): x0, y0, z0 = q(x); m.junta(torno([(.013, -.002), (.013, .003), (.010, .005), (.006, .012), (0, .0125)], (x0, y0, z0), PER_ if x < .85 else NE, 'z', 22))
-        for x in (.50, .73, .95): x0, y0, z0 = q(x); m.junta(vis(x0, y0 + .014, z0 + .0002, .0026, int(x * 700) % 90))
+        for x in (.700, .745): x0, y0, z0 = q(x); m.junta(torno([(.013, -.002), (.013, .003), (.010, .005), (.006, .012), (0, .0125)], (x0, y0, z0), PER_ if x < .72 else NE, 'z', 22))
+        for x in (.50, .675, .79): x0, y0, z0 = q(x); m.junta(vis(x0, y0 + .014, z0 + .0002, .0026, int(x * 700) % 90))
     return m
 def hueco(m, c, w, h, z, z1, a=NE):
     """bisel entre la cara del marco y el vidrio hundido"""
@@ -31,27 +31,25 @@ def marco_m(cx, L):
     for A, b in ((-1, -1), (1, -1), (-1, 1), (1, 1)): m.junta(vis(cx + A * (BW / 2 - .0070), YP_ + b * (BH / 2 - .0070), z, .0024, 30 + A * 20))
     return m
 def lamina():
-    w = 1.108; P = np.array([(-w, YB), (-w, .118), (-.985, .172), (-.62, .2135), (.62, .2135), (.985, .172), (w, .118), (w, YB)]); m = Malla(); H = [rect(c - BW / 2 + .006, YP_ - BH / 2 + .006, c + BW / 2 - .006, YP_ + BH / 2 - .006, .004) for c, _ in MAR] + [rect(-.0290, .148 - .0300, .0290, .148 + .0300, .002), rect(TX[0] - .008, -.045, TX[0] + .008, .062, .003)]; m.junta(plancha(P, H, GM))
+    w = .872; P = np.array([(-w, YB), (-w, .100), (-.838, .165), (-.60, .2135), (.60, .2135), (.838, .165), (w, .100), (w, YB)]); m = Malla(); H = [rect(c - BW / 2 + .006, YP_ - BH / 2 + .006, c + BW / 2 - .006, YP_ + BH / 2 - .006, .004) for c, _ in MAR] + [rect(-.0290, .148 - .0300, .0290, .148 + .0300, .002), rect(TX[0] - .008, -.045, TX[0] + .008, .062, .003)]; m.junta(plancha(P, H, GM))
     for (c, _), a, b in zip(MAR, ('ax1', 'mfd', 'ax3', 'pf2'), ('pfd', 'ax2', 'mf2', 'ax4')): m.junta(marco_m(c, [((PV | AUX)[k], *((PW, PH) if k in PV else (AW_, AH_))) for k in (a, b)]))
     x, y = RV['res']; L = rect(x - .0345, y - .0345, x + .0345, y + .0345, .004, 5); m.junta(plancha(L, [rect(x - .0275, y - .0282, x + .0275, y + .0282, .0015, 3)], NE, .0050, .0050, .0016))
     for i in range(3): m.junta(torno([(.0062, 0), (.0062, .006), (.0045, .008), (0, .0085)], (-.0225 + i * .0225, .0900, 0), C('#0f3a1c', 0, .2), 'z', 18, 40))
-    for s in (-1, 1):                                      # reloj, rejillas y anunciadores de las orillas
-        m.junta(plancha(rect(s * .985 - .052, .050, s * .985 + .052, .150, .006), [], GM2, .006, .006, .0015), torno([(.044, .006), (.044, .011), (.040, .013), (.037, .009), (0, .009)], (s * .985, .100, 0), NE, 'z', 34, 40), perilla(s * .985 - .036, .060, .0060, .008, .006, k=20, moleta=10), perilla(s * .985 + .036, .060, .0060, .008, .006, k=20, moleta=10))
-        for k in range(6): m.junta(caja((s * .985, .030 - k * .011, .006), (.104, .0045, .010), NE, .001))
-        for k in range(3): m.junta(caja((s * .780, .2045, .003), (.034, .010, .006), AMB if k == 0 else NE, .0015)) if k == 0 else None
+    for s in (-1, 1):                                      # anunciadores de las orillas
+        for k in range(3): m.junta(caja((s * .560, .2045, .003), (.034, .010, .006), AMB if k == 0 else NE, .0015)) if k == 0 else None
     for s in (-1, 1):
         for i, a in enumerate((AMB, NE, C('#7a2018', 0, .3), NE, C('#1f5a33', 0, .3))): m.junta(caja((s * (.215 + i * .036), .2045, .003), (.032, .010, .006), a, .001))
-    for x in (-1.04, -.926, .926, 1.04): m.junta(vis(x, .150 if abs(x) > 1 else .172, 0, .0032, int(abs(x) * 700) % 90), vis(x, -.045, 0, .0032, int(abs(x) * 300) % 90))
+    for x in (-.843, .843): m.junta(vis(x, .120, 0, .0032, int(abs(x) * 700) % 90), vis(x, -.045, 0, .0032, int(abs(x) * 300) % 90))
     return m
 FM = (-.112, .112); FY = -.1700
 def subpaneles():
     m = Malla()
     for s in (-1, 1):                                      # de cada lado: mapa de luces y perillas; al centro, las computadoras de vuelo
-        L = redondea([(s * .245, YS), (s * .98, YS + .05), (s * 1.108, YB - .001), (s * .245, YB - .001)], [.004, .03, .003, .003], 5); L = L if s > 0 else L[::-1]; m.junta(plancha(L, [], GM2, .012, .014))
+        L = redondea([(s * .245, YS), (s * .80, YS + .05), (s * .872, YB - .001), (s * .245, YB - .001)], [.004, .03, .003, .003], 5); L = L if s > 0 else L[::-1]; m.junta(plancha(L, [], GM2, .012, .014))
         for i in range(4): x = s * (.30 + i * .052); m.junta(perilla(x, -.098, .0105, .014, .012, k=26, moleta=13).junta(raya(x, -.098, .0105, .014, .012, 30 - i * 25)))
         for i in range(3): m.junta(caja((s * (.56 + i * .05), -.098, .016), (.030, .016, .010), NE if i else AMB, .0015))
-        m.junta(caja((s * .70, -.175, .014), (.40, .0025, .004), OSC, .0005), torno([(.032, .012), (.032, .020), (.028, .024), (.022, .016), (0, .016)], (s * .88, -.115, 0), PLA, 'z', 32))
-        for x in (.27, .50, .74, .95): m.junta(vis(s * x, -.072, .012, .0032, int(x * 7000) % 90), vis(s * x, -.285, .012, .0032, int(x * 3000) % 90))
+        m.junta(caja((s * .60, -.175, .014), (.36, .0025, .004), OSC, .0005), torno([(.032, .012), (.032, .020), (.028, .024), (.022, .016), (0, .016)], (s * .755, -.115, 0), PLA, 'z', 32))
+        for x in (.27, .50, .70, .785): m.junta(vis(s * x, -.072, .012, .0032, int(x * 7000) % 90), vis(s * x, -.285, .012, .0032, int(x * 3000) % 90))
     m.junta(plancha(rect(-.243, YS, .243, YB - .001, .003), [], GM2, .010, .012))
     for c in FM:                                           # computadoras de vuelo: pantalla, teclas de renglón, letras y números
         m.junta(plancha(rect(c - .0760, FY - .1010, c + .0760, FY + .1010, .005), [rect(c - .0470, FY + .0170, c + .0470, FY + .0880, .0015)], C('#4a4f55', 14, .6), .0190, .009, .0018)); q = [[c - .047, FY + .017], [c + .047, FY + .017], [c + .047, FY + .088], [c - .047, FY + .088]]; q = [[*p, .0145] for p in q]; m.junta(malla([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], VEN))
@@ -173,7 +171,7 @@ def cabina_m():
     return m
 if __name__ == '__main__':
     t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'mtab.bin'); RAY = int(os.environ.get('RAYOS', 48)); ty = lambda m, *t: Malla().junta(m).mueve(t=t)
-    tab = Malla().junta(lamina(), subpaneles(), guia_m(), pedestal_m()); cap = capelo_m(); FOZ = plancha(rect(-1.42, -.74, 1.42, .16, .01), [], OSC, -.14); vols = [ty(volante_m(), s * .53, .02, .31) for s in (-1, 1)]
+    tab = Malla().junta(lamina(), subpaneles(), guia_m(), pedestal_m()); cap = capelo_m(); FOZ = plancha(rect(-.86, -.74, .86, .16, .01), [], OSC, -.14); vols = [ty(volante_m(), s * .53, .02, .31) for s in (-1, 1)]
     s = sombra([tab, cap], [tab, cap, FOZ] + vols, RAY, .30, .0006, .06); P = {'tab': (tab, s[0]), 'cap': (cap, s[1]), 'foz': (FOZ, None)}
     for n, m in dict(vol=volante_m(), pod=potencia(), pas=aerof(), cor=cortes(), tre=tren_palanca(), fla=flaps_(), pat=palito(), com=ruedas(), ped=pedal(), cps=compas(), alt=techo_(), bas=bastidor(), col=columna_(), efb=tableta(), man=mano(), bra=brazo(), pir=piernas(z0=.80)).items(): P[n] = (m, sombra([m], [m], RAY, .06, .0006, .15)[0])
     P['vsb'], P['vsm'] = [(q, None) for q in I_.visera()]; cab = cabina_m(); P['cab'] = (cab, sombra([cab], [cab], RAY, .08, .0008, .25)[0]); c = exporta(RUTA, P); b = open(RUTA, 'rb').read(); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, 'tri', sum(d['c'] for d in c['piezas'].values()) // 3, 'gz', len(gzip.compress(b)), round(time.time() - t0, 1), 's')
