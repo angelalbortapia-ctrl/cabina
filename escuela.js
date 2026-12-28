@@ -6,7 +6,6 @@ const { store, esc, $ } = window.Cabina;
 const E = window.ESCUELA;
 const M = E.materias;
 const byId = Object.fromEntries(M.map((m) => [m.id, m]));
-const ABR = { aer: 'Ad', mot: 'Mo', met: 'Mt', nav: 'Nv', reg: 'Rg', atc: 'TA', tel: 'Rc', ope: 'Op', tec: 'TV' };
 const box = () => $('#esc');
 const top0 = () => { const v = $('#v-escuela'); if (v) v.scrollTop = 0; };
 const go = (h) => { if (location.hash === h) show(h.slice(1)); else location.hash = h; };

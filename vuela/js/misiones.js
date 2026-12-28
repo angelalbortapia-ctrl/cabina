@@ -2,7 +2,7 @@
 // Lo que pasa es inventado; los lugares, el relieve y lo que aguanta cada avión son de verdad.
 import * as T from '../lib187/three.module.min.js';
 import { aLocal } from './mundo.js';
-const KT = .514444, FT = .3048, MN = 1852, D2R = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX'), reloj = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+const FT = .3048, MN = 1852, D2R = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX'), reloj = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
 export const FOTOS = [['Zócalo', 19.4326, -99.1332, 260], ['Ángel de la Independencia', 19.427, -99.1677, 180], ['Estadio Azteca', 19.3029, -99.1505, 220], ['Ciudad Universitaria', 19.3318, -99.1922, 300], ['Basílica de Guadalupe', 19.48395, -99.1179, 200], ['Castillo de Chapultepec', 19.42046, -99.1819, 200], ['Monumento a la Revolución', 19.43618, -99.15457, 200]];
 // una caja con paracaídas: cae, se abre y el viento se la lleva. Devuelve true cuando ya tocó
 export function caeCaja(c, dt, viento, suelo) { if (c.ya) return true; c.t += dt; const ab = cl((c.t - .9) / .8, 0, 1), k = .06 + ab * 1.6, vt = -(60 - 53.5 * ab); c.v[0] += (viento[0] - c.v[0]) * k * dt; c.v[1] += (viento[1] - c.v[1]) * k * dt; c.v[2] += c.v[2] > vt ? Math.max(-9.81, (vt - c.v[2]) * 3) * dt : (vt - c.v[2]) * 2.4 * dt; c.n += c.v[0] * dt; c.e += c.v[1] * dt; c.h += c.v[2] * dt; c.ab = ab; const s = suelo(c.n, c.e); if (c.h <= s) { c.h = s; c.ya = true; } return c.ya; }
@@ -24,7 +24,7 @@ class Cosas {
     if (this.es) { const q = this.es; q.t += dt; const D = pon(q, q.s, q.h + 2), b = Math.pow(Math.max(0, Math.sin(q.t * 2.3) * Math.sin(q.t * 7.1 + 1)), 3) * q.on * sol; q.s.scale.setScalar(D * .045 * (.4 + b)); q.s.material.opacity = Math.min(1, b * 1.6); }
     for (const q of this.X) pon(q, q.m, q.h); for (const c of this.K) { pon(c, c.g, c.h + .3); const a = c.ab || 0; c.p.visible = c.l.visible = a > .02; c.p.scale.set(.15 + .85 * a, 1, .15 + .85 * a); if (c.ya) { c.fin = Math.min(1, (c.fin || 0) + dt * .8); c.p.scale.y = 1 - .85 * c.fin; c.p.position.set(c.fin * 2.2, 3.6 * (1 - c.fin) + .3, 0); c.l.visible = false; } else c.g.rotation.z = Math.sin(c.t * 1.4) * .12; } }
 }
-export function misiones(K) { const { av } = K, S = () => K.S, suelo = (n, e) => K.mundo.altura(n, e), co = () => K.cosas ||= new Cosas(K.E1), vk = (k) => av.A.vk(k);
+export function misiones(K) { const { av } = K, S = () => K.S, suelo = (n, e) => K.mundo.altura(n, e), co = () => K.cosas ||= new Cosas(K.E1);
   // «a 3.2 millas, a tu derecha»
   const hacia = (n, e) => { const a = e - av.pos[1], b = n - av.pos[0], r = Math.atan2(a, b) - av.o.track, g = Math.atan2(Math.sin(r), Math.cos(r)) / D2R, D = Math.hypot(a, b); return { D, g, t: `${D > 1800 ? 'a ' + (D / MN).toFixed(1) + ' millas' : 'a ' + nf(D / 10) * 10 + ' metros'}, ${Math.abs(g) < 12 ? 'al frente' : Math.abs(g) > 140 ? 'atrás de ti' : `a tu <em>${g > 0 ? 'derecha' : 'izquierda'}</em>`}` }; };
   // el lugar más plano cerca de un punto

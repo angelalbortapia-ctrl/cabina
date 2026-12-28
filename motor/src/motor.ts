@@ -12,6 +12,7 @@ import { cl } from './ayudas';
 import { REF, Vestidor } from './viste';
 import { LucesPista } from './luces';
 import { ponLuz } from '../../vuela/js/luzcab.js';
+import { Encima } from './encima';
 
 const NIVEL = ['performance', 'performance', 'balanced', 'high'] as const;
 export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: boolean; alPerder?: (m: string) => void }) {
@@ -33,14 +34,16 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
   const ves = new Vestidor(() => rend.getPixelRatio());
   /** todo lo que Cabina coloca con respecto a la cámara */
   const cerca = new THREE.Group(); esc.add(cerca);
+  const enc = new Encima(rend, esc, cam, () => tubo.render()); bolsa.add(() => enc.dispone());
   const gris = new THREE.Color(), pos = new THREE.Vector3(), vel = new THREE.Vector3(), dir = new THREE.Vector3(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), cie = new THREE.Color(), sue = new THREE.Color(), sol = new THREE.Color(); let O = false, W = 1, H = 1;
   function presupuesto(n: number) { at.setCloudBudget(FLIGHT_BUDGETS[NIVEL[n]!].clouds); }
   return { rend, esc, cam, cerca, at, te, marco, casas, bosque, lejos, ves,
     presupuesto,
-    mide(w: number, h: number, dpr: number) { W = w; H = h; rend.setPixelRatio(dpr); rend.setSize(w, h, false); at.resetTemporalHistory?.(); },
+    /** dpr: puntos del mundo; fino: puntos de la pantalla y del avión, que va en su propia pasada */
+    mide(w: number, h: number, dpr: number, fino = dpr) { W = w; H = h; enc.mide(w, h, dpr, Math.max(dpr, fino)); at.resetTemporalHistory?.(); },
     corta: () => at.resetTemporalHistory?.(),
     /** C = cámara en este, norte y altura; cl = clima */
-    cuadro(d: { C: any; cam: THREE.PerspectiveCamera; cerca: number; dt: number; t: number; sol: THREE.Vector3; avion: { x: number; y: number; z: number }; v: [number, number, number]; q: THREE.Quaternion; cabina: boolean; clima: { cual: string; cubre: number; base?: number; bruma?: number; viento?: [number, number] }; noche: number; faro?: number; vis?: number; faroD?: THREE.Vector3; luz?: any }) {
+    cuadro(d: { C: any; cam: THREE.PerspectiveCamera; cerca: number; dt: number; t: number; sol: THREE.Vector3; avion: { x: number; y: number; z: number }; v: [number, number, number]; q: THREE.Quaternion; cabina: boolean; avi?: THREE.Object3D | null; clima: { cual: string; cubre: number; base?: number; bruma?: number; viento?: [number, number] }; noche: number; faro?: number; vis?: number; faroD?: THREE.Vector3; luz?: any }) {
       const { C, t } = d, o0 = marco.o.value;
       if (!O || Math.hypot(C.e - o0.x, C.n - o0.y) > 12000) { const e = Math.round(C.e / 1000) * 1000, n = Math.round(C.n / 1000) * 1000; if (O) at.shiftOrigin(e - o0.x, o0.y - n); o0.set(e, n); if (!O || Math.hypot(C.e - pos.x, 0) > 1e8) at.resetTemporalHistory?.(); O = true; }
       const x = C.e - o0.x, z = o0.y - C.n; cam.position.set(x, C.u, z); cam.quaternion.copy(d.cam.quaternion); cam.fov = d.cam.fov; cam.aspect = d.cam.aspect; cam.view = d.cam.view; cam.near = d.cerca; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cerca.position.copy(cam.position); cerca.updateMatrixWorld();
@@ -51,12 +54,12 @@ export async function crea(o: { lienzo: HTMLCanvasElement; mundo: any; chico: bo
       { const hl = at.hemiLight, a = d.cabina ? .82 : .3, g = hl.color, l = g.r * .3 + g.g * .5 + g.b * .2; g.lerp(gris.setRGB(l, l, l), a); if (d.luz) { const a2 = hl.intensity / Math.PI, so = at.sunLight; ponLuz(d.luz, qi.copy(d.q).invert(), cie.copy(g).multiplyScalar(a2), sue.copy(hl.groundColor).multiplyScalar(a2), sol.copy(so.color).multiplyScalar(so.intensity), at.sunDirection); } hl.intensity *= d.cabina ? 1.9 : 1.15; if (d.cabina) esc.environmentIntensity *= .3; }
       const U = te.uni as any, au = at.uniforms as any; U.uElapsed.value = t; U.uSunDir.value.copy(at.sunDirection).normalize(); U.uSunColor.value.copy(at.getSunColor()).multiplyScalar(1 + .9 * cl((el + 1) / 6, 0, 1) * cl((40 - el) / 30, 0, 1)); U.uSkyColor.value.copy(at.getSkyColor()); { const c = U.uSkyColor.value, l = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(gris.setRGB(l, l, l), .4).multiplyScalar(1.12); } rend.toneMappingExposure = 1.12 + .55 * cl((-el - 2) / 6, 0, 1) + .42 * cl((el + 2) / 14, 0, 1) - .4 * cl((el - 16) / 26, 0, 1); U.uHorizonColor.value.copy(au.uHorizonColor.value); U.uHorizonWarmColor.value.copy(au.uHorizonWarmColor.value); U.uRainWetness.value = at.getRainWetness(); U.uLightningFlash.value = at.getLightningFlashIntensity(); U.uLightningPos.value.copy(au.uLightningPos.value); REF.cen.value.copy(U.uSkyColor.value); REF.hor.value.copy(U.uHorizonColor.value); REF.sue.value.copy(U.uSunColor.value).multiplyScalar(.10 * Math.max(0, at.sunDirection.y) + .004).lerp(gris.copy(U.uSkyColor.value).multiplyScalar(.12), .35); te.uNoche.value = d.noche; te.uFaro.value = d.faro ?? 0; te.uFaroP.value.copy(pos); if (d.faroD) te.uFaroD.value.copy(d.faroD);
       const h = Math.max(.6, Math.hypot(dir.x, dir.z)); te.mueve(C, dir.x / h, dir.z / h, t); casas.mueve(C, cam); bosque.mueve(C, cam, 600); lejos.mueve(C, cam, 750);
-      luces.mueve(cam, d.noche, C, d.vis ?? 90000); ves.revisa(cerca); at.updateCloudPass?.(rend, cam, null); tubo.render();
+      luces.mueve(cam, d.noche, C, d.vis ?? 90000); ves.revisa(cerca); enc.dibuja(d.avi ?? null, () => at.updateCloudPass?.(rend, cam, null));
     },
     fallas,
     /** ¿el suelo de veras sale? Dibuja un cuadro sin él y compara. Regresa qué parte de la pantalla cambió */
-    suelo() { const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d', { willReadFrequently: true })!, L = [te.malla, te.mallaMx].filter(Boolean) as THREE.Mesh[], v = L.map((m) => m.visible), toma = () => { (rend as any)._nodes?.nodeFrame?.update(); at.resetTemporalHistory?.(); tubo.render(); x.drawImage(o.lienzo, 0, 0, 64, 36); return x.getImageData(0, 0, 64, 36).data; };
-      try { const a = toma(); L.forEach((m) => { m.visible = false; }); const b = toma(); L.forEach((m, i) => { m.visible = v[i]!; }); tubo.render(); at.resetTemporalHistory?.(); let n = 0, luz = 0; for (let i = 0; i < a.length; i += 4) { luz += a[i]!; if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 12) n++; } return luz ? n / 2304 : -1; } catch { L.forEach((m, i) => { m.visible = v[i]!; }); return -1; } },
+    suelo() { const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d', { willReadFrequently: true })!, L = [te.malla, te.mallaMx].filter(Boolean) as THREE.Mesh[], v = L.map((m) => m.visible), toma = () => { (rend as any)._nodes?.nodeFrame?.update(); at.resetTemporalHistory?.(); enc.otra(); x.drawImage(o.lienzo, 0, 0, 64, 36); return x.getImageData(0, 0, 64, 36).data; };
+      try { const a = toma(); L.forEach((m) => { m.visible = false; }); const b = toma(); L.forEach((m, i) => { m.visible = v[i]!; }); enc.otra(); at.resetTemporalHistory?.(); let n = 0, luz = 0; for (let i = 0; i < a.length; i += 4) { luz += a[i]!; if (Math.abs(a[i]! - b[i]!) + Math.abs(a[i + 1]! - b[i + 1]!) + Math.abs(a[i + 2]! - b[i + 2]!) > 12) n++; } return luz ? n / 2304 : -1; } catch { L.forEach((m, i) => { m.visible = v[i]!; }); return -1; } },
     /** arma el suelo de México antes de que haga falta */
     async mexico() { const m = te.pideMx(), v = m.visible; m.visible = true; try { await (rend as any).compileAsync?.(esc, cam); } catch { /* se arma al dibujar */ } m.visible = v; },
     compila: () => (rend as any).compileAsync?.(esc, cam),

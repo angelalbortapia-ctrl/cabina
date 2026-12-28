@@ -1,5 +1,5 @@
 // Tu bitácora: cada vuelo se apunta solo. Guarda de dónde saliste, a dónde llegaste, en qué, cuánto y cómo tocaste.
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), nf = (n) => Math.round(n).toLocaleString('es-MX'), TOPE = 800;
+const nf = (n) => Math.round(n).toLocaleString('es-MX'), TOPE = 800;
 export const hm = (min) => { const m = Math.round(min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 const AV = { c: 'Cessna 172', k: 'King Air B200' };
 // lo de antes de que hubiera bitácora: los aterrizajes guardados, sin tiempo porque no se medía
