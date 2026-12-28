@@ -12,10 +12,17 @@ namespace Landorisco.Editor
     /// <summary>Menú Landorisco: deja el proyecto listo para iPhone y arma la escena de prueba con el 737 y el tablero del techo.</summary>
     public static class Prepara
     {
-        [MenuItem("Landorisco/1. Preparar proyecto")]
+        const string AJ = "Assets/Ajustes";
+        static void Carpeta() { if (!AssetDatabase.IsValidFolder(AJ)) { if (Directory.Exists(AJ)) AssetDatabase.Refresh(); if (!AssetDatabase.IsValidFolder(AJ)) AssetDatabase.CreateFolder("Assets", "Ajustes"); } }
+
+        /// <summary>Hace las dos cosas de un jalón. Se puede repetir sin daño.</summary>
+        [MenuItem("Landorisco/Armar todo", false, 0)]
+        static void Todo() { Proyecto(); Escena(); }
+
+        [MenuItem("Landorisco/1. Preparar proyecto", false, 20)]
         static void Proyecto()
         {
-            Directory.CreateDirectory("Assets/Ajustes"); var ren = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(ren, "Assets/Ajustes/Dibujo.asset"); var urp = UniversalRenderPipelineAsset.Create(ren); urp.msaaSampleCount = 4; urp.shadowDistance = 60; AssetDatabase.CreateAsset(urp, "Assets/Ajustes/URP.asset");
+            Carpeta(); var ren = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(ren, "Assets/Ajustes/Dibujo.asset"); var urp = UniversalRenderPipelineAsset.Create(ren); urp.msaaSampleCount = 4; urp.shadowDistance = 60; AssetDatabase.CreateAsset(urp, "Assets/Ajustes/URP.asset");
             GraphicsSettings.defaultRenderPipeline = urp; QualitySettings.renderPipeline = urp; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.companyName = "Landorisco"; PlayerSettings.productName = "Landorisco"; PlayerSettings.iOS.targetOSVersionString = "16.0"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Arte" }))
             {
@@ -25,10 +32,10 @@ namespace Landorisco.Editor
             AssetDatabase.SaveAssets(); Debug.Log("Proyecto listo");
         }
 
-        [MenuItem("Landorisco/2. Armar escena de prueba")]
+        [MenuItem("Landorisco/2. Armar escena de prueba", false, 21)]
         static void Escena()
         {
-            var es = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); var pin = Material("pintura", "Landorisco/Pintura"); pin.SetTexture("_Pintura", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Avion/pintura.png"));
+            Carpeta(); hechos.Clear(); var es = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); var pin = Material("pintura", "Landorisco/Pintura"); pin.SetTexture("_Pintura", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Avion/pintura.png"));
             var av = Pon("Assets/Arte/Avion/737.fbx", Vector3.zero); foreach (var r in av.GetComponentsInChildren<Renderer>()) r.sharedMaterial = pin;
             var cab = new GameObject("Cabina 737").transform; cab.position = new Vector3(0, 0, -40);
             Tabla(cab, "tablero", new Vector3(0, .74f, .92f), new Vector3(-75, 0, 0)); Tabla(cab, "mcp", new Vector3(0, 1.06f, .86f), new Vector3(-84, 0, 0)); Tabla(cab, "pedestal", new Vector3(0, .46f, .08f), new Vector3(-6, 0, 0)); Tabla(cab, "techo", new Vector3(0, 1.62f, .32f), new Vector3(-155, 0, 0));
@@ -59,6 +66,10 @@ namespace Landorisco.Editor
             return m;
         }
         static GameObject Pon(string r, Vector3 p) { var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(r)); g.transform.position = p; return g; }
-        static Material Material(string n, string s) { var m = new Material(Shader.Find(s)); AssetDatabase.CreateAsset(m, $"Assets/Ajustes/{n}.mat"); return m; }
+        static Material Material(string n, string s)
+        {
+            var sh = Shader.Find(s); if (sh == null) { Debug.LogError("No encuentro el material " + s); sh = Shader.Find("Universal Render Pipeline/Lit"); }
+            string r = $"{AJ}/{n}.mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(r); if (m != null) { m.shader = sh; return m; } m = new Material(sh); AssetDatabase.CreateAsset(m, r); return m;
+        }
     }
 }
