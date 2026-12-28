@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v79 (28 dic 2026): nitidez en vuelo
+
+- Motor de respaldo: el paisaje se dibuja con menos puntos en una esquina del lienzo y se estira; el avión y la cabina van encima a 2 puntos por pixel siempre. Antes todo bajaba junto, hasta 0.5. Piso del paisaje: 0.92.
+- La app solo se queda con menos puntos si de veras corrió mejor. En ahorro de batería el iPhone va fijo a 30 cuadros y ahí bajar la nitidez no servía de nada.
+- Motor completo: el avión por fuera también va en la pasada nítida arriba de 60 m, con orillas de 4 muestras y sin el suavizado que emborronaba letras. El paisaje no baja de 1 punto por pixel.
+- El motor completo se vuelve a intentar una vez en los teléfonos donde se había apagado, tarda más en rendirse y cerrar la app ya no cuenta como falla.
+- Ajustes, Más, Gráficos: «Nitidez» (Automática o Siempre alta) y un texto que dice qué motor va, el detalle y los puntos por pixel.
+- Respaldo: las luces lejanas ya son redondas, no cuadritos.
+- Sin comprobar: cuánto cuesta en un iPhone real.
+
 ## v78 (28 dic 2026): 737 rehecho y más nitidez
 
 - El avión y el tablero se dibujan aparte y con más puntos que el paisaje: las letras ya no se ven borrosas cuando el teléfono baja la calidad.
