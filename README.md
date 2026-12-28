@@ -47,6 +47,12 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v77 (27 dic 2026): Botón del tren y cambio de avión
+
+- El botón del tren fallaba al tocarlo en el King Air y en el 737: ya sube y baja.
+- Con el 737 o el King guardado, el hangar abría con el Cessna y no dejaba escoger el otro. Ya abre con el que escogiste.
+- `traspaso/pruebas/tren.js` toca los botones de verdad, no con el instructor.
+
 ## v76 (27 dic 2026): Auditoría y limpieza
 
 - Fuera 20 archivos del motor que no se empacaban, 42 reglas de estilo sin uso e importaciones sobrantes.
