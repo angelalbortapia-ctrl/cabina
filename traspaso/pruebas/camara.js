@@ -1,0 +1,17 @@
+// camara.js : la cámara libre con dedos de verdad, en cabina, atrás y nariz, parado y acostado
+const lanza=require('./chr');(async()=>{const b=await lanza();let mal=0;const di=(t,ok,x='')=>{if(!ok)mal++;console.log(ok?'ok ':'MAL',t,x)};
+for(const [w,h] of [[390,844],[844,390]]){const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'es-MX'});const p=await c.newPage();p.setDefaultTimeout(60000);p.on('pageerror',e=>di('error de página',false,e.message));await p.route(u=>!u.href.startsWith('http://localhost'),r=>r.abort());
+await p.addInitScript(`window.__pruebas=1;window.__quieto=1;localStorage.setItem('cabina-vuela',JSON.stringify({motor:0,inc:0,cam:null}))`);await p.goto('http://localhost:8126/vuela/'+(process.env.Q||''));await p.waitForFunction('window.__listo');
+await p.evaluate(()=>{document.getElementById('carga').hidden=true;__v.mem.ins=0;__v.empieza(__v.VUELOS.find(x=>x.id=='ciudad'));window.__sinDibujo=1});
+const vive=(n,s=.05)=>p.evaluate(([n,s])=>{for(let i=0;i<n;i++)__v.vive(s,i*s)},[n,s]),orb=()=>p.evaluate(()=>({...__v.orb})),cdp=await c.newCDPSession(p);
+const toca=async(t,q)=>{await cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:q.map(([x,y],id)=>({x,y,id}))});await p.waitForTimeout(25)};
+for(const v of [1,0,5]){await p.evaluate(v=>__v.vista(v),v);await vive(3);const N=`${w}x${h} vista ${v}`,x=w*.5,y=h*.3;
+ di(N+' sin botón de centrar',!await p.locator('#bFrente').isVisible());
+ await toca('touchStart',[[x,y]]);for(let i=1;i<9;i++)await toca('touchMove',[[x-i*12,y+i*3]]);await p.waitForTimeout(150);await toca('touchEnd',[]);await vive(2);const a=await orb();await vive(120);const d=await orb();
+ if(Math.abs(a.x-d.x)>.03)console.log(await p.evaluate(()=>[document.getElementById('vuelo').className,__v.foco,__v.S.camF,__v.ins?.modo,document.getElementById('dice').textContent,document.getElementById('hojaC').hidden,JSON.stringify(__v.orb)]));di(N+' gira y ahí se queda',a.x>.2&&Math.abs(a.x-d.x)<.03&&Math.abs(a.y-d.y)<.03,[a.x,d.x].map(q=>q.toFixed(2)));
+ await toca('touchStart',[[x,y]]);for(let i=1;i<6;i++)await toca('touchMove',[[x-i*14,y]]);await toca('touchEnd',[]);const e=await orb();await vive(30);const f=await orb();di(N+' soltar con vuelo la deja correr un poco',f.x>e.x&&f.x-e.x<1.6,(f.x-e.x).toFixed(2));
+ const z0=await p.evaluate(()=>[__v.mem.cam&&JSON.stringify(__v.mem.cam),__v.orb.z]);await toca('touchStart',[[x-40,y],[x+40,y]]);for(let i=1;i<6;i++)await toca('touchMove',[[x-40-i*8,y+i*4],[x+40+i*8,y+i*4]]);await toca('touchEnd',[]);const z1=await p.evaluate(()=>[__v.mem.cam&&JSON.stringify(__v.mem.cam),__v.orb.z]);di(N+' dos dedos acercan',z0+''!==z1+'');
+ await vive(2);di(N+' sale Centrar vista',await p.locator('#bFrente').isVisible());const q=await p.locator('#bFrente').boundingBox();await p.touchscreen.tap(q.x+q.width/2,q.y+q.height/2);await vive(40);const g=await orb();di(N+' Centrar la regresa',Math.abs(g.x)+Math.abs(g.y)<.01&&!await p.locator('#bFrente').isVisible());}
+const fuera=await p.evaluate(()=>[...document.querySelectorAll('.tira>div,.botones button,.lado .redondo,#gas')].filter(e=>e.offsetParent).map(e=>[e.id,e.getBoundingClientRect()]).filter(([,r])=>r.left<0||r.right>innerWidth||r.bottom>innerHeight||r.top<0).map(q=>q[0]));di(w+'x'+h+' todo cabe',!fuera.length,fuera);
+await c.close()}
+await b.close();console.log(mal?mal+' fallas':'todo bien');process.exit(mal?1:0)})()

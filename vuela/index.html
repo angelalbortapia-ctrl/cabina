@@ -6,17 +6,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b7c4cf">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="estilo.css?v=84"><link rel="stylesheet" href="../queja.css">
+<link rel="stylesheet" href="estilo.css?v=85"><link rel="stylesheet" href="../queja.css">
 <script>addEventListener('error',(e)=>{if(!window.__listo&&e.message)document.getElementById('cargaT').textContent='No se pudo abrir el simulador en este aparato. Cierra otras apps y vuelve a entrar.'});window.__pre={};for(const u of ['relieve.webp','lejos.png?m=2','suelo.webp','lejos.webp?m=2','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
 </head>
 <body>
 <canvas id="lienzo" aria-label="Vista del vuelo"></canvas>
 <div id="vuelo" hidden>
+  <div id="orillas" aria-hidden="true"></div><canvas id="nariz" hidden aria-hidden="true"></canvas>
   <div id="etiquetas" aria-hidden="true"></div>
   <div id="ir" hidden></div>
   <div id="zonaP" aria-hidden="true"></div>
   <div id="queVista" role="status" hidden></div>
-  <div class="tira num" id="tira"><div id="tV"><small>nudos</small><b>0</b><i></i></div><div id="tA"><small>pies</small><b>0</b><i></i></div><div id="tR"><small>rumbo</small><b>000</b><i></i></div><div id="tS"><small>pies/min</small><b>0</b></div><div id="tM" hidden><svg id="tMf" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 19-8-4.500-8 4.500z"/></svg><span><b></b><i></i></span></div></div>
+  <div class="tira num" id="tira"><div id="tC"><small>gasolina</small><b>0 %</b></div><div id="tS"><small>pies/min</small><b>0</b></div><div id="tV"><small>nudos</small><b>0</b><i></i></div><div id="tA"><small>pies</small><b>0</b><i></i></div><div id="tR"><small>rumbo</small><b>000</b><i></i></div><div id="tM" hidden><svg id="tMf" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 19-8-4.500-8 4.500z"/></svg><span><b></b><i></i></span></div></div>
   <div id="gira" hidden role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l16 9-16 9 4.500-9z"/></svg><b class="num"></b><span></span></div>
   <div id="guia" role="status"></div>
   <div id="dice" role="status" hidden></div>
@@ -24,7 +25,7 @@
   <div id="frec" hidden></div>
   <div id="aviso" hidden></div>
   <div id="mira" hidden aria-hidden="true"></div>
-  <p class="teclas" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> gira <kbd>↓</kbd> sube <kbd>↑</kbd> baja <kbd>W</kbd><kbd>S</kbd> gas <kbd>F</kbd> flaps <kbd>B</kbd> freno <kbd>Q</kbd><kbd>E</kbd> pedales <kbd>V</kbd> cámara <kbd>H</kbd> limpia</p>
+  <p class="teclas" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> gira <kbd>↓</kbd> sube <kbd>↑</kbd> baja <kbd>W</kbd><kbd>S</kbd> gas <kbd>F</kbd> flaps <kbd>B</kbd> freno <kbd>Q</kbd><kbd>E</kbd> pedales <kbd>V</kbd> cámara <kbd>X</kbd> al frente <kbd>H</kbd> limpia</p>
   <div class="lado" id="lado">
     <button class="redondo" id="bSalir" aria-label="Pausa y salir"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="redondo" id="bVista" aria-label="Cambiar de vista"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -34,14 +35,15 @@
     <button class="redondo ex" id="bSon" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button>
   </div>
   <div class="mandos">
-    <div id="gas" role="slider" aria-label="Gas" aria-valuemin="0" aria-valuemax="100" tabindex="0"><small>Gas</small><i class="num">0</i></div>
-    <div class="botones"><button id="bFlap">Flaps<b>0°</b></button><button id="bTren" hidden>Tren<b>Abajo</b></button><button id="bFreno">Freno<b>Puesto</b></button><button id="bAP" aria-label="Piloto automático">AP<b>No</b></button><button id="bRaton" class="soloPC">Ratón<b>No</b></button></div>
+    <div id="gas" role="slider" aria-label="Gas" aria-valuemin="0" aria-valuemax="100" tabindex="0"><small>Gas<em id="gasR" class="num"></em></small><i class="num">0</i></div>
+    <div class="botones"><button id="bFlap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10c4-3 9-3.500 14-1.500M2 10c4 1.500 8 1.800 11.500 1.500M16.500 11l5 5.500"/></svg>Flaps<b>0°</b></button><button id="bTren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10M8.500 3h7M12 8l4-5"/><circle cx="12" cy="17" r="4"/><path d="M12 17h.01"/></svg>Tren<b>Abajo</b></button><button id="bFreno"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.500"/><path d="M4.500 6a9.500 9.500 0 000 12M19.500 6a9.500 9.500 0 010 12"/></svg>Freno<b>Puesto</b></button><button id="bAP" aria-label="Piloto automático"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v0M4 12.500h5l1.500 1.500h3l1.500-1.500h5M12 14v6"/></svg>AP<b>No</b></button><button id="bRaton" class="soloPC">Ratón<b>No</b></button></div>
     <div id="pie" role="slider" aria-label="Pedales" aria-valuemin="-100" aria-valuemax="100"><em>izq</em><small>Pedales</small><em>der</em><i></i></div>
     <div id="palanca" aria-label="Palanca"><em class="ar">baja</em><em class="ab">sube</em><em class="iz">gira</em><em class="de">gira</em><i></i></div>
   </div>
   <div id="visor" hidden aria-hidden="true"></div>
   <div id="asiento" hidden></div>
   <button id="accion" hidden></button>
+  <button id="bFrente" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.500"/></svg>Centrar vista</button>
   <button id="centra" hidden>Centrar</button>
   <div id="radio" role="status" hidden></div>
 </div>
@@ -58,5 +60,5 @@
 <script>{let m={},c=null;try{m=JSON.parse(localStorage.getItem('cabina-vuela')||'{}');c=JSON.parse(localStorage.getItem('cabina-cartel')||'null')}catch{}const h=+new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',hour12:false,hour:'2-digit'}).format(new Date())%24,o=m.hora??4,g=o===4?(h>=19||h<6?'noche':h===17||h===18||h===6?'ocaso':'dia'):['dia','dia','ocaso','noche'][o],k=(innerWidth<innerHeight?'p':'a')+'-'+g,E=(i)=>document.getElementById(i),q=new URLSearchParams(location.search);
 E('cartel').src=c&&c.k===k?c.d:'img/carga-'+k+'.webp';if(innerWidth>innerHeight)E('carga').classList.add('acostado');if(c&&c.m)E('cgM').textContent=c.m;if(q.get('ir')||q.get('v')){E('cgT').textContent=q.get('ir')?'Vas a bordo':'Tu vuelo';E('cgD').textContent=q.get('ir')?'Alcanzando al avión del radar.':'Se abre directo, sin pasar por el hangar.'}else if(c&&c.t){E('cgT').textContent=c.t;E('cgD').textContent=c.s||''}}</script></div>
 <script src="../queja.js"></script>
-<script>/* en la compu de pruebas van los archivos sueltos; publicado, los juntos de listo/ */{const L=/^(localhost|127\.)/.test(location.hostname)&&!/listo/.test(location.search),s=document.createElement('script');s.type='module';s.src=L?'js/app.js':'listo/app.js?v=84';if(!L)for(const c of [/*L*/'chunk-74JTKYXW.js','motor-IPGK356W.js','chunk-2TAS46KM.js','grafico-QNDP2BSL.js'/*F*/]){const l=document.createElement('link');l.rel='modulepreload';l.href='listo/'+c;document.head.append(l)}document.body.append(s)}</script>
+<script>/* en la compu de pruebas van los archivos sueltos; publicado, los juntos de listo/ */{const L=/^(localhost|127\.)/.test(location.hostname)&&!/listo/.test(location.search),s=document.createElement('script');s.type='module';s.src=L?'js/app.js':'listo/app.js?v=85';if(!L)for(const c of [/*L*/'chunk-74JTKYXW.js','motor-IPGK356W.js','chunk-2TAS46KM.js','grafico-QNDP2BSL.js'/*F*/]){const l=document.createElement('link');l.rel='modulepreload';l.href='listo/'+c;document.head.append(l)}document.body.append(s)}</script>
 </body></html>

@@ -47,6 +47,15 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v85 (28 dic 2026): Gas arreglado, cámara libre y vista de nariz
+
+- El gas: si volaba el automático o el instructor, moverlo no hacía nada. Ahora tomas el mando y te lo dice.
+- Junto a la palanca de gas sale lo que da el motor: rpm, par o N1.
+- El paseo sobre la ciudad arranca parejo, con el gas justo para su velocidad. La Cessna ya no marca 620 rpm sin gas en el aire.
+- Cámara libre: gira con un dedo y ahí se queda, con dos te acercas o te recorres, y Centrar vista la regresa.
+- Vista de nariz: el paisaje completo con velocidad, altura, cabeceo, hacia dónde vas y mapa encima.
+- Datos en una barra delgada abajo y botones con dibujo a un lado; se marcan en naranja mientras algo se mueve.
+
 ## v84 (28 dic 2026): Landorisco y hangar nuevo
 
 - Landorisco: los tres aviones traen la pintura de la aerolínea, con cola de facetas, nombre y emblema. Se puede cambiar en Pintura.
