@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v63 (27 dic 2026): pantalla de carga nueva y entrada más rápida
+
+- La pantalla de carga es tu hangar: la primera vez una foto del avión nuevo a la hora de México, y después la última vista de tu hangar, con tu pintura (`guardaCartel`, en `localStorage`). El avance va en el mismo lugar que el botón «Subirme».
+- `traspaso/motor/listo.mjs` junta `vuela/js`, el motor y three en `vuela/listo/`. En la compu de pruebas se usan los archivos sueltos; `?listo` abre los juntos. **Hay que correrlo antes de publicar** (lo hace el guion de publicar).
+- Modelos en `.z` en vez de `.bin`: 12.2 MB pasan a 2.6 sin perder un dígito (`aprieta` en `base.py`, `desaprieta` en `cessna.js`; hay prueba). Los `.bin` ya no se suben.
+- `sw.js` guarda los modelos y pedazos con huella y ya no los pide de nuevo. Sin red también abre (`sinred.js`).
+- Corregido: el clima de Toluca en el hangar no se pintaba (variable equivocada). Fuera imágenes, listas y estilos sin uso.
+
 ## v62 (27 dic 2026): sonido: radio que no se cae, alarmas y cabina viva
 
 - La torre se callaba para siempre al pasar por la vista «De paso»: el efecto Doppler guardaba un número en `this.vr`, que era la entrada de la radio. Hay una prueba que cuida que ningún nodo se pise.

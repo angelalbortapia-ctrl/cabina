@@ -101,7 +101,6 @@ export function aWgsl(f) {
   b = b.replace(/\batan\(([^,()]*(?:\([^()]*\))?[^,()]*), /g, 'atan2($1, ');
   return { nombre: m[2], codigo: `fn ${m[2]}(${par}) -> ${TI[m[1]]} {${b}}` };
 }
-export const DIBUJOS = ['Clásica', 'Dos tonos', 'Ráfaga', 'De ahora'];
 export const COLORES = { blanco: '#e9e7e0', crema: '#efe4c8', plata: '#b9bec3', amarillo: '#e9b423', rojo: '#a3231d', vino: '#5d1420', azul: '#1d3a5f', cielo: '#3f86c4', verde: '#1f5a3d', naranja: '#d9641e', grafito: '#2b2e33', oro: '#b8892f' };
 
 // de qué color va la matrícula para que se lea: el que toca si contrasta con el avión; si no, el filo, y si no, negro o blanco
