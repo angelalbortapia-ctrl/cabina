@@ -19,7 +19,7 @@ export class Camino {
   vuelta(s) { return Math.abs(ang(this.rumbo(s + 16, 5) - this.rumbo(s, 5))); }
 }
 const MATR = ['XA-QTO', 'XB-QUI', 'XA-QRV', 'XA-QLE', 'XB-QEM'];
-const r2 = [0, 0], HG = { pip: [12.2, 8.6, -.75], rem: [-13, 13, 1.2], car: [-16.3, 14.2, 1.2], ge: [8.0, 5.2, 2.2], ge2: [-9.6, 11.6, .5] };
+const r2 = [0, 0];
 
 export class Vida {
   constructor(escena, mundo, campos) { this.mundo = mundo; this.campos = campos; this.escena = escena; this.g = new T.Group(); this.g.visible = false; escena.add(this.g); this.ic = null; this.listo = false; this.noche = 0; }
@@ -36,7 +36,7 @@ export class Vida {
   _manga() { const g = new T.Group(), p = (h, c) => new T.Mesh(h, new T.MeshStandardMaterial({ color: c, roughness: .8, side: T.DoubleSide })), m = p(new T.CylinderGeometry(.05, .09, 6.4, 10), '#e9e6df'); m.position.y = 3.2; g.add(m); const b = new T.Group(); b.position.y = 6.3; g.add(b); g.tr = []; let pa = b; for (let i = 0; i < 5; i++) { const q = new T.Group(); q.position.x = i ? .72 : .08; q.add(p(new T.CylinderGeometry(.45 - (i + 1) * .055, .45 - i * .055, .72, 14, 1, true).rotateZ(-PI / 2).translate(.36, 0, 0), i % 2 ? '#f4f1ea' : '#ee5a16')); pa.add(q); g.tr.push(q); pa = q; } g.b = b; this.g.add(g); return g; }
 
   /** lo que acompaña a tu avión en la portada: la pipa, el remolcador y dos de plataforma */
-  portada(G) { const p = (n, col, x, z, ry) => { const m = this.malla(n, col); m.position.set(x, 0, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; G.add(m); return m; }; p('pip', '#c0261c', ...HG.pip); p('rem', '#f0b41c', ...HG.rem); p('car', '#2b5d8a', ...HG.car); p('para', '#ff6a1a', ...HG.ge); p('para', '#c9f03a', ...HG.ge2); }
+  portada() { const p = (n, col) => { const m = this.malla(n, col); m.castShadow = m.receiveShadow = true; return m; }; return { pip: p('pip', '#c0261c'), rem: p('rem', '#f0432a'), car: p('car', '#14233b'), ge: p('para', '#ff6a1a'), ge2: p('para', '#c9f03a') }; }
   /** arma el campo «ic» */
   arma(ic) { for (const o of this.cosas || []) this.g.remove(o); this.cosas = []; this.ic = ic; const d = this.D[ic], a = this.mundo.aero[ic]; if (!d) return; const p = this.p = this.mundo.pistas.find((q) => q.ic === ic && q.id1 === d.pista); this.P = a.P; this.usa = !!d.usa; const mete = (o) => { this.cosas.push(o); this.g.add(o); return o; };
     const toma = new Map(); // los que se mueven

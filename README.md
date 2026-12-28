@@ -47,6 +47,12 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v84 (28 dic 2026): Landorisco y hangar nuevo
+
+- Landorisco: los tres aviones traen la pintura de la aerolínea, con cola de facetas, nombre y emblema. Se puede cambiar en Pintura.
+- Hangar nuevo en Toluca, donde cabe un 737 completo. Se ven los tres aviones juntos y nada cambia de tamaño al escoger otro.
+- Medidas contra ficha: al King Air 260 le faltaba medio metro de ala. Los botones traen las siluetas a escala.
+
 ## v83 (28 dic 2026): Cabinas del 737 y del King
 
 - Cabina del 737 MAX 8 con los colores y el acomodo de las fotos: gris azulado, capelo negro, tablero del techo más adelante, asas, brújula en el poste, asientos con borrega y radios con números.
