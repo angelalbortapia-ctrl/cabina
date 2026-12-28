@@ -124,18 +124,21 @@ void main(){
     float s2 = min(s, L-s), at = abs(t); campo = max(campo, 0.8);
     float cuerpo = linea(t, W+7.5, px)*smoothstep(-px-60.0, -58.0, s2);
     if(cuerpo > 0.0){
-      float gr = 0.80+0.22*ru(vEN*vec2(0.05,0.05))+0.12*ru(vec2(s*0.02,t*0.9)); vec3 c = vec3(0.082,0.082,0.086)*gr*(0.90+0.20*mix(0.5,ru(vEN*5.0),cerca));
-      c = mix(c, vec3(0.150,0.147,0.140)*gr, smoothstep(W-0.2,W+0.4,at)); c = mix(c, c*0.82, (1.0-smoothstep(0.05,0.2,abs(fract(t/7.5+0.5)-0.5)*7.5))*cerca*0.6*step(at,W));
-      c *= 1.0-0.16*smoothstep(0.70,0.78,ru(vec2(s*0.011,floor(t/7.5)*3.7+float(k))))*step(at,W);
-      float hu = exp(-pow((s2-420.0)/230.0,2.0)); c = mix(c, vec3(0.022), hu*(0.62*linea(at-3.2,1.6,3.4)+0.35*linea(t,11.0,9.0))*(0.7+0.5*ru(vec2(t*2.0,s*0.01))));
-      float bl = linea(at-(W-1.2), 0.45, px)*step(-1.0,s2);
-      bl = max(bl, linea(t,0.45,px)*step(fract(s/60.0),0.6)*smoothstep(110.0,112.0,s2));
-      bl = max(bl, step(6.0,s2)*step(s2,51.0)*step(1.8,at)*step(at,W-2.6)*smoothstep(0.5+px*0.3,0.5-px*0.3,abs(fract((at-1.8)/3.6)*2.0-0.5)));
-      bl = max(bl, step(300.0,s2)*step(s2,345.0)*(1.0-smoothstep(3.6,3.6+px,abs(at-9.2))));
-      for(int z=0;z<4;z++){ float zs = z==0?150.0:z==1?450.0:z==2?600.0:750.0, zn = z==0?3.0:z==3?1.0:2.0; bl = max(bl, step(zs,s2)*step(s2,zs+22.5)*step(5.0,at)*step(at,5.0+zn*3.3)*step(fract((at-5.0)/3.3),0.55)); }
-      float lado = s < L*0.5 ? 1.0 : -1.0; vec2 nu = vec2((t*lado)/22.0+0.5, (s2-60.0)/26.0);
-      if(nu.x>0.0&&nu.x<1.0&&nu.y>0.0&&nu.y<1.0){ float fila = float(k)*2.0 + (lado>0.0?0.0:1.0), v = textureLod(uNum, vec2(nu.x, 1.0-(fila + 1.0 - nu.y)/16.0), clamp(log2(px*11.6),0.0,5.0)).r; bl = max(bl, smoothstep(0.5-min(px*2.0,0.4),0.5+min(px*2.0,0.4),v)); }
-      float gas = mix(0.72,1.0,ru(vEN*0.9)*0.5+0.5*ru(vEN*4.0)); c = mix(c, vec3(0.64,0.635,0.61), bl*mix(1.0,gas,0.55)*(1.0-0.55*hu*step(at,9.0)));
+      vec2 dx2=dFdx(vEN), dy2=dFdy(vEN); float lt=max(abs(dot(dx2,vec2(a.w,-a.z)))+abs(dot(dy2,vec2(a.w,-a.z))),0.01), ls=max(abs(dot(dx2,a.zw))+abs(dot(dy2,a.zw)),0.01), kk=float(k), carril=floor(t/7.5);
+      float gr = 0.84+0.16*ru(vEN*0.05)+0.20*(ru(vec2(floor(s/141.0+carril*0.37)*5.3,carril*3.7+kk*9.0))-0.5)+0.14*(ru(vec2(s*0.012,t*0.9))-0.5); vec3 c = vec3(0.080,0.080,0.084)*gr*(0.90+0.20*mix(0.5,ru(vEN*5.0),cerca));
+      c = mix(c, vec3(0.150,0.147,0.140)*gr, smoothstep(W-0.2,W+0.4,at)); c *= 1.0-0.26*(1.0-smoothstep(0.05,max(0.2,lt),abs(fract(t/7.5+0.5)-0.5)*7.5))*min(1.0,0.25/lt)*step(at,W);
+      { float q=s+2.6*ru(vec2(t*0.35,floor(s/37.0)*3.1)); c *= 1.0-0.42*(1.0-smoothstep(0.05,max(0.16,ls),abs(fract(q/37.0)-0.5)*37.0))*min(1.0,0.2/ls)*step(at,W)*step(0.35,ru(vec2(floor(q/37.0)*1.7,carril*2.3))); }
+      float h1=(at-3.3)/2.7, h3=t/9.5, ras=mix(0.62, 0.62*ru(vec2(t*2.6,s*0.0065+kk*5.0))+0.55*mix(0.5,ru(vec2(t*8.3,s*0.021)),1.0-smoothstep(0.15,0.7,lt)), 1.0-smoothstep(0.3,1.6,lt)), zona=smoothstep(95.0,360.0,s2)*(1.0-smoothstep(560.0,1250.0,s2));
+      float hu = clamp(zona*(0.95*exp(-h1*h1)+0.50*exp(-h3*h3))*ras*1.25,0.0,0.94); c *= 1.0-0.13*exp(-h1*h1); c = mix(c, vec3(0.0155,0.0155,0.0165), hu);
+      float bl = linea(at-(W-1.2), 0.45, lt)*step(-1.0,s2);
+      { float d=fract(s/60.0)*60.0, da=mix(smoothstep(0.0,max(ls,0.05),d)*(1.0-smoothstep(36.0,36.0+max(ls,0.05),d)),0.6,smoothstep(14.0,40.0,ls)); bl = max(bl, linea(t,0.45,lt)*da*smoothstep(112.0,114.0,s2)); }
+      #define EN1(A,B,X,Q) (smoothstep((A)-(Q)*0.5,(A)+(Q)*0.5,X)*(1.0-smoothstep((B)-(Q)*0.5,(B)+(Q)*0.5,X)))
+      bl = max(bl, EN1(6.0,51.0,s2,ls)*step(1.5,at)*step(at,W-3.0)*mix(1.0-smoothstep(0.5-lt*0.28,0.5+lt*0.28,abs(fract((at-1.6)/3.15)*2.0-0.5)),0.5,smoothstep(1.6,3.4,lt)));
+      bl = max(bl, EN1(300.0,345.0,s2,ls)*EN1(9.0,18.0,at,lt));
+      for(int z=0;z<5;z++){ float zs = z==0?150.0:z==1?450.0:z==2?600.0:z==3?750.0:900.0, zn = z==0?3.0:z>2?1.0:2.0; bl = max(bl, EN1(zs,zs+22.5,s2,ls)*step(9.0,at)*step(at,9.0+zn*3.3)*mix(step(fract((at-9.0)/3.3),0.55),0.55,smoothstep(1.2,3.0,lt))); }
+      float lado = s < L*0.5 ? 1.0 : -1.0; vec2 nu = vec2((t*lado)/22.0+0.5, (s2-57.0)/44.0);
+      if(nu.x>0.0&&nu.x<1.0&&nu.y>0.0&&nu.y<1.0){ float fila = kk*2.0 + (lado>0.0?0.0:1.0); bl = max(bl, textureGrad(uNum, vec2(nu.x, 1.0-(fila + 1.0 - nu.y)/16.0), vec2(lt/22.0,0.0), vec2(0.0,ls/704.0)).r); }
+      float gas = smoothstep(0.25,0.6,0.5*ru(vEN*0.9)+0.5*ru(vEN*vec2(3.1,3.7))); c = mix(c, vec3(0.70,0.70,0.68)*(0.87+0.16*ru(vEN*1.3)), bl*mix(0.78,0.98,gas)*(1.0-0.72*hu));
       float ch = step(s2,-2.0); vec2 cv = vec2(at, -s2); c = mix(c, vec3(0.55,0.37,0.03), ch*(1.0-smoothstep(0.45,0.45+px,abs(fract((cv.y-cv.x*0.8)/15.0)-0.5)*15.0))*step(at,W)*0.85);
       pav = mix(pav, c, cuerpo); asf = max(asf, cuerpo); reflec *= 1.0-cuerpo; } }
   luz += uNoche*vec3(1.0,0.86,0.62)*0.055*reflec;
@@ -192,7 +195,7 @@ export class Mundo {
     this.pistas = lista.slice(0, 6).map((p, k) => { const a = aLocal(p.la1, p.lo1), b = aLocal(p.la2, p.lo2), L = Math.hypot(b.e - a.e, b.n - a.n), ue = (b.e - a.e) / L, un = (b.n - a.n) / L, q = { ...p, e0: a.e, n0: a.n, e1: b.e, n1: b.n, L, ue, un, rumbo: Math.atan2(ue, un) }; this._mete(q, k); return q; }); this.base = this.pistas; this.todas = this.pistas; this.ptV = 0;
     this.u.uNP.value = this.pistas.length; this.tNum.needsUpdate = true;
   }
-  _mete(p, k) { const x = this.num.getContext('2d'); this.u.uPista.value[k].set(p.e0, p.n0, p.ue, p.un); this.u.uPista2.value[k].set(p.L, p.elev, p.elev, p.ancho); x.textAlign = 'center'; x.textBaseline = 'middle'; [p.id1, p.id2].forEach((id, j) => { const nu = id.replace(/[A-Z]/g, ''), le = id.replace(/[0-9]/g, ''), y0 = (k * 2 + j) * 256; x.fillStyle = '#000'; x.fillRect(0, y0, 256, 256); x.fillStyle = '#fff'; x.font = '700 152px Arial Narrow, Arial, sans-serif'; x.fillText(nu, 128, y0 + (le ? 176 : 132)); if (le) { x.font = '700 96px Arial, sans-serif'; x.fillText(le, 128, y0 + 52); } }); }
+  _mete(p, k) { const x = this.num.getContext('2d'); this.u.uPista.value[k].set(p.e0, p.n0, p.ue, p.un); this.u.uPista2.value[k].set(p.L, p.elev, p.elev, p.ancho); x.textAlign = 'center'; x.textBaseline = 'middle'; [p.id1, p.id2].forEach((id, j) => { const nu = id.replace(/[A-Z]/g, ''), le = id.replace(/[0-9]/g, ''), y0 = (k * 2 + j) * 256; x.fillStyle = '#000'; x.fillRect(0, y0, 256, 256); x.fillStyle = '#fff'; /* la casilla mide 22 x 44 m: 18 m de alto son 105 puntos y a lo ancho todo va al doble */ x.font = '700 146px Arial, sans-serif'; const po = (q, y, k) => { x.save(); x.translate(128, y0 + y); x.scale(k, 1); x.fillText(q, 0, 0); x.restore(); }; if (le) { po(nu, 66, 1.12); po(le, 200, 1.12); } else po(nu, 192, 1.12); }); }
   /** false si ahí hay mar o está pegado a la orilla */
   tierra(n, e) { const V = this.ven, C = this.u.uVC.value; if (!V || C.z <= 0) return true; const i = Math.round((e - C.x) / VE), j = Math.round((C.y - n) / VO); return i < 0 || j < 0 || i >= VN || j >= VN || V.f[(j * VN + i) * 4 + 3] > 131; }
   /** las pistas del aeropuerto de fuera que quede cerca ocupan los dos últimos lugares; lista vacía las quita */

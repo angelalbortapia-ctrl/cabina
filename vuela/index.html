@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#b7c4cf">
 <link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/icon-180.png">
-<link rel="stylesheet" href="estilo.css?v=81"><link rel="stylesheet" href="../queja.css">
+<link rel="stylesheet" href="estilo.css?v=82"><link rel="stylesheet" href="../queja.css">
 <script>addEventListener('error',(e)=>{if(!window.__listo&&e.message)document.getElementById('cargaT').textContent='No se pudo abrir el simulador en este aparato. Cierra otras apps y vuelve a entrar.'});window.__pre={};for(const u of ['relieve.webp','lejos.png?m=2','suelo.webp','lejos.webp?m=2','capas.webp'])__pre['datos/'+u]=fetch('datos/'+u).catch(()=>null)</script>
 </head>
 <body>
@@ -58,5 +58,5 @@
 <script>{let m={},c=null;try{m=JSON.parse(localStorage.getItem('cabina-vuela')||'{}');c=JSON.parse(localStorage.getItem('cabina-cartel')||'null')}catch{}const h=+new Intl.DateTimeFormat('en-US',{timeZone:'America/Mexico_City',hour12:false,hour:'2-digit'}).format(new Date())%24,o=m.hora??4,g=o===4?(h>=19||h<6?'noche':h===17||h===18||h===6?'ocaso':'dia'):['dia','dia','ocaso','noche'][o],k=(innerWidth<innerHeight?'p':'a')+'-'+g,E=(i)=>document.getElementById(i),q=new URLSearchParams(location.search);
 E('cartel').src=c&&c.k===k?c.d:'img/carga-'+k+'.webp';if(innerWidth>innerHeight)E('carga').classList.add('acostado');if(c&&c.m)E('cgM').textContent=c.m;if(q.get('ir')||q.get('v')){E('cgT').textContent=q.get('ir')?'Vas a bordo':'Tu vuelo';E('cgD').textContent=q.get('ir')?'Alcanzando al avión del radar.':'Se abre directo, sin pasar por el hangar.'}else if(c&&c.t){E('cgT').textContent=c.t;E('cgD').textContent=c.s||''}}</script></div>
 <script src="../queja.js"></script>
-<script>/* en la compu de pruebas van los archivos sueltos; publicado, los juntos de listo/ */{const L=/^(localhost|127\.)/.test(location.hostname)&&!/listo/.test(location.search),s=document.createElement('script');s.type='module';s.src=L?'js/app.js':'listo/app.js?v=81';if(!L)for(const c of [/*L*/'chunk-74JTKYXW.js','motor-A7JRB6ZP.js','chunk-2TAS46KM.js','grafico-F4HIERZ7.js'/*F*/]){const l=document.createElement('link');l.rel='modulepreload';l.href='listo/'+c;document.head.append(l)}document.body.append(s)}</script>
+<script>/* en la compu de pruebas van los archivos sueltos; publicado, los juntos de listo/ */{const L=/^(localhost|127\.)/.test(location.hostname)&&!/listo/.test(location.search),s=document.createElement('script');s.type='module';s.src=L?'js/app.js':'listo/app.js?v=82';if(!L)for(const c of [/*L*/'chunk-74JTKYXW.js','motor-L3CYQPU4.js','chunk-2TAS46KM.js','grafico-2EUFFL2M.js'/*F*/]){const l=document.createElement('link');l.rel='modulepreload';l.href='listo/'+c;document.head.append(l)}document.body.append(s)}</script>
 </body></html>
