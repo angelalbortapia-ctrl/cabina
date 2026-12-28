@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v81 (28 dic 2026): aproximación derecha y física
+
+- Aproximación: la cámara de la cabina miraba 7 a 10 grados a la derecha y por eso la pista salía chueca; ya mira al frente. El túnel se tendía desde el avión; ahora está clavado sobre el eje de la pista a 3 grados (`Senda` y `senda3` en `hud.js`) y en la final reemplaza a los aros.
+- Las finales empiezan hechas (`finalYa`): en el eje, bajando a 3 grados, con flaps, a su velocidad, compensado y ya atravesado si hay viento cruzado. `Avion.asienta()` resuelve el equilibrio.
+- 737: a fondo a 35,000 pies pasaba de 600 nudos; ya hay resistencia por Mach y el empuje cae más con la altura. `ficha.mjs` ya lo revisa contra los datos de SKYbrary del 737-800.
+- Mandos: se ponen duros con la velocidad (`vA`) y cada avión gira a su ritmo (`lim`): el 737 levanta la nariz a unos 3.5 grados por segundo y tarda en ladearse.
+- Suelto, el avión guarda su velocidad compensada: si quitas gas baja, si metes sube (`comp`).
+- El redondeo del instructor en el 737 flotaba y caía; de 12 aterrizajes de prueba el peor pasó de 645 a 433 pies por minuto. `aterriza.mjs` ya incluye el 737; `recorta.mjs` mide cómo contesta cada avión.
+- Sin comprobar: cómo se siente en un iPhone real.
+
 ## v80 (28 dic 2026): 737 con los planos de Boeing
 
 - 737 medido sobre los dibujos del 737-8 en el manual de Boeing para aeropuertos (D6-38A004 rev. K, hojas 2-10 y 2-14; el propio manual da +/- 15 cm). La v78 estaba medida sobre una foto y salía corta de atrás y ancha de nariz.
