@@ -17,3 +17,4 @@ Piel, telas y metal: Leather05, Fabric02, Fabric03 y Metal07 de cc0textures.com 
 ## Frases del viaje con historia (`vuela/datos/voz2/viaje.bin`)
 
 Hechas con el mismo modelo y la misma licencia que el resto de `voz2` (Supertonic 3). Son voces simuladas.
+- `campo.json`: derivado de lo mismo (calles, orillas y plantas); la forma de las terminales y los puestos son hechos para esta app.

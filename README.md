@@ -47,6 +47,10 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v69 (27 dic 2026): Aeropuertos
+
+AICM y Toluca se levantan con su plano real: terminales con cristales y pasillos, hangares de lámina, rayas de rodaje, dobles rayas y letreros antes de cada pista, luces azules y reflectores de noche. Cuernavaca, Puebla y Santa Lucía llevan rayas, letreros y hangares. Los aviones de línea estacionados son nuevos. La forma de las terminales y los lugares de estacionamiento van a ojo.
+
 ## v68 (27 dic 2026): la física contra la ficha
 
 - `traspaso/pruebas/ficha.mjs` (y `tests/ficha.test.js`) vuela los dos aviones a peso máximo y los compara con el manual de la 172S y la hoja de Textron: subida, crucero, despegue, frenada, planeo y pérdida. Falla si algo se aleja.
