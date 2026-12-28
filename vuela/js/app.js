@@ -39,7 +39,7 @@ import { cuenta } from './carrera.js';
 import { dicho, Casa, climas } from './casa.js';
 import { Inclina, hayInclina } from './inclina.js';
 import { Lluvia, Humo, Cabeza } from './sentir.js';
-const VER = 67; // la pone sube.sh
+const VER = 68; // la pone sube.sh
 const $ = (i) => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), MN = 1852, VAR = 4.5 * D2R, nf = (n) => Math.round(n).toLocaleString('es-MX');
 const AERO = [
   { ic: 'MMMX', nom: 'AICM', id1: '05L', id2: '23R', la1: 19.427601, lo1: -99.0905, la2: 19.4457, lo2: -99.058197, elev: 7316 * FT, ancho: 45 },
@@ -58,7 +58,9 @@ let mem = {}; try { mem = JSON.parse(localStorage.getItem('cabina-vuela') || '{}
 const lienzo = $('lienzo'); let rend = null, mot = null; mem.motor ??= 1; function abreGL() { rend = new T.WebGLRenderer({ canvas: lienzo, antialias: true, stencil: true, powerPreference: 'high-performance' }); rend.toneMapping = T.ACESFilmicToneMapping; rend.autoClear = false; rend.shadowMap.enabled = true; rend.shadowMap.type = T.PCFShadowMap; rend.debug.checkShaderErrors = !!window.__pruebas; }
 const E1 = new T.Scene(), E2 = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 3, 600000), cam2 = new T.PerspectiveCamera(55, 1, .06, 400);
 const mundo = new Mundo(E1); { const f = mundo.enPista.bind(mundo); mundo.enPista = (n, e) => f(n, e) || enMonumento(n, e); } let sis, azo, cielo, nubes, edif, arb, campos, vida, traeVida, traf, grab, vivo, aire = null, avi, sol1, sol2, hem1, hem2, sombra, papi, aros = [], panel, pmrem; const son = new Sonido();
-const av = new Avion({ suelo: (n, e) => mundo.altura(n, e), atm: (h) => atmosfera(h, ...aireDe), viento, giro }), apo = new Apoyo(av); const AIRE = [2230, 17, 1024]; let aireDe = AIRE, horaF = null, alza = 0; const radio = new Radio($('radio')), pil = new Piloto(av), ins = new Instructor(av, pil), ap = { on: false }; const raf = [0, 0, 0, 0]; let llueve = 0, agua, humo; const cabeza = new Cabeza(); let vto = [0, 0], turb = .5;
+// pista seca, mojada (agarra casi la mitad) o terreno suelto lejos de un aeropuerto
+const PISO = { seca: [0, 1, .0015], mojada: [.004, .58, .0015], campo: [.075, .7, .028] }; function piso(n, e) { let d = 1e9; for (const p of mundo.pistas) { const x = e - p.e0, y = n - p.n0, s = x * p.ue + y * p.un; d = Math.min(d, Math.hypot(Math.max(-s, s - p.L, 0), x * p.un - y * p.ue)); } return d > 1500 && !mundo.enPista(n, e) ? PISO.campo : llueve > .25 ? PISO.mojada : PISO.seca; }
+const av = new Avion({ suelo: (n, e) => mundo.altura(n, e), atm: (h) => atmosfera(h, ...aireDe), viento, giro, piso }), apo = new Apoyo(av); const AIRE = [2230, 17, 1024]; let aireDe = AIRE, horaF = null, alza = 0; const radio = new Radio($('radio')), pil = new Piloto(av), ins = new Instructor(av, pil), ap = { on: false }; const raf = [0, 0, 0, 0]; let llueve = 0, agua, humo; const cabeza = new Cabeza(); let vto = [0, 0], turb = .5;
 // alza: el viento que dice el reporte es el de la pista y arriba crece
 const vk = (k) => av.A.vk(k);
 const mont = new Montana((n, e) => mundo.altura(n, e)); let cerros = 1;

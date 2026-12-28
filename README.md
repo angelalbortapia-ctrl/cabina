@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v68 (27 dic 2026): la física contra la ficha
+
+- `traspaso/pruebas/ficha.mjs` (y `tests/ficha.test.js`) vuela los dos aviones a peso máximo y los compara con el manual de la 172S y la hoja de Textron: subida, crucero, despegue, frenada, planeo y pérdida. Falla si algo se aleja.
+- Se ajustó `vuelo.js`: la hélice de paso fijo rinde poco parada (`heli`), resistencia, frenos (`fre`) y sustentación con flaps del King. La Cessna ya no despega en la mitad de pista.
+- Suelo (`piso` en app.js): pista mojada agarra poco más de la mitad; lejos de un aeropuerto el terreno frena y brinca.
+- `arbitro.py` compara la respuesta con la c172p de JSBSim, solo como referencia: el alabeo quedaba lento y se subió el alerón. JSBSim no logró compensar esa Cessna, así que la comparación es aproximada.
+- El instructor dice las velocidades del King cuando vuela el King.
+- `traspaso/pruebas/todos.sh c|k`: el instructor vuela cada vuelo del menú.
+- No comparable: la frenada del King (la app usa reversa y la hoja no dice).
+
 ## v67 (27 dic 2026): aviones con lámina de verdad
 
 - `cabLamina`, `cabTono` y `cabRe` en `pintura.js`: la lámina se hunde en las costillas y ondula entre remaches, cada panel tiene su tono y su mugre en la junta, y las filas de remaches ya no desaparecen de lejos.
