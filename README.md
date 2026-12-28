@@ -47,6 +47,13 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v64 (27 dic 2026): la pantalla ya no se apaga al volar
+
+- Al volar inclinando el teléfono nadie toca la pantalla y el iPhone la apagaba. `vuela/js/despierta.js` pide que siga prendida mientras hay vuelo, vuelo en vivo o repetición, y la suelta en el menú y en pausa.
+- iOS quita el permiso al salir de la app: se vuelve a pedir al regresar y, si lo niega, en el siguiente toque.
+- En la app puesta en la pantalla de inicio hace falta iOS 18.4 o más nuevo; en Safari, 16.4.
+- Probado con `tests/despierta.test.js` y `traspaso/pruebas/despierta.js` (permiso simulado). Falta verlo en un iPhone real.
+
 ## v63 (27 dic 2026): pantalla de carga nueva y entrada más rápida
 
 - La pantalla de carga es tu hangar: la primera vez una foto del avión nuevo a la hora de México, y después la última vista de tu hangar, con tu pintura (`guardaCartel`, en `localStorage`). El avance va en el mismo lugar que el botón «Subirme».
