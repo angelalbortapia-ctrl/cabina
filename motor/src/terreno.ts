@@ -70,8 +70,8 @@ export function crearTerreno(o: { mundo: any; marco: Marco; aire: any; sombraNub
     pistas.forEach((p, k) => { if (!!p.mx !== mx) return; const q = en.sub(vec2(p.e0, p.n0)).toVar(), s = q.x.mul(p.ue).add(q.y.mul(p.un)).toVar(), t = q.x.mul(p.un).sub(q.y.mul(p.ue)).toVar(), W = f(p.W);
       If(abs(t).lessThan(W.add(40)).and(s.greaterThan(-80)).and(s.lessThan(f(p.L).add(80))), () => {
         const s2 = min(s, f(p.L).sub(s)).toVar(), at = abs(t).toVar(); campo.assign(max(campo, smoothstep(W.add(12), W.add(39), abs(t)).oneMinus().mul(smoothstep(f(-79), f(-25), min(s, f(p.L).sub(s)))).mul(.85))); const cuerpo = linea(t, W.add(7.5), px).mul(smoothstep(px.negate().sub(60), f(-58), s2)).toVar();
-        const gr = ru(en.mul(.05)).mul(.22).add(.80).add(ru(vec2(s.mul(.02), t.mul(.9))).mul(.12)), c = vec3(.082, .082, .086).mul(gr).mul(mix(f(.5), ru(en.mul(5)), cer).mul(.2).add(.9)).toVar();
-        c.assign(mix(c, vec3(.150, .147, .140).mul(gr), smoothstep(W.sub(.2), W.add(.4), at))); c.mulAssign(f(1).sub(smoothstep(f(.05), f(.2), abs(fract(t.div(7.5).add(.5)).sub(.5)).mul(7.5)).oneMinus().mul(cer).mul(.12).mul(step(at, W))));
+        const gr = ru(en.mul(.05)).mul(.22).add(.80).add(ru(vec2(s.mul(.02), t.mul(.9))).mul(.12)), c = vec3(.108, .106, .105).mul(gr).mul(mix(f(.5), ru(en.mul(5)), cer).mul(.2).add(.9)).toVar();
+        c.assign(mix(c, vec3(.165, .160, .150).mul(gr), smoothstep(W.sub(.2), W.add(.4), at))); c.mulAssign(f(1).sub(smoothstep(f(.05), f(.2), abs(fract(t.div(7.5).add(.5)).sub(.5)).mul(7.5)).oneMinus().mul(cer).mul(.12).mul(step(at, W))));
         c.mulAssign(f(1).sub(smoothstep(f(.70), f(.78), ru(vec2(s.mul(.011), floor(t.div(7.5)).mul(3.7).add(k)))).mul(.16).mul(step(at, W))));
         const hz = s2.sub(420).div(230), hu = exp(hz.mul(hz).negate()); c.assign(mix(c, vec3(.022), hu.mul(linea(at.sub(3.2), f(1.6), f(3.4)).mul(.62).add(linea(t, f(11), f(9)).mul(.35))).mul(ru(vec2(t.mul(2), s.mul(.01))).mul(.5).add(.7))));
         const bl = linea(at.sub(W.sub(1.2)), f(.45), px).mul(step(f(-1), s2)).toVar(); bl.assign(max(bl, linea(t, f(.45), px).mul(step(fract(s.div(60)), f(.6))).mul(smoothstep(f(110), f(112), s2))));
@@ -81,6 +81,9 @@ export function crearTerreno(o: { mundo: any; marco: Marco; aire: any; sombraNub
         // números de la pista: la misma plana de letras del simulador de antes
         { const fin = step(f(p.L).mul(.5), s), nu = vec2(mix(t, t.negate(), fin).div(22).add(.5), s2.sub(60).div(26)).toVar(), y = fin.add(k * 2); const w = step(f(0), nu.x).mul(step(nu.x, f(1))).mul(step(f(0), nu.y)).mul(step(nu.y, f(1))); bl.assign(max(bl, numT.sample(vec2(clamp(nu.x, f(0), f(1)), f(1).sub(y.add(f(1).sub(clamp(nu.y, f(.004), f(.996)))).div(16)))).r.mul(w))); }
         c.assign(mix(c, vec3(.62, .62, .60).mul(ru(en.mul(vec2(1.3, 1.3))).mul(.2).add(.85)), bl.mul(.92))); pav.assign(mix(pav, c, cuerpo)); asf.assign(max(asf, cuerpo)); }); });
+    // de cerca: piedra del asfalto, sellos de chapopote en las grietas y pintura gastada
+    { const c1 = smoothstep(f(.10), f(.55), pm).oneMinus().toVar(); If(c1.mul(asf).greaterThan(.01), () => { const c0 = smoothstep(f(.012), f(.05), pm).oneMinus(), gz = ru(en.mul(61)).mul(.55).add(ru(en.mul(143)).mul(.45)), gm = ru(en.mul(13)).mul(.5).add(ru(en.mul(29)).mul(.5)), on = ru(en.mul(.13)).add(ru(en.mul(.9)).mul(.10)).add(ru(en.mul(4.7)).mul(.018)), gri = smoothstep(px.mul(.012).add(.0022), px.mul(.03).add(.0050), abs(on.sub(.56))).oneMinus().mul(smoothstep(f(.45), f(.6), ru(en.mul(.031).add(4))));
+        pav.mulAssign(mix(f(1), gm.mul(.55).add(.72), c1)); pav.mulAssign(mix(f(1), gz.mul(1.15).add(.42), c0)); pav.assign(mix(pav, vec3(.030), gri.mul(c1).mul(.75))); }); }
     const pasto = mix(vec3(.135, .120, .058), vec3(.085, .105, .036), ru(en.mul(.013))).mul(mix(f(.5), ru(en.mul(1.7)).mul(.6).add(ru(en.mul(8.3)).mul(.4)), cer).mul(1.1).add(.45)); col.assign(mix(col, pasto, campo.mul(asf.oneMinus()).mul(cer.mul(.55).add(.25)))); col.assign(mix(col, pav, asf)); plano.assign(asf);
     return vec4(col, plano);
   });

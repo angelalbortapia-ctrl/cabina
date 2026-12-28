@@ -50,9 +50,9 @@ def cascara(enc=0., s0=0., s1=ZB, paso=1., huecos=True):
 def marco(L, a, d0=-.004, d1=.012, alto=.004):
     A_, B_ = desfasa(L, d0), desfasa(L, d1); g = lambda Q: (np.array([Sp(s, cl(t / LT)) for s, t in Q]), np.array([Snn(s, cl(t / LT)) for s, t in Q])); A, na = g(A_); B, nb = g(B_); M = (A + B) / 2; n = na + nb; n /= np.linalg.norm(n, axis=1, keepdims=True); G = [A - na * .002, A + na * alto * .75, M + n * alto, B + nb * alto * .75, B - nb * .010]; return rejilla(np.array(G).transpose(1, 0, 2), a, cu=True, tope=70)
 def fuselaje():
-    P, N, f, en = cascara(); piel = Malla(); piel.tri(P[f[en == 0]], N[f[en == 0]], cod(KF, .28)); vid = Malla(); w = en > 0; vid.tri(P[f[w]], N[f[w]], (.02, .025, .03, 0, .05, 0)); m = Malla(); g = (*lin('#1c1d20'), 0, .55, 0)
-    for l in (PAR, TRI, LAD): m.junta(marco(l, g))
-    for l in VEN: m.junta(marco(l, (*lin('#c9ccd0'), 0, .3, .6), -.010, .006, .003))
+    P, N, f, en = cascara(paso=.62); piel = Malla(); piel.tri(P[f[en == 0]], N[f[en == 0]], cod(KF, .28)); vid = Malla(); w = en > 0; vid.tri(P[f[w]], N[f[w]], (.02, .025, .03, 0, .05, 0)); m = Malla(); g = (*lin('#1c1d20'), 0, .55, 0)
+    for l in (PAR, TRI, LAD): m.junta(marco(l, g, -.010, .014, .007))
+    for l in VEN: m.junta(marco(l, (*lin('#b9bdc2'), 0, .24, .85), -.016, .010, .007))
     return piel, vid, m
 # ---- ala: tramo central recto y ala de afuera en flecha hacia adelante del borde de salida
 XK, XT = 3.14, 8.06; DIE = .1045
@@ -200,3 +200,24 @@ def adentro():
     for s, sg, c in ((8.6, -1, cod(19, .9)),): A = [Sp(s, t, .045) for t in np.linspace(0, 1, 40)]; A = A + [p * [-1, 1, 1] for p in A[::-1]]; ce = np.mean(A, 0); q = malla([[ce, A[i], A[(i + 1) % 80]] for i in range(80)], c); q.N[0][:] = [0, 0, sg]; m.junta(q)
     for sx in (-1, 1): m.junta(caja((sx * .50, 1.75 - H0, 3.62 - S0), (.42, 1.35, .03), cod(19, .9), .01))   # medio mamparo entre cabina y pasajeros
     return m
+
+# letreros: misma hoja que la Cessna (vuela/js/letreros.js)
+def letrero(i, sg, s0, s1, h0, h1, n=6, k=3):
+    A = [[Sp(s, Th(s, h)) + Snn(s, Th(s, h)) * .0035 for h in np.linspace(h0, h1, k)] for s in np.linspace(s0, s1, n)]; N = [[Snn(s, Th(s, h)) for h in np.linspace(h0, h1, k)] for s in np.linspace(s0, s1, n)]; P, Q, U = [], [], []; F = np.array([sg, 1, 1.])
+    for a in range(n - 1):
+        for b in range(k - 1):
+            for t in (((a, b), (a + 1, b), (a + 1, b + 1)), ((a, b), (a + 1, b + 1), (a, b + 1))): P.append([A[x][y] * F for x, y in t]); Q.append([N[x][y] * F for x, y in t]); U.append([((x / (n - 1) if sg < 0 else 1 - x / (n - 1)), 1 - (i + 1 - y / (k - 1)) / 24) for x, y in t])
+    m = Malla(); m.tri(P, Q, (1, 1, 1, 0, .3, 0), U); return m
+def letrero_ala(i, s, x0, x1, u0, u1, n=6, k=3):
+    P, Q, U = [], [], []; f = lambda x, u: pt(x, u, float(perf(est(x)[4], [u])[1][0])) * [s, 1, 1]
+    A = [[f(x, u) + [0, .004, 0] for u in np.linspace(u0, u1, k)] for x in np.linspace(x0, x1, n)]
+    for a in range(n - 1):
+        for b in range(k - 1):
+            for t in (((a, b), (a + 1, b), (a + 1, b + 1)), ((a, b), (a + 1, b + 1), (a, b + 1))): P.append([A[x][y] for x, y in t]); Q.append([[0, 1, 0]] * 3); U.append([((x / (n - 1) if s > 0 else 1 - x / (n - 1)), 1 - (i + 1 - (1 - y / (k - 1))) / 24) for x, y in t])
+    m = Malla(); m.tri(P, Q, (1, 1, 1, 0, .3, 0), U); return m
+def letreros_k():
+    m = Malla(); n = m.junta
+    for s in (-1, 1):
+        n(letrero(11, s, 2.86, 3.52, 1.40, 1.457), letrero(1, s, 2.3, 2.75, 1.24, 1.28), letrero(12, s, 1.16, 1.62, 1.97, 2.01), letrero(10, s, 7.66, 8.06, 1.70, 1.735), letrero(8, s, 10.30, 10.78, 2.02, 2.26, 6, 6))
+        n(letrero_ala(4, s, 3.6, 4.3, .69, .73), letrero_ala(13, s, 4.18, 4.72, .35, .39), letrero_ala(4, s, 5.4, 6.1, .69, .735))
+    n(letrero(14, 1, 4.95, 5.40, 1.95, 1.99), letrero(0, -1, 6.98, 7.22, 1.86, 1.89), letrero(6, 1, 1.24, 1.54, 1.55, 1.58)); return m

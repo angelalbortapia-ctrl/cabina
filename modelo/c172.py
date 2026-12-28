@@ -334,3 +334,17 @@ def calca_ala(s, arriba, x0=2.75, x1=4.85, u0=.20, u1=.62, n=12, k=8):
     return _paño(m, P, N, U)
 def _paño(m, P, N, U):
     n, k, _ = P.shape; I = [[(i, j), (i + 1, j), (i + 1, j + 1)] for i in range(n - 1) for j in range(k - 1)] + [[(i, j), (i + 1, j + 1), (i, j + 1)] for i in range(n - 1) for j in range(k - 1)]; f = lambda A: np.array([[A[a] for a in t] for t in I]); return m.tri(f(P), f(N), (1, 1, 1, 0, .3, 0), f(U))
+
+# ---------------- letreros: (texto en el atlas de letreros.js, fila) -> pañitos sobre la forma
+FIL = 24
+def _uv(U, i): return np.stack([U[..., 0], 1 - (i + 1 - U[..., 1]) / FIL], -1)
+def letrero(i, s, z0, z1, y0, y1, n=6, k=3):
+    m = calca_lado(s, z0, z1, y0, y1, n, k); m.UV = [_uv(u, i) for u in m.UV]; return m
+def letrero_ala(i, s, arriba, x0, x1, u0, u1): m = calca_ala(s, arriba, x0, x1, u0, u1, 6, 3); m.UV = [_uv(u, i) for u in m.UV]; return m
+def letreros():
+    m = Malla(); n = m.junta
+    for s in (-1, 1):
+        n(letrero(0, s, .32, .60, -.030, -.006), letrero(1, s, .02, .48, -.565, -.525), letrero(2, s, 4.02, 4.44, .012, .048), letrero_ala(3, s, True, 1.12, 1.72, .355, .39), letrero_ala(4, s, True, .70, 1.30, .655, .69), letrero_ala(4, s, True, 1.95, 2.55, .655, .69), letrero_ala(9, s, False, 3.55, 3.89, .34, .362))
+        n(letrero(5, s, -1.02, -.70, -.42, -.392), letrero(10, s, 1.36, 1.66, -.025, .001))
+        n(letrero(8, s, 3.62, 3.95, -.085, .070, 6, 6))
+    n(letrero(6, -1, 1.36, 1.66, -.44, -.415), letrero(7, 1, 4.42, 4.60, -.02, .012)); return m
