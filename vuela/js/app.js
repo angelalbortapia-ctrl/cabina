@@ -24,7 +24,7 @@ import { Radio } from './radio.js';
 import { Ir, dentro } from './ir.js';
 import { Hangar } from './hangar.js';
 import { Alarmas } from './alarmas.js';
-import { Repite } from './repite.js';
+import { Repite } from './repite.js'; import { Despierta } from './despierta.js';
 import { Piloto } from './piloto.js';
 import { Instructor } from './instructor.js';
 import { AEROMX, TODASMX, cercaMx, casasMx, tine, traeUrbe, planViaje, VIAJA } from './aeromx.js'; import { rutas } from './rutas.js'; import { largos } from './largo.js';
@@ -38,7 +38,7 @@ import { cuenta } from './carrera.js';
 import { dicho, Casa, climas } from './casa.js';
 import { Inclina, hayInclina } from './inclina.js';
 import { Lluvia, Humo, Cabeza } from './sentir.js';
-const VER = 63; // la pone sube.sh
+const VER = 64; // la pone sube.sh
 const $ = (i) => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), MN = 1852, VAR = 4.5 * D2R, nf = (n) => Math.round(n).toLocaleString('es-MX');
 const AERO = [
   { ic: 'MMMX', nom: 'AICM', id1: '05L', id2: '23R', la1: 19.427601, lo1: -99.0905, la2: 19.4457, lo2: -99.058197, elev: 7316 * FT, ancho: 45 },
@@ -426,6 +426,7 @@ let clima; function portada() { if (mem.avion !== 'k' || hangarAv.k) ponAv(mem.a
 function ponCielo() { const c = estado === 'portada' ? clima : null; { const g = c && /lluvia|chubascos|tormenta|llovizna/.test(c.tie) ? .8 : 0; if (estado === 'portada') { llueve = mem.llueve ? .8 : g ? (c.tie === 'llovizna' ? .35 : .65) : 0; if (g !== gris) { gris = g; luz(); } } } nubes.cubre = mem.llueve ? 1 : c?.cubre ?? null; mundo.u.uVis.value = c?.vis != null && c.vis < 6 ? cl(c.vis * 6500, 4500, 90000) : 90000; }
 let casa = null, campV = null; const PV = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
 // si dejaste la app abierta y ya hay otra versión, se recarga sola en el hangar
+const despierta = new Despierta(() => (estado === 'vuelo' && !S.pausa) || estado === 'ir' || estado === 'repite');
 async function otraVer() { if (window.__pruebas || document.hidden || estado !== 'portada' || !$('hojaC').hidden) return; try { const j = await (await fetch('../version.json?' + Date.now(), { cache: 'no-store' })).json(); if (j.v > VER && sessionStorage.getItem('vuela-rl') !== String(j.v)) { sessionStorage.setItem('vuela-rl', j.v); location.reload(); } } catch { } } document.addEventListener('visibilitychange', () => setTimeout(otraVer, 600));
 function abreCasa() { casa ||= new Casa({ ver: VER, viaja: VIAJA, KX, KY, climas: () => CL, campos: () => campV ||= Object.fromEntries(Object.keys(VIAJA).map((ic) => { const p = mundo.todas.find((q) => q.ic === ic); return [ic, { e: p.e0, n: p.n0 }]; })), mio: Object.assign(mio, { libro: () => hojaBitacora({ mem, nombre: (id) => VUELOS.find((v) => v.id === id)?.t || 'Vuelo', abre: (h, c) => casa.abre(h, c) }) }), ruta: plR, mem, VUELOS, guarda, graf, motor: (x) => { mem.motor = x; mem.abre = 0; mem.motorNo = ''; guarda(); location.reload(); }, horas: HORAS, luz: () => luz(), aviso: avisoVivo, ir: otroIr, tact: TACT, queja: (p) => window.Queja?.abre(p === 'vuelo' ? 'vuelo ' + (ac?.id || '') : p, VER), mando: (v) => ponInc(v), musica: (v) => son.musica(v), pruebaSon: () => pruebaSon(), tablero: (x) => { foco.n = foco.c = null; foco.k = 0; hangarAv.c.panel.vidrio(!!x); pintaDice(); }, escoge, REY, vuela: (id, demo) => empieza(VUELOS.find((v) => v.id === id), demo) }); casa.pinta(clima); ponCielo(); }
 function senales() { if (estado !== 'portada' || !casa) return; PV[0].set(...VA.pv[0]); PV[1].copy(hang.mal.position).setY(.55); PV[2].set(...VA.pv[1]); avi.localToWorld(PV[0]); hang.g.localToWorld(PV[1]); avi.localToWorld(PV[2]); E2.worldToLocal(PV[0]); hang.g.parent.worldToLocal(PV[1]); E2.worldToLocal(PV[2]); const b = H <= 560; casa.mueve(cam2, W, H, [['sVolar', PV[0], b ? 10 : 34], ['sEstudia', PV[1], b ? 8 : 14], ['sRadar', PV[2], b ? 62 : 78]]); }
