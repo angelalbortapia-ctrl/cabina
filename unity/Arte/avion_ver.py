@@ -28,10 +28,12 @@ E = LUG['em'], LUG['en'], LUG['he']; [pon('llp', Z['llp'], (s * (E[0][0] + d), E
 if VISTA == 'exporta':
     # las dos caras de la pintura van en una sola imagen (izquierdo arriba, derecho abajo) y el sitio de cada punto en la uv
     for o in bpy.data.objects:
-        me = o.data; g = lambda k: me.attributes[k].data; ui, ud, de, pi, to = g('ui') if 'ui' in me.attributes else None, g('ud'), g('dere'), g('pinta'), g('tono'); u = me.uv_layers.new(name='UVMap').data; c = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data
-        for i, l in enumerate(me.loops): j = l.vertex_index; q = (ud if de[j].value > .5 else ui)[j].vector; u[i].uv = (q[0], q[1] / 2 + (0 if de[j].value > .5 else .5))
-        for j in range(len(me.vertices)): c[j].color = (*to[j].color[:3], pi[j].value)
-        for k in ('ui', 'ud', 'dere', 'pinta', 'tono', 'rug', 'met', 'laca'): me.attributes.remove(me.attributes[k])
+        me = o.data; n = len(me.vertices)
+        if 'ui' not in me.attributes: continue
+        def g(k, w, c): q = np.zeros(n * w, np.float32); me.attributes[k].data.foreach_get(c, q); return q.reshape(n, w)
+        ui, ud, de, pi, to = g('ui', 3, 'vector'), g('ud', 3, 'vector'), g('dere', 1, 'value') > .5, g('pinta', 1, 'value'), g('tono', 4, 'color'); uv = np.where(de, ud, ui)[:, :2]; uv[:, 1] = uv[:, 1] / 2 + np.where(de[:, 0], 0, .5)
+        for k in [q.name for q in me.attributes if q.name in ('ui', 'ud', 'dere', 'pinta', 'tono', 'rug', 'met', 'laca')]: me.attributes.remove(me.attributes[k])
+        ix = np.zeros(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', ix); me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv[ix].astype(np.float32).ravel()); me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[to[:, :3], pi].astype(np.float32).ravel())
     bpy.ops.export_scene.fbx(filepath=SAL, object_types={'MESH'}, colors_type='LINEAR', bake_space_transform=True, mesh_smooth_type='OFF'); print('fbx', os.path.getsize(SAL)); sys.exit()
 suelo = LUG['em'][1] - .56; bpy.ops.mesh.primitive_plane_add(size=900, location=(0, 0, suelo)); pi = bpy.context.object; mp = bpy.data.materials.new('piso'); q, l = nodos(mp); b = q['Principled BSDF']; no = q.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = .5; no.inputs['Detail'].default_value = 12; r = q.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = (.20, .195, .185, 1); r.color_ramp.elements[1].color = (.33, .325, .31, 1); co = q.new('ShaderNodeTexCoord'); l.new(co.outputs['Object'], no.inputs['Vector']); l.new(no.outputs[0], r.inputs[0]); l.new(r.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .85; pi.data.materials.append(mp)
 w = bpy.data.worlds.new('c'); S.world = w; w.use_nodes = True; nt = w.node_tree; sk = nt.nodes.new('ShaderNodeTexSky'); sk.sun_elevation = math.radians(24); sk.sun_rotation = math.radians({'cola': 205, 'nariz': 120, 'lado': 160}.get(VISTA, 160)); nt.links.new(sk.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = .11
