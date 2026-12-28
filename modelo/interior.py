@@ -7,12 +7,21 @@ def cerco(A0, A1, N, B, a, perfil, cu=True):
     perfil: (cuál orilla, hacia el vidrio, hacia adentro)"""
     G = [(A0 if o == 0 else A1) + B * b - N * h for o, b, h in perfil]; return rejilla(np.array(G).transpose(1, 0, 2), a, cu=cu, cv=True, tope=50)
 MOL = [(0, .004, .003), (0, .006, .012), (1, .003, -.002), (1, .0005, .0045), (1, -.005, .0078), (1, -.012, .0082), (1, -.0185, .0058), (1, -.0215, .001), (1, -.020, -.010), (0, -.010, .006)]
+# moldura de plástico claro, plana, y el hule negro que abraza el vidrio
+MOLP = [(0, .0035, .0075), (1, .0015, .0), (1, .0002, .0022), (1, -.0022, .0033), (1, -.0185, .0028), (1, -.0207, .0016), (1, -.0205, -.008), (0, -.004, .006)]; HULE = [(0, .0030, .0030), (0, .0085, .0040), (0, .0092, .0066), (0, .0076, .0090), (0, .0028, .0086)]
+TRI_ = (*lin('#b5ad9f'), 18, .58, 0); GOM = (*lin('#1a1b1c'), 0, .82, 0)
+def marco(A0, A1, N, B, cu=True, a=TRI_, paso=.17):
+    m = cerco(A0, A1, N, B, a, MOLP, cu).junta(cerco(A0, A1, N, B, GOM, HULE, cu)); P = A1 - B * .0112 - N * .0029; Q = np.vstack([P, P[:1]]) if cu else P; M_ = np.vstack([N, N[:1]]) if cu else N; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; k = max(2, round(s[-1] / paso))
+    for i in range(k):                                    # tornillos con su avellanado
+        d = s[-1] * (i + .5) / k; at = lambda W: np.array([np.interp(d, s, W[:, j]) for j in range(3)]); p, n = at(Q), -at(M_); n /= np.linalg.norm(n); u = np.cross(n, [.3, .9, .2]); u /= np.linalg.norm(u); R = np.c_[u, np.cross(n, u), n]
+        t = torno([(.0052, -.001), (.0052, .0004), (.0040, .0002), (.0036, .0009), (.0018, .0014), (0, .0014)], (0, 0, 0), CRM, 'z', 14, 30); [t.junta(caja((0, 0, .0013), d_, GOM, .0001)) for d_ in ((.0040, .0007, .0006), (.0007, .0040, .0006))]; m.junta(t.mueve(R @ rot((0, 0, 1), 37 * i), p))
+    return m
 def _hacia(A, N, cierra):
     T = (np.roll(A, -1, 0) - np.roll(A, 1, 0)) if cierra else np.gradient(A, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True).clip(1e-9); B = np.cross(N, T); B /= np.linalg.norm(B, axis=1, keepdims=True).clip(1e-9); return B * np.sign(((A.mean(0) - A) * B).sum(1).mean())
-def cerco_lado(L, a=GRA, mol=MOL):
-    A0, N = a3(L, 0.); A1 = a3(L, GF)[0]; return cerco(A0, A1, N, _hacia(A0, N, True), a, mol)
-def cerco_largo(L, a=GRA, mol=MOL):
-    c0, c1 = curva(a_zt(L), 4), curva(a_zt(L, GF), 4); n = lambda c: np.array([S(z, max(t, 0), 0.) for z, t in c]); A0 = n(c0); A1 = np.array([S(z, max(t, 0), GF) for z, t in c1]); N = np.array([Sn(z, max(t, 0)) for z, t in c0]); B = _hacia(A0, N, False); m = cerco(A0, A1, N, B, a, mol, False)
+def cerco_lado(L):
+    A0, N = a3(L, 0.); A1 = a3(L, GF)[0]; return marco(A0, A1, N, _hacia(A0, N, True))
+def cerco_largo(L):
+    c0, c1 = curva(a_zt(L), 4), curva(a_zt(L, GF), 4); n = lambda c: np.array([S(z, max(t, 0), 0.) for z, t in c]); A0 = n(c0); A1 = np.array([S(z, max(t, 0), GF) for z, t in c1]); N = np.array([Sn(z, max(t, 0)) for z, t in c0]); B = _hacia(A0, N, False); m = marco(A0, A1, N, B, False)
     for P in m.P: P[..., 0] = P[..., 0].clip(0)
     return m
 YL, YT = .474, .604                                     # donde arranca el cielo y su altura

@@ -4,7 +4,7 @@ t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__))
 par = lambda m: Malla().junta(m, m.espejo())
 piel, vid, pta, vpt = fuselaje_(); forr, forp = forro(); foc, mica = faros(); cu = Malla().junta(par(piel), par(sello()), nariz(), par(ala_fija()), par(estab()), deriva(), lomo(), par(tirante()), par(pierna()), detalles(), foc)
 mar = marcos_ = marcos(); lis = listón(V_PTA, -.004, .010, .0035, (*lin('#1b1c1e'), 0, .6, 0)); cu.junta(par(mar)); puerta = Malla().junta(pta, forp, manija(), lis)
-den = Malla().junta(par(forr), arriba(), asiento(-.25), asiento(.25), banca(), piso()); pil = cuerpo(-.25, lado=-1, gorra='#1d3a5f'); cop = cuerpo(.25, camisa='#2f4b66', piel=lin('#8f6548'), volante=False)
+den = Malla().junta(par(forr), arriba(), asiento(-.25), asiento(.25), banca(), piso()); pil = cuerpo(-.25, lado=-1, gorra='#1d3a5f'); cop = cuerpo(.25, gorra='#22384f', camisa='#2f4b66', piel=lin('#8f6548'), volante=False)
 polp = par(polaina(*EP, .98, .205, RP, .315)); poln = polaina(0, EN[1], EN[2], .84, .175, RN, .27); fl, al, el = flap(), aleron(), par(elevador()); ti = timon(); nar = tren_nariz(); llp, lln = llanta(RP, .155), llanta(RN, .125); llp2 = par(llanta(RP, .155).mueve(t=EP)); lln2 = llanta(RN, .125).mueve(t=EN); hel, con = helice(), cono()
 P = {'cu': cu, 'pd': puerta, 'pi': puerta.espejo(), 'den': den, 'pil': pil, 'cop': cop, 'polp': polp, 'poln': poln, 'fd': fl, 'fi': fl.espejo(), 'ad': al, 'ai': al.espejo(), 'el': el, 'ti': ti, 'nar': nar}
 print('formas', round(time.time() - t0, 1), {k: sum(len(p) for p in m.P) for k, m in P.items()}, 'llanta', sum(len(p) for p in llp.P)); obst = list(P.values()) + [llp2, lln2, Malla().junta(hel, con).mueve(None, HE)]

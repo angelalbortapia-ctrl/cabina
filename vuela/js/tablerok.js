@@ -6,7 +6,7 @@ import { KT, FT, D2R } from './vuelo.js';
 import { abreModelo, geo } from './cessna.js';
 import { Tablero, lienzo, tex, escribe, cara, plano, aguja } from './tablero.js';
 import { Principal, Navegador, Respaldo } from './vidrio.js';
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), F = 'Inter, Arial, sans-serif', MOD = 4, VE = '#22d04a', RO = '#ff3427', AM = '#ffd21f', BL = '#fff', CI = '#39d5ff';
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), F = 'Inter, Arial, sans-serif', MOD = 5, VE = '#22d04a', RO = '#ff3427', AM = '#ffd21f', BL = '#fff', CI = '#39d5ff';
 let M = null, J = null;
 export async function cargaTableroK() { if (M) return; [M, J] = await Promise.all([abreModelo('ktab.bin', MOD), fetch(new URL(`../modelo/ktab.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); try { await Promise.all(['400', '600', '700'].map((p) => document.fonts.load(`${p} 40px Inter`))); } catch { } }
 const NOM = { bat: 'BATT', ge1: 'GEN 1', ge2: 'GEN 2', ar1: 'START 1', ar2: 'START 2', avi: 'AVIONICS', far: 'BEACON', nav: 'NAV', est: 'STROBE', rod: 'TAXI', ate: 'LANDING', pit: 'PITOT' };
@@ -16,7 +16,7 @@ const aK = (v) => v < 60 ? cl(v, 0, 60) * .5 : 30 + (cl(v, 60, 300) - 60) * 1.29
 const [YP, KY, Z0, KZ] = [-.225, .245, .030, .300], PEDY = (u) => [YP - KY * u, Z0 + KZ * u], NY = .7746, NZ = .6326;
 export class TableroK {
   constructor(avi) { this.g = avi; const ud = avi.userData, mat = this.matP = ud.piel, G = this.p = new T.Group(); G.position.set(0, J.py, J.pz); G.rotation.x = -J.inc; ud.G.add(G); this.mats = []; this.t = 0; this.reg = REGK; this.zonas = []; this.vid = 1; this.gV = G; this.i = {};
-    const pon = (n, p = G, m = mat) => { const q = new T.Mesh(geo(n, M), m); q.receiveShadow = q.castShadow = true; p.add(q); return q; }, emi = (m, k) => { this.mats.push([m, k]); return m; }, luzco = this.luzco = (t, k, o = {}) => emi(new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#000', roughness: .75, ...o }), k), zo = (id, x, y, w, h, z = 0) => this.zonas.push(h == null ? { id, x, y, r: w, z } : { id, x, y, w, h, z });
+    const pon = (n, p = G, m = mat) => { const q = new T.Mesh(geo(n, M), m); q.name = n; q.receiveShadow = q.castShadow = true; p.add(q); return q; }, emi = (m, k) => { this.mats.push([m, k]); return m; }, luzco = this.luzco = (t, k, o = {}) => emi(new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#000', roughness: .75, ...o }), k), zo = (id, x, y, w, h, z = 0) => this.zonas.push(h == null ? { id, x, y, r: w, z } : { id, x, y, w, h, z });
     pon('tab'); this.cap = pon('cap'); pon('foz'); this.cab = pon('cab', ud.G); this.pieza = pon; const alt = this.altT = pon('alt', ud.G); alt.position.set(0, .846, -1.645); alt.rotation.x = .22;
     const vi = this.vi = new T.MeshStandardMaterial({ color: '#8fa6b4', roughness: .05, transparent: true, opacity: .05, depthWrite: false }); vi.customProgramCacheKey = () => 'cessnav'; const negro = new T.MeshStandardMaterial({ color: '#0b0c0d', roughness: .45 }), blanco = emi(new T.MeshStandardMaterial({ color: '#f3f1e8', roughness: .55, emissive: '#fff', emissiveIntensity: 0 }), .8), naranja = emi(new T.MeshStandardMaterial({ color: '#ff8a1e', roughness: .55, emissive: '#fff', emissiveIntensity: 0 }), .6);
     // pantallas: las dos de vuelo comparten dibujo, así cuestan una

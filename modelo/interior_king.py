@@ -1,9 +1,9 @@
 # El interior de arriba del King Air: molduras de ventana, cielo de paneles, repisa, tableros de piel, tablero de luces del
 # techo (acomodo del manual: todas las luces de cabina y los limpiadores), luces de lectura y aire.
-import king as Q; from king import *; from interior import cerco, _hacia, MOL, HUE, HUE2, GRA, GR2, CAF, HIL, CRM, LUZ
+import king as Q; from king import *; from interior import marco, _hacia, HUE, HUE2, GRA, GR2, CAF, HIL, CRM, LUZ
 EN = .045; HL, HT_ = 2.505, 2.612                        # donde arranca el cielo y su altura sobre el piso
 def en3(L, enc=0.): return np.array([Sp(s, cl(t / LT), enc) for s, t in L]), np.array([Snn(s, cl(t / LT), enc) for s, t in L])
-def cerco_k(L, a=GRA, mol=MOL): A0, N = en3(L); A1 = en3(L, EN)[0]; return cerco(A0, A1, N, _hacia(A0, N, True), a, mol)
+def cerco_k(L): A0, N = en3(L); A1 = en3(L, EN)[0]; return marco(A0, A1, N, _hacia(A0, N, True))
 def an(s, h): x, y, _ = sec(s, EN); return float(np.interp(-h, -y, x))
 def tk(x, s):
     t = min(HT_, float(FK[1](s)) - EN - .010); w = an(s, HL) - .003; u = min(1, abs(x) / w); q = 3.0; y = HL + (t - HL) * (1 - u ** q) ** (1 / q); f = lambda d: .0045 * math.exp(-(d / .0030) ** 2); k = max(f(abs(x) - .235), f(s - 3.13)); return y + (k if u < .92 else 0)
@@ -29,7 +29,7 @@ def acolchado_k(L, alto, a):
 def forro_k():
     P, N, f, en = cascara(EN, 1.95, 9.0, 1.0); m = Malla(); m.tri(P[f[en == 0]], N[f[en == 0]], cod(19, .9)); m.reves()
     for l in (PAR, TRI, LAD): m.junta(cerco_k(l))
-    for l in VEN[:5]: m.junta(cerco_k(l, HUE2))
+    for l in VEN[:5]: m.junta(cerco_k(l))
     m.junta(cielo_k(), liston_k(2.36, 3.60, 2.098, 2.056, .024, GRA), acolchado_k(redondea([(2.36, 2.040), (3.58, 2.040), (3.58, 1.760), (2.36, 1.760)], .04), .014, CAF))
     m.junta(liston_k(2.735, 3.60, HL + .010, HL - .012, .010, HUE2))
     p = [Sp(3.605, t, EN) for t in np.linspace(0, Th(3.605, HL, EN), 12)]; m.junta(malla([[[*a[:2], a[2]], [*b[:2], b[2]], [a[0], tk(a[0], 3.6) - H0, a[2]]] for a, b in zip(p[:-1], p[1:])] + [[[*b[:2], b[2]], [b[0], tk(b[0], 3.6) - H0, b[2]], [a[0], tk(a[0], 3.6) - H0, a[2]]] for a, b in zip(p[:-1], p[1:])], HUE2)); return m
