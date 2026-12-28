@@ -15,7 +15,7 @@ CLA, OSC = .60, .048
 def albedo(z, tri):
     c = (lin(z['k'][:, :3]) * [.3, .59, .11]).sum(1); cod = z['e'][:, 0]; y = z['p'][:, 1]; c = np.where((cod >= 1) & (cod < 8) | (cod > 20), .55, c)
     for q, h in ((8, .05), (19, .305)): c = np.where(cod == q, np.where(y > h, CLA, OSC), c)
-    c = np.where(cod == 12, .05, c); c = np.where(cod == 9, .17, c); return c[tri[:, 0]].clip(0, .8)
+    c = np.where(cod == 9, .17, c); return c[tri[:, 0]].clip(0, .8)
 def parte(z, tope):
     """divide las caras grandes para que la luz cambie suave; cada arista se decide igual en sus dos lados"""
     for _ in range(4):

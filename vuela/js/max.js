@@ -3,7 +3,7 @@
 import * as T from '../lib187/three.module.min.js';
 import { COLORES, tintaMat } from './pintura.js';
 import { abreModelo, cristal, geo, vestir } from './cessna.js';
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 3; let M = null, REF = null;
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 4; let M = null, REF = null;
 export async function cargaMax() { if (M) return; [M, REF] = await Promise.all([abreModelo('max.bin', MOD), fetch(new URL(`../modelo/max.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); }
 export const OJO_M = V3(-.53, .715, -15.70);
 export function max737() {

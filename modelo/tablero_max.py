@@ -2,14 +2,14 @@
 # vuelo y pedestal con gas, aerofrenos, flaps y ruedas de compensador. Marco como en tablero_king.py. -> vuela/modelo/mtab.bin
 # El acomodo sigue al avión real pero simplificado: están los interruptores que la app usa y los demás son de bulto.
 import types, time, gzip; import max as Q; from max import sec as secM, S0, H0, Sp, Th; import tablero as B; from tablero import *; import tablero_king as TK; from tablero_king import normales, guia_, tren_palanca, rueda_k, LAK, LAK2, vis, perilla, raya, caja; from mano import mano, brazo, piernas; import interior as I_
-GM = C('#70767d', 14, .62); GM2 = C('#5c6269', 14, .64); GO = C('#43484e', 14, .62); BIS = C('#7d8288', 14, .5); NE = C('#17181a', 0, .5); PER_ = C('#b9bcbd', 0, .42); TEC = C('#24272b', 0, .5); BLN = C('#e9e7de', 0, .45); AMB = C('#c98a1c', 0, .35); PZ, PY, INC = 2.50 - Q.DC - S0, 3.35 - H0, .10
+GM = C('#93a2ad', 18, .62); GM2 = C('#8696a2', 18, .64); GO = C('#5a656e', 18, .62); BIS = C('#a2b0ba', 0, .5); NE = C('#17181a', 0, .5); PER_ = C('#b9bcbd', 0, .42); TEC = C('#24272b', 0, .5); BLN = C('#e9e7de', 0, .45); AMB = C('#c98a1c', 0, .35); PZ, PY, INC = 2.50 - Q.DC - S0, 3.35 - H0, .10
 PW, PH = .2860, .2145; YP_ = .0750; PV = {'pfd': (-.593, YP_), 'mfd': (-.289, YP_), 'pf2': (.593, YP_), 'mf2': (.289, YP_)}; AUX = {'ax1': (-.7725, YP_), 'ax2': (-.1095, YP_), 'ax3': (.1095, YP_), 'ax4': (.7725, YP_)}; AW_, AH_ = .058, .2145
 MAR = [(-.626, .0), (-.256, .0), (.256, .0), (.626, .0)]; BW, BH = .368, .242; RV = {'res': (0., .1480)}; TX = (0., .010); YB, YS = -.0600, -.330
 
 CX_ = [(0, .300, .226, .086), (.478, .300, .226, .086), (.492, .298, .224, .084), (.56, .288, .216, .082), (.64, .272, .206, .076), (.72, .256, .196, .066), (.78, .240, .191, .056), (.82, .216, .178, .042), (.85, .172, .150, .024)]
 def capelo_m():
     """capelo de una pieza: caja recta al centro para el piloto automático y dos alas que bajan hacia los lados, con su cojín oscuro encima"""
-    X = np.r_[np.linspace(0, .478, 9), np.linspace(.492, .85, 22)]; X = np.r_[-X[::-1], X[1:]]; I = lambda x, k: float(np.interp(abs(x), [q[0] for q in CX_], [q[k] for q in CX_])); CO = C('#2e3237', 13, .86); FR = C('#666c73', 14, .62); G, H = [], []
+    X = np.r_[np.linspace(0, .478, 9), np.linspace(.492, .85, 22)]; X = np.r_[-X[::-1], X[1:]]; I = lambda x, k: float(np.interp(abs(x), [q[0] for q in CX_], [q[k] for q in CX_])); CO = C('#1b1d20', 13, .92); FR = C('#8d9ca7', 18, .60); G, H = [], []
     for x in X:
         t, b, z = I(x, 1), I(x, 2), I(x, 3); R = .011; f = [(x, t - R + math.sin(q) * R, z - R + math.cos(q) * R) for q in np.linspace(.15, PI / 2, 6)] + [(x, t + .001, z * .45)]
         for k, zz in ((.15, -.08), (.40, -.17), (.70, -.26), (1., -.35)):
@@ -52,7 +52,7 @@ def subpaneles():
         for x in (.27, .50, .70, .785): m.junta(vis(s * x, -.072, .012, .0032, int(x * 7000) % 90), vis(s * x, -.285, .012, .0032, int(x * 3000) % 90))
     m.junta(plancha(rect(-.243, YS, .243, YB - .001, .003), [], GM2, .010, .012))
     for c in FM:                                           # computadoras de vuelo: pantalla, teclas de renglón, letras y números
-        m.junta(plancha(rect(c - .0760, FY - .1010, c + .0760, FY + .1010, .005), [rect(c - .0470, FY + .0170, c + .0470, FY + .0880, .0015)], C('#4a4f55', 14, .6), .0190, .009, .0018)); q = [[c - .047, FY + .017], [c + .047, FY + .017], [c + .047, FY + .088], [c - .047, FY + .088]]; q = [[*p, .0145] for p in q]; m.junta(malla([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], VEN))
+        m.junta(plancha(rect(c - .0760, FY - .1010, c + .0760, FY + .1010, .005), [rect(c - .0470, FY + .0170, c + .0470, FY + .0880, .0015)], C('#59646d', 18, .6), .0190, .009, .0018)); q = [[c - .047, FY + .017], [c + .047, FY + .017], [c + .047, FY + .088], [c - .047, FY + .088]]; q = [[*p, .0145] for p in q]; m.junta(malla([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], VEN))
         for s in (-1, 1):
             for k in range(6): m.junta(caja((c + s * .0570, FY + .0800 - k * .0110, .0200), (.0095, .0060, .0040), NE, .0010))
         for j in range(3):
@@ -139,12 +139,12 @@ def techo_():
         m.junta(torno([(q, .0095), (q, .0145), (q * .90, .0155), (q * .86, .0125), (0, .0125)], (x, y, 0), NE, 'z', 36))
         for g in range(-130, 131, 26): c_, s_ = math.cos(math.radians(90 - g)), math.sin(math.radians(90 - g)); m.junta(caja((0, 0, 0), (q * .16, .0009, .0003), BLN, .0001).mueve(rot((0, 0, 1), 90 - g), (x + c_ * q * .72, y + s_ * q * .72, .0129)))
         g = (x * 900) % 180 - 60; m.junta(caja((q * .28, 0, 0), (q * .66, .0015, .0004), BLN, .0001).mueve(rot((0, 0, 1), 90 - g), (x, y, .0133)))
-    for x, y in usa_: m.junta(torno([(.0110, .0095), (.0110, .0130), (.0080, .0150), (.0060, .0150)], (x, y, 0), ACE, 'z', 18), plancha(rect(x - .0175, y - .0235, x + .0175, y + .0330, .003), [], C('#4a4f55', 14, .6), .0104, .001, .0006))
+    for x, y in usa_: m.junta(torno([(.0110, .0095), (.0110, .0130), (.0080, .0150), (.0060, .0150)], (x, y, 0), ACE, 'z', 18), plancha(rect(x - .0175, y - .0235, x + .0175, y + .0330, .003), [], C('#6d7b86', 18, .6), .0104, .001, .0006))
     return m
 def bastidor():                                            # caja de atrás del tablero del techo
-    return caja((0, 0, -.045), (OW + .012, OL + .012, .085), C('#9aa0a4', 18, .85), .012)
+    return caja((0, 0, -.045), (OW + .012, OL + .012, .085), C('#a9b4bb', 18, .85), .012)
 def palito(): return torno([(.0042, .010), (.0060, .034), (.0045, .038), (0, .0385)], (0, 0, 0), ACE, 'z', 14)   # interruptor que gira en x
-def columna_(): return tubo(curva([(0, -.026, -.050), (0, -.055, -.075), (0, -.12, -.085), (0, -.35, -.080), (0, -.62, -.075)], 7), .036, C('#7a8087', 14, .55), 26).junta(torno([(.042, .012), (.044, .004), (.044, -.030), (.040, -.036)], (0, -.115, -.085), C('#33373c', 0, .5), 'y', 28), torno([(.044, 0), (.080, -.02), (.092, -.06), (.095, -.10)], (0, -.56, -.076), C('#1d1e20', 13, .85), 'y', 26))
+def columna_(): return tubo(curva([(0, -.026, -.050), (0, -.055, -.075), (0, -.12, -.085), (0, -.35, -.080), (0, -.62, -.075)], 7), .036, C('#a9bac5', 0, .5), 26).junta(torno([(.042, .012), (.044, .004), (.044, -.030), (.040, -.036)], (0, -.115, -.085), C('#33373c', 0, .5), 'y', 28), torno([(.044, 0), (.080, -.02), (.092, -.06), (.095, -.10)], (0, -.56, -.076), C('#1d1e20', 13, .85), 'y', 26))
 def volante_m():
     """volante de cuernos altos, con su placa para la lista al centro; la columna sube desde el piso"""
     m = Malla(); NG = C('#25282c', 15, .62); CA = C('#33373c', 0, .5); m.junta(barrido(curva([(-.062, -.034, .004), (-.03, -.030, .006), (0, -.028, .007), (.03, -.030, .006), (.062, -.034, .004)], 5), .062, .050, CA, q=4, k=30), torno([(.046, -.060), (.046, -.012), (.040, .004), (.026, .010), (0, .010)], (0, -.026, 0), CA, 'z', 32))
