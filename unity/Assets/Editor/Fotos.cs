@@ -1,7 +1,9 @@
 using System.IO;
+using Landorisco.Juego;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace Landorisco.Editor
 {
@@ -11,17 +13,20 @@ namespace Landorisco.Editor
         [MenuItem("Landorisco/Tomar fotos", false, 40)]
         public static void Toma()
         {
-            var cu = GameObject.Find("Cabina 737"); if (cu == null) { Debug.LogError("Primero dale a Armar todo."); return; }
-            Directory.CreateDirectory("Capturas"); var cab = cu.transform; var go = new GameObject("foto"); var c = go.AddComponent<Camera>(); c.farClipPlane = 3000;
+            if (EditorApplication.isPlaying) { EditorUtility.DisplayDialog("Landorisco", "Primero apaga Play.", "OK"); return; }
+            var cu = GameObject.Find("Cabina 737"); var li = Object.FindAnyObjectByType<CamaraLibre>(); if (cu == null || li == null || li.fuselaje == null) { Debug.LogError("Primero dale a Armar todo."); return; }
+            Directory.CreateDirectory("Capturas"); var cab = cu.transform; var go = new GameObject("foto"); var c = go.AddComponent<Camera>(); c.farClipPlane = 3000; c.GetUniversalAdditionalCameraData().renderPostProcessing = true;
             void Saca(string n, Vector3 p, Quaternion r, float fov, float cerca)
             {
-                c.transform.SetPositionAndRotation(p, r); c.fieldOfView = fov; c.nearClipPlane = cerca; var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; c.targetTexture = rt; c.Render();
+                c.transform.SetPositionAndRotation(p, r); c.fieldOfView = fov; c.nearClipPlane = cerca; var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; c.targetTexture = rt; c.Render(); c.Render();
                 var a = RenderTexture.active; RenderTexture.active = rt; var t = new Texture2D(1600, 900, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0); t.Apply(); RenderTexture.active = a; File.WriteAllBytes($"Capturas/{n}.png", t.EncodeToPNG()); c.targetTexture = null; rt.Release(); Object.DestroyImmediate(t); Object.DestroyImmediate(rt);
             }
             void Mira(string n, Vector3 p, Vector3 a, float f) => Saca(n, p, Quaternion.LookRotation(a - p), f, .3f);
-            Mira("1-frente", new Vector3(-24, 3, 30), new Vector3(0, .5f, 2), 42); Mira("2-cola", new Vector3(-26, 5, -33), new Vector3(0, 1.8f, -8), 42); var ojo = cab.TransformPoint(new Vector3(-.53f, 1.2f, -.38f));
-            Saca("3-cabina", ojo, cab.rotation * Quaternion.Euler(16, 18, 0), 74, .03f); Saca("4-pedestal", ojo, cab.rotation * Quaternion.Euler(52, 42, 0), 66, .03f); Saca("5-techo", ojo, cab.rotation * Quaternion.Euler(-48, 34, 0), 70, .03f); Saca("6-lado", cab.TransformPoint(new Vector3(-3.2f, 1.5f, -.6f)), cab.rotation * Quaternion.LookRotation(new Vector3(3.2f, -.6f, .9f)), 50, .03f);
-            Object.DestroyImmediate(go); Debug.Log("Fotos listas en Capturas");
+            CamaraLibre.Ambiente(false); cu.SetActive(false); Mira("1-frente", new Vector3(-24, 3, 30), new Vector3(0, .5f, 2), 42); Mira("2-cola", new Vector3(-26, 5, -33), new Vector3(0, 1.8f, -8), 42);
+            cu.SetActive(true); li.fuselaje.SetActive(false); CamaraLibre.Ambiente(true); var ojo = cab.TransformPoint(CamaraLibre.OJO); void Den(string n, float baja, float gira, float f) => Saca(n, ojo, cab.rotation * Quaternion.Euler(baja, gira, 0), f, .03f);
+            Den("3-cabina", 17, 18, 68); Den("4-pedestal", 48, 36, 62); Den("5-techo", -46, 34, 66); Den("6-frente", 4, 4, 74); Den("7-lado", 14, -72, 72); Saca("8-atras", cab.TransformPoint(new Vector3(.1f, 1.52f, -1.12f)), cab.rotation * Quaternion.Euler(22, -4, 0), 72, .03f);
+            li.fuselaje.SetActive(true); CamaraLibre.Ambiente(false);
+            Object.DestroyImmediate(go); Debug.Log("Fotos listas en Capturas"); EditorUtility.DisplayDialog("Landorisco", "Listo: ocho fotos en la carpeta Capturas.", "OK");
         }
     }
 
