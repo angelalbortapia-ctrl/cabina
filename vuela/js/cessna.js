@@ -1,10 +1,10 @@
 // La avioneta que vuelas: una 172S a su medida real (8.28 m de largo, 11 de envergadura), armada en modelo/*.py con
 // Blender y guardada en modelo/c172.bin con su sombra horneada. Aquí se carga, se pinta y se mueve.
 // Medidas en metros: x derecha, y arriba, z cola.
-import * as T from '../lib187/three.module.min.js';
+import * as T from '../lib187/three.module.min.js'; import { rotula } from './marca.js';
 import { FUENTE, COLORES } from './pintura.js'; import { matLetreros } from './letreros.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a);
-const MOD = 7; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
+const MOD = 8; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
  export const ALTO = .088;   // el tren aplastado: lo que baja el piso
 export async function cargaCessna() { if (D) return; [D, REF] = await Promise.all([abreModelo('c172.bin', MOD), fetch(new URL(`../modelo/c172.json?m=${MOD}`, import.meta.url)).then((q) => q.json()), cargaTelas()]); }
 // lo mismo sirve para cualquier archivo hecho con modelo/base.py
@@ -58,7 +58,8 @@ export function cessna() {
   const luz = (c, x, y, z, s) => { const m = new T.Sprite(new T.SpriteMaterial({ map: punto, color: c, blending: T.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })); m.position.set(x, y, z); m.scale.setScalar(s); m.userData.s = s; m.renderOrder = 7; G.add(m); return m; }, [NX, NY, NZ2] = REF.nav, [, FY, FZ] = REF.faro;
   const L = { nav: [luz('#ff2a1a', -NX - .02, NY, NZ2, .5), luz('#22ff6a', NX + .02, NY, NZ2, .5), luz('#fff2dc', ...REF.cola, .4)], des: [luz('#eaf3ff', -NX, NY, NZ2 + .12, 1.9), luz('#eaf3ff', NX, NY, NZ2 + .12, 1.9)], faro: luz('#ff3020', 0, FY, FZ, .9), ate: luz("#fff6e0", ...REF.ate, .85) };
   // colores, dibujo, matrícula y desgaste: { dis, b, c1, c2, uso, mat, pol }
-  const gala = (o = {}) => { const q = g.userData.pin = { dis: 0, b: 'blanco', c1: 'azul', c2: 'naranja', uso: .35, mat: 'XB-VLA', pol: 1, ...g.userData.pin, ...o }, col = (c) => COLORES[c] || c; u.uB.value.set(col(q.b)); u.uC1.value.set(col(q.c1)); u.uC2.value.set(col(q.c2)); u.uDis.value = q.dis; u.uUso.value = q.uso; polp.visible = poln.visible = !!q.pol; const x = cm.getContext('2d'), l = (c) => { const k = new T.Color(col(c)); return k.r * .3 + k.g * .6 + k.b * .1; }; x.clearRect(0, 0, 1024, 208); x.font = '700 214px "Arial Narrow", "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = q.dis === 3 ? (l(q.c1) > .3 ? '#1b1d20' : '#f3f1ea') : Math.abs(l(q.c1) - l(q.b)) > .22 ? col(q.c1) : l(q.b) > .3 ? '#1b1d20' : '#f3f1ea'; const w = x.measureText(q.mat).width; x.save(); x.translate(512, 182); x.scale(Math.min(1.08, 980 / w), 1); x.fillText(q.mat, 0, 0); x.restore(); tm.needsUpdate = true; };
+  const lando = rotula(pon, G);
+  const gala = (o = {}) => { const q = g.userData.pin = { dis: 0, b: 'blanco', c1: 'azul', c2: 'naranja', uso: .35, mat: 'XB-VLA', pol: 1, ...g.userData.pin, ...o }, col = (c) => COLORES[c] || c; u.uB.value.set(col(q.b)); u.uC1.value.set(col(q.c1)); u.uC2.value.set(col(q.c2)); u.uDis.value = q.dis; lando(q.dis); u.uUso.value = q.uso; polp.visible = poln.visible = !!q.pol; const x = cm.getContext('2d'), l = (c) => { const k = new T.Color(col(c)); return k.r * .3 + k.g * .6 + k.b * .1; }; x.clearRect(0, 0, 1024, 208); x.font = '700 214px "Arial Narrow", "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = q.dis === 6 ? '#14233b' : q.dis === 3 ? (l(q.c1) > .3 ? '#1b1d20' : '#f3f1ea') : Math.abs(l(q.c1) - l(q.b)) > .22 ? col(q.c1) : l(q.b) > .3 ? '#1b1d20' : '#f3f1ea'; const w = x.measureText(q.mat).width; x.save(); x.translate(512, 182); x.scale(Math.min(1.08, 980 / w), 1); x.fillText(q.mat, 0, 0); x.restore(); tm.needsUpdate = true; };
   // movimiento: c = mandos ya filtrados, -1..1
   const q = new T.Quaternion(), gira = (m, a) => m.quaternion.copy(q.setFromAxisAngle(m.userData.eje, a)), flap = (m, f) => { const p = m.userData.piv; m.position.set(p.x, p.y - .050 * f, p.z + .15 * f); gira(m, f * 30 * Math.PI / 180); }, est = { al: 0, el: 0, ti: 0, r: 0, pi: 0, pd: 0 };
   function mueve(o, c, f, dt, noche, ahora) { const k = 1 - Math.exp(-dt * 14); est.al += (cl(c.alabeo, -1, 1) - est.al) * k; est.el += (cl(c.cabeceo + c.comp * .6, -1, 1) - est.el) * k; est.ti += (cl(c.timon, -1, 1) - est.ti) * k;
