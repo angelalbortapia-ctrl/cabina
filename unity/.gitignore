@@ -8,3 +8,6 @@
 *.sln
 !Pruebas/Pruebas.csproj
 .DS_Store
+Capturas/
+Builds/
+_to_delete/
