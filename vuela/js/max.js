@@ -1,7 +1,7 @@
 // El 737 MAX 8: bimotor de línea a su medida (35.9 m de envergadura), armado en modelo/max.py. Sin logotipos: la pintura la escoges tú.
 // Misma forma de uso que king.js: un grupo con mueve(), gala(), luces y piezas que giran.
 import * as T from '../lib187/three.module.min.js';
-import { FUENTE, COLORES, tintaMat } from './pintura.js';
+import { COLORES, tintaMat } from './pintura.js';
 import { abreModelo, cristal, geo, vestir } from './cessna.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 1; let M = null, REF = null;
 export async function cargaMax() { if (M) return; [M, REF] = await Promise.all([abreModelo('max.bin', MOD), fetch(new URL(`../modelo/max.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); }

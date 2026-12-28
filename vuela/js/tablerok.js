@@ -4,7 +4,7 @@
 import * as T from '../lib187/three.module.min.js';
 import { KT, FT, D2R } from './vuelo.js';
 import { abreModelo, geo } from './cessna.js';
-import { Tablero, lienzo, tex, escribe, cara, plano, aguja } from './tablero.js';
+import { Tablero, lienzo, tex, escribe, cara } from './tablero.js';
 import { Principal, Navegador, Respaldo } from './vidrio.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), F = 'Inter, Arial, sans-serif', MOD = 7, VE = '#22d04a', RO = '#ff3427', AM = '#ffd21f', BL = '#fff', CI = '#39d5ff';
 let M = null, J = null;
