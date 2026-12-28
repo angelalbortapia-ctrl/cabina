@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Landorisco.Juego;
 using UnityEditor;
@@ -16,7 +17,11 @@ namespace Landorisco.Editor
         {
             Directory.CreateDirectory("Assets/Ajustes"); var ren = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(ren, "Assets/Ajustes/Dibujo.asset"); var urp = UniversalRenderPipelineAsset.Create(ren); urp.msaaSampleCount = 4; urp.shadowDistance = 60; AssetDatabase.CreateAsset(urp, "Assets/Ajustes/URP.asset");
             GraphicsSettings.defaultRenderPipeline = urp; QualitySettings.renderPipeline = urp; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.companyName = "Landorisco"; PlayerSettings.productName = "Landorisco"; PlayerSettings.iOS.targetOSVersionString = "16.0"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-            foreach (var r in new[] { "Avion/pintura.png", "Techo/techo_color.png", "Techo/techo_alto.png" }) { var i = (TextureImporter)AssetImporter.GetAtPath("Assets/Arte/" + r); i.maxTextureSize = r.StartsWith("Avion") ? 8192 : 4096; i.anisoLevel = 8; i.mipmapEnabled = true; if (r.EndsWith("alto.png")) { i.textureType = TextureImporterType.NormalMap; i.convertToNormalmap = true; i.heightmapScale = .02f; } i.SaveAndReimport(); }
+            foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Arte" }))
+            {
+                string r = AssetDatabase.GUIDToAssetPath(g); if (!(AssetImporter.GetAtPath(r) is TextureImporter i)) continue; i.maxTextureSize = r.Contains("pintura") || r.Contains("tablero_") ? 8192 : 4096; i.anisoLevel = 8; i.mipmapEnabled = true; i.wrapMode = TextureWrapMode.Clamp;
+                if (r.EndsWith("_alto.png")) { i.textureType = TextureImporterType.NormalMap; i.convertToNormalmap = true; i.heightmapScale = .02f; } i.SaveAndReimport();
+            }
             AssetDatabase.SaveAssets(); Debug.Log("Proyecto listo");
         }
 
@@ -24,9 +29,34 @@ namespace Landorisco.Editor
         static void Escena()
         {
             var es = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single); var pin = Material("pintura", "Landorisco/Pintura"); pin.SetTexture("_Pintura", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Avion/pintura.png"));
-            var av = Pon("Assets/Arte/Avion/737.fbx", Vector3.zero); foreach (var r in av.GetComponentsInChildren<Renderer>()) r.sharedMaterial = pin; var te = Pon("Assets/Arte/Techo/techo.fbx", new Vector3(0, 0, -30));
-            foreach (var r in te.GetComponentsInChildren<Renderer>()) if (r.name.EndsWith("_pl")) { var m = Material("placa", "Universal Render Pipeline/Lit"); m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Techo/techo_color.png")); m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Techo/techo_alto.png")); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Smoothness", .42f); r.sharedMaterial = m; }
+            var av = Pon("Assets/Arte/Avion/737.fbx", Vector3.zero); foreach (var r in av.GetComponentsInChildren<Renderer>()) r.sharedMaterial = pin;
+            var cab = new GameObject("Cabina 737").transform; cab.position = new Vector3(0, 0, -40);
+            Tabla(cab, "tablero", new Vector3(0, .74f, .92f), new Vector3(-75, 0, 0)); Tabla(cab, "mcp", new Vector3(0, 1.06f, .86f), new Vector3(-84, 0, 0)); Tabla(cab, "pedestal", new Vector3(0, .46f, .08f), new Vector3(-6, 0, 0)); Tabla(cab, "techo", new Vector3(0, 1.62f, .32f), new Vector3(-155, 0, 0));
             var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; var c = Camera.main.transform; c.position = new Vector3(-30, 6, 28); c.LookAt(new Vector3(0, 2, 0)); EditorSceneManager.SaveScene(es, "Assets/Prueba.unity");
+        }
+        // nombre del material en Blender -> color, brillo, metal y luz propia
+        static readonly Dictionary<string, (string color, float brillo, float metal, float luz)> Tonos = new Dictionary<string, (string, float, float, float)>
+        {
+            ["neg"] = ("#1D1D1E", .55f, 0, 0), ["cro"] = ("#CECDCB", .80f, 1, 0), ["pun"] = ("#DEDDD8", .62f, 0, 0), ["per"] = ("#D8D7D2", .55f, 0, 0), ["roj"] = ("#AC1D1A", .68f, 0, 0), ["gun"] = ("#242425", .66f, 0, 0), ["mar"] = ("#4D5157", .50f, 0, 0), ["tor"] = ("#959593", .65f, 1, 0), ["agu"] = ("#F3F3F1", .5f, 0, .2f),
+            ["am"] = ("#FFAD31", .7f, 0, 2.6f), ["az"] = ("#59B3FF", .7f, 0, 2.2f), ["ve"] = ("#50F990", .7f, 0, 2.2f), ["amb"] = ("#FFBC50", .7f, 0, 2.6f), ["num"] = ("#EDF9E7", .6f, 0, 1.8f), ["of"] = ("#22201D", .86f, 0, 0), ["lcd"] = ("#111814", .90f, 0, 0), ["neop"] = ("#7C776C", .5f, 0, 0), ["tecla"] = ("#424447", .54f, 0, 0), ["cla"] = ("#D6D6D2", .60f, 0, 0), ["ama"] = ("#E7C427", .6f, 0, 0),
+        };
+        static readonly Dictionary<string, Material> hechos = new Dictionary<string, Material>();
+        static void Tabla(Transform padre, string n, Vector3 p, Vector3 giro)
+        {
+            var g = Pon($"Assets/Arte/Cabina/{n}.fbx", Vector3.zero); g.transform.SetParent(padre, false); g.transform.localPosition = p; g.transform.localEulerAngles = giro;
+            foreach (var r in g.GetComponentsInChildren<Renderer>())
+            {
+                var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) { string k = ms[i] != null ? ms[i].name.Split('.')[0] : r.name; k = k switch { "punta" => "pun", "negro" => "neg", "cromo" => "cro", "perilla" => "per", "guarda" => "roj", "guardanegra" => "gun", "marco" => "mar", "tornillo" => "tor", "aguja" => "agu", "ambar" => "am", "azul" => "az", "verde" => "ve", "radio" => "amb", "apagada" => "of", "letrap" => "neop", "palancas" => "cla", "amarillo" => "ama", _ => k }; ms[i] = De(n, k); } r.sharedMaterials = ms;
+            }
+        }
+        static Material De(string tabla, string k)
+        {
+            string id = k == "placa" ? "placa_" + tabla : k; if (hechos.TryGetValue(id, out var m) && m != null) return m; m = Material(id, "Universal Render Pipeline/Lit"); hechos[id] = m;
+            if (k == "placa") { m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Arte/Cabina/{tabla}_color.png")); m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Arte/Cabina/{tabla}_alto.png")); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Smoothness", .42f); }
+            else if (k.StartsWith("p_")) { m.SetColor("_BaseColor", Color.black); m.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"Assets/Arte/Cabina/pant_{k.Substring(2)}.png")); m.SetColor("_EmissionColor", Color.white * 1.2f); m.EnableKeyword("_EMISSION"); m.SetFloat("_Smoothness", .85f); }
+            else if (k == "vidrio") { m.SetFloat("_Surface", 1); m.SetFloat("_Blend", 0); m.SetOverrideTag("RenderType", "Transparent"); m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha); m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = 3000; m.SetColor("_BaseColor", new Color(1, 1, 1, .05f)); m.SetFloat("_Smoothness", .95f); }
+            else if (Tonos.TryGetValue(k, out var t)) { ColorUtility.TryParseHtmlString(t.color, out var c); m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", t.brillo); m.SetFloat("_Metallic", t.metal); if (t.luz > 0) { m.SetColor("_EmissionColor", c * t.luz); m.EnableKeyword("_EMISSION"); } }
+            return m;
         }
         static GameObject Pon(string r, Vector3 p) { var g = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(r)); g.transform.position = p; return g; }
         static Material Material(string n, string s) { var m = new Material(Shader.Find(s)); AssetDatabase.CreateAsset(m, $"Assets/Ajustes/{n}.mat"); return m; }

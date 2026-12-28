@@ -36,7 +36,7 @@ def lado(izq):
         c.stroke()
     c.restore()
     # nombre, matrícula y letreros de servicio
-    F = 'Montserrat'; alto = 1.34 * K; w = 0; c.select_font_face(F, C.FONT_SLANT_NORMAL, C.FONT_WEIGHT_NORMAL); c.set_font_size(alto); w = sum(c.text_extents(q)[4] + .012 * alto for q in 'landorisco'); x0 = X(-11.4) if izq else X(-11.4) - w; letrero(c, 'landorisco', x0, Y(.98), alto, F, C.FONT_WEIGHT_BOLD, .004)
+    import letras; letras.PUNTA = h(COBRE)[:3]; F = 'Montserrat'; alto = .86 * K; w = letras.ancho() * alto; c.set_source_rgba(*h(PETROLEO)); letras.nombre(c, X(-11.6) if izq else X(-11.6) - w, Y(.99), alto)
     letrero(c, 'XA-LDR', X(6.3) if izq else X(6.3) - 2.05 * K, Y(1.18), .46 * K, F, C.FONT_WEIGHT_BOLD, .02); letrero(c, 'Popocatépetl', X(-16.05) if izq else X(-16.05) - 1.55 * K, Y(-.62), .20 * K, F, C.FONT_WEIGHT_NORMAL, .02)
     return s
 
