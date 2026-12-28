@@ -32,7 +32,20 @@ export const B200 = {
 };
 // de las velocidades de la Cessna a las que tocan aquí: rotar 95, final 110, subir 125, crucero bajo 150 a 180
 const VK = [[0, 0], [44, 84], [47, 88], [53, 91], [55, 95], [58, 100], [62, 108], [65, 110], [70, 116], [74, 125], [78, 140], [80, 150], [90, 180], [160, 262]]; B200.vk = (k) => { let i = 1; while (i < VK.length - 1 && k > VK[i][0]) i++; const [a, b] = VK[i - 1], [c, d] = VK[i]; return Math.round(b + (k - a) / (c - a) * (d - b)); };
-B200.fl = [0, .4, 1]; B200.flN = ['0°', '14°', '35°'];
+B200.fl = [0, .4, 1]; B200.flN = ['0°', '14°', '35°']; B200.vf = [200, 157]; B200.vtr = [182, 164]; B200.vmo = 260; B200.id = 'k'; C172.id = 'c'; C172.vf = [110, 85, 85]; C172.vmo = 163;
+// El 737 MAX 8: pesos y combustible de la hoja de datos de EASA IM.A.120 (82,645 kg al despegar, 69,308 al aterrizar, 25,817 litros);
+// alturas al piso, del manual de Boeing para aeropuertos (D6-38A004). Coeficientes de libro para un ala así, ajustados a sus velocidades
+// de final y despegue. Los límites de flaps y tren son los que se usan en línea: la hoja de EASA manda al manual de vuelo, que no es público.
+const alaM = [[1.0, .95], [2.8, 1.25], [4.8, 1.12], [7.0, 1.0], [9.4, .86], [11.8, .72], [14.0, .58], [16.4, .44]], TIM = alaM.flatMap(([y, a], i) => [[-y, a, (1.2 - i * .40) * D2R], [y, a, (1.2 - i * .40) * D2R]]); { const s = TIM.reduce((q, t) => q + t[1], 0); for (const t of TIM) t[1] /= s; }
+export const B738 = {
+  id: 'm', rey: true, max: true, heli: [.5, .5, .5], fre: .22, S: 127, b: 35.92, c: 3.96, D: 1.76, Ix: 1.24e6, Iy: 3.42e6, Iz: 4.5e6, vacio: 45070, maximo: 82645, masa: 62000, yM: 4.83, F0: 130400,
+  tren: [{ n: 'nariz', r: [14.35, 0, 3.34], k: 4.4e5, c: 5e4, gira: 1 }, { n: 'izq', r: [-1.25, -2.86, 3.35], k: 1.9e6, c: 2.4e5, freno: 1 }, { n: 'der', r: [-1.25, 2.86, 3.35], k: 1.9e6, c: 2.4e5, freno: 1 }],
+  alto: 3.20, tFlap: 22, agarre: 48, mano: [4.6, 5.2, 1.0, 2.2, 3.2, 4.2], aS: [13.2, -1.0], CLa: 5.3, CL0: [.20, .87], k: .0385, CLq: 6, CLde: .38, CD: [.0190, .018, .032], CDt: .018, CDb: .3, CDa: .042, CY: [-.80, .22], Cl: [-.12, -.46, .11, .17, .125, .012, 0], Cm: [.030, -1.45, -42, 2.1, -.020, -.24], Cn: [.155, -.03, -.24, -.008, .105, 0, 60], ang: [20, 15, 20, 22], act: [8, 32], vm: [92, 70], duro: 3.8, hAla: 1.0, roce: .015, vira: .28, vMin: 60, TIRAS: TIM,
+  golpes: [['motor', [3.2, 4.83, 2.62]], ['motor', [3.2, -4.83, 2.62]], ['cola', [-15.8, 0, .55]], ['ala izquierda', [-4.8, -17.7, .2]], ['ala derecha', [-4.8, 17.7, .2]], ['panza', [0, 0, 1.75]], ['nariz', [17.6, 0, .9]]],
+  fl: [0, .45, .7, 1], flN: ['0°', '5°', '15°', '30°'], vf: [250, 200, 175], vtr: [270, 235], vmo: 340,
+};
+const VKM = [[0, 0], [44, 118], [47, 128], [53, 138], [55, 142], [58, 145], [62, 142], [65, 143], [70, 152], [74, 165], [78, 210], [80, 215], [90, 245], [100, 270], [160, 330]]; B738.vk = (k) => { let i = 1; while (i < VKM.length - 1 && k > VKM[i][0]) i++; const [a, b] = VKM[i - 1], [c, d] = VKM[i]; return Math.round(b + (k - a) / (c - a) * (d - b)); };
+export const AVION = { c: C172, k: B200, m: B738 };
 export function atmosfera(alt, elev = 0, tC = 15, qnh = 1013.25) {
   const p = qnh * 100 * Math.pow(Math.max(0.2, 1 - 0.0065 * alt / 288.15), 5.25588);
   const T = tC + 273.15 + 0.0065 * (elev - alt);
@@ -52,12 +65,12 @@ export class Avion {
   avion(A) { this.A = A; this.masa = A.masa || 1080; this.pon({}); }
   pon({ n = 0, e = 0, alt = null, rumbo = 0, vel = 0, cab = 0, gas = 0, real = 0 }) {
     const g = this.aire.suelo(n, e), tierra = alt === null;
-    const rey = this.A.rey; if (rey && !tierra && !real) { vel *= vel < 50 ? 1.42 : 1.6; gas *= vel < 75 ? .55 : .62; } this.pos = [n, e, -(tierra ? g + this.A.alto : alt)]; this.ctl.tren = this.tren = rey && vel > 75 ? 0 : 1; for (const q of this.eng) Object.assign(q, this.turbina(), { n1: .62 + .38 * gas, tq: gas, np: Math.max(1050, tierra ? 1050 : 1700) });
+    const rey = this.A.rey; if (this.A.max && !tierra && !real) { vel *= (vel < 50 ? 2.05 : 1.95) / Math.sqrt(this.aire.atm(alt).rho / 1.225); gas *= .62; } else if (rey && !tierra && !real) { vel *= vel < 50 ? 1.42 : 1.6; gas *= vel < 75 ? .55 : .62; } this.pos = [n, e, -(tierra ? g + this.A.alto : alt)]; this.ctl.tren = this.tren = rey && vel > (this.A.max ? 115 : 75) ? 0 : 1; for (const q of this.eng) Object.assign(q, this.turbina(), { n1: .62 + .38 * gas, tq: gas, np: Math.max(1050, tierra ? 1050 : 1700), ...(this.A.max ? { n1: .62 + .40 * Math.pow(gas, .62), np: 21 + 77 * Math.pow(gas, .53), itt: 470 + 430 * Math.pow(gas, 1.08), pOil: 45 } : {}) });
     const a = tierra ? 0.004 : cab, cy = Math.cos(rumbo / 2), sy = Math.sin(rumbo / 2), cp = Math.cos(a / 2), sp = Math.sin(a / 2);
     this.q = [cy * cp, -sy * sp, cy * sp, sy * cp];
     this.v = [vel * Math.cos(rumbo), vel * Math.sin(rumbo), 0]; this.w = [0, 0, 0];
     Object.assign(this.ctl, { cabeceo: 0, alabeo: 0, timon: 0, comp: 0, gas, paso: 1, flaps: 0, freno: 0, park: tierra, motor: true });
-    this.flap = 0; this.rpm = 700 + gas * 1700; this.roto = null; this.golpe = null; this.t = 0; this.tAire = 0; this.o.tierra = tierra; this.pisa = tierra ? [1, 1, 1] : [0, 0, 0]; this.toques = []; this.s.fill(0); this.gota = 0;
+    this.flap = 0; this.rpm = 700 + gas * 1700; this.roto = null; this.golpe = null; this.t = 0; this.tAire = 0; this.o.tierra = tierra; this.pisa = tierra ? [1, 1, 1] : [0, 0, 0]; this.toques = []; this.s.fill(0); this.gota = 0; this.aero = 0;
   }
   // dos turbinas PT6: el gas pide potencia, el generador tarda en acelerar y el gobernador cuida las vueltas de la hélice
   turbinas(dt, u, rho, sig, V) { const A = this.A, c = this.ctl, o = this.o, AD = Math.PI * A.D * A.D / 4; let T = 0, hp = 0, Ty = 0; c.motor = this.eng.some((q) => q.on);
@@ -67,6 +80,13 @@ export class Avion {
       const P = Math.max(0, q.hp - 30) * 745.7, H = A.heli, eta = H[0] + (H[1] - H[0]) * cl(u / 65, 0, 1) + (H[2] - H[1]) * cl((u - 65) / 75, 0, 1); let t = 0; if (P > 0 && !rev) { t = P * eta / Math.max(20, u); for (let j = 0; j < 6; j++) t = P * eta / (.5 * Math.max(u, 0) + Math.sqrt(.25 * u * u + t / (2 * rho * AD)) + .6); }
       const qd = .5 * rho * u * u * AD; if (rev) t = -Math.min(5200, 900 + qd * 1.1); else if (!vivo) t = -qd * (q.np < 200 ? .012 : .10); else t -= qd * .085 * (1 - pide) ** 2 * suave(30, 60, u); q.T = t; T += t; hp += q.hp; Ty += (i ? -1 : 1) * t * A.yM; });
     return [T, hp, Ty]; }
+  // dos turbofán LEAP: del ralentí a despegue tardan unos seis segundos; con la altura y la velocidad empujan menos
+  abanicos(dt, u, rho, sig, V) { const A = this.A, c = this.ctl, o = this.o, M = V / 340 / Math.sqrt(Math.max(.6, 1 - .0000226 * (o.alt || 0))); let T = 0, hp = 0, Ty = 0; c.motor = this.eng.some((q) => q.on);
+    this.eng.forEach((q, i) => { const vivo = q.on && !this.roto, rev = vivo && o.tierra && c.gas < .02 && c.freno > .15 && u > 26, pide = vivo ? rev ? .55 : c.gas * (this.mezcla ?? 1) : 0, n = vivo ? .62 + .40 * Math.pow(pide, .62) : Math.max(cl(u / 700, 0, .16), q.arr ? .26 : 0);
+      q.n1 += cl((n - q.n1) * 1.5, -.085, q.n1 < .70 ? .045 : .11) * dt * (vivo ? 1 : 1.2); const po = cl((q.n1 - .62) / .40, 0, 1), e = Math.pow(po, 1.75); q.np += ((vivo ? 21 + 77 * Math.pow(po, .85) : q.n1 * 30) - q.np) * Math.min(1, dt * 3); /* np: N1, el abanico, en por ciento */
+      const F = A.F0 * Math.pow(sig, .78) * Math.max(.3, 1 - .78 * M + .42 * M * M); q.T = vivo ? F * (.045 * (1 - 1.6 * M) + .955 * e) : -.5 * rho * u * u * .16; if (rev) q.T = -F * .30 * po; q.rev = rev ? 1 : 0; q.hp = vivo ? 850 * e : 0; q.tq = q.np;
+      q.itt += ((vivo ? 470 + (q.n1 < .55 ? 260 : 0) + 430 * e + (1 - sig) * 90 : 40) - q.itt) * Math.min(1, dt * (vivo ? .8 : .1)); q.gph = vivo ? 95 + Math.max(0, q.T) / 4.448 * (.33 + .30 * M) / 6.7 : 0; q.pOil += ((vivo ? 24 + 34 * q.n1 : 0) - q.pOil) * Math.min(1, dt * .5);
+      T += q.T; hp += q.hp; Ty += (i ? -1 : 1) * q.T * A.yM; }); return [T, hp, Ty]; }
   paso(dt) {
     const A = this.A, c = this.ctl, o = this.o, q = this.q, w = this.w, pos = this.pos, v = this.v;
     this.t += dt;
@@ -79,8 +99,8 @@ export class Avion {
     const V = Math.max(1, Math.hypot(u, vy, wz)), alfa = Math.atan2(wz, Math.max(u, 0.5)), beta = Math.asin(cl(vy / V, -1, 1));
     const qS = 0.5 * rho * V * V * A.S, act = suave(A.act[0], A.act[1], V);
     // flaps: 7 segundos de recorrido completo
-    this.flap += cl(c.flaps - this.flap, -dt / A.tFlap, dt / A.tFlap); const f = this.flap; if (A.rey) this.tren = cl(this.tren + ((c.tren ?? 1) - this.tren > 0 ? 1 : -1) * dt / 6, 0, 1);
-    let T = 0, hp = 0, Ty = 0; if (A.rey) { [T, hp, Ty] = this.turbinas(dt, u, rho, sig, V); } else {
+    this.flap += cl(c.flaps - this.flap, -dt / A.tFlap, dt / A.tFlap); const f = this.flap; if (A.rey) this.tren = cl(this.tren + ((c.tren ?? 1) - this.tren > 0 ? 1 : -1) * dt / (A.max ? 9 : 6), 0, 1);
+    let T = 0, hp = 0, Ty = 0; if (A.rey) { [T, hp, Ty] = A.max ? this.abanicos(dt, u, rho, sig, V) : this.turbinas(dt, u, rho, sig, V); if (A.max) { const p = 1 - (c.paso ?? 1), fr = o.tierra && o.gs > 20 && c.gas < .05 && this.t > 2 ? 1 : p; this.aero = (this.aero || 0) + cl(fr - (this.aero || 0), -dt * .7, dt * .9); } } else {
     // motor y hélice
     const lapso = Math.max(0.05, sig - (1 - sig) / 7.55) * this.mezcla, vivo = c.motor && !this.roto;
     const gas = 0.06 + 0.94 * Math.pow(c.gas, 0.85);
@@ -97,7 +117,7 @@ export class Avion {
     const altoAla = Math.max(0.5, alt - sue + A.hAla), hb = altoAla / A.b, suelo = (16 * hb) ** 2 / (1 + (16 * hb) ** 2);
     const elev = c.cabeceo + c.comp, de = elev > 0 ? elev * A.ang[0] * D2R : elev * A.ang[1] * D2R; // + = jalar
     const da = c.alabeo * A.ang[2] * D2R, dr = c.timon * A.ang[3] * D2R;
-    const aS = (A.aS[0] - A.aS[1] * f) * D2R, CLa = A.CLa, CL0 = A.CL0[0] + A.CL0[1] * f;
+    const ae0 = A.max ? this.aero || 0 : 0, aS = (A.aS[0] - A.aS[1] * f) * D2R, CLa = A.CLa, CL0 = A.CL0[0] + A.CL0[1] * f - ae0 * (o.tierra ? .62 : .16);
     const lin = CL0 + CLa * alfa, k = A.k * suelo, fa = this.facil; let sep = 0, CLala = lin, B = 0, X = 0, Z = 0, Lx = 0, Nz = 0;
     if (fa) { sep = suave(aS - 1.2 * D2R, aS + 5.5 * D2R, alfa) + suave(-14 * D2R, -20 * D2R, alfa); CLala = lin * (1 - sep) + 1.05 * Math.sin(2 * alfa) * sep; }
     else { // cada pedazo de ala siente su propio aire: el que baja se topa el viento más de frente y se cae primero
@@ -107,10 +127,10 @@ export class Avion {
         const l0 = CL0 + CLa * ab + 1.55 * al, sa = Math.sin(ai), lp = 1.9 * sa * Math.cos(ai) + 0.42 * Math.exp(-(((ai - 0.33) / 0.2) ** 2)) * Math.sign(ai), cL = l0 * (1 - h) + lp * h, cD = (0.012 + k * l0 * l0) * (1 - h) + (0.06 + 1.9 * sa * sa) * h, q2 = Math.min(3, (ui * ui + wi * wi) / (V * V)) * ar, c1 = Math.cos(ab), s1 = Math.sin(ab), x1 = (cL * s1 - cD * c1) * q2, z1 = (-cL * c1 - cD * s1) * q2; X += x1; Z += z1; Lx += y / A.b * z1; Nz -= 1.9 * y / A.b * x1; }
       B = suave(0.02, 0.22, sep); CLala *= 1 - B; }
     const CL = (CLala + A.CLq * qh - A.CLde * de) * act;
-    const CD = A.CD[0] + A.CDt * this.tren - 0.012 * B + A.CD[1] * f + A.CD[2] * f * f + k * (fa ? CLala * CLala * (1 - sep) : lin * lin * (1 - B)) + (fa ? sep * (0.12 + 1.6 * Math.sin(alfa) ** 2) : 0) + A.CDb * beta * beta;
+    const CD = A.CD[0] + A.CDt * this.tren + ae0 * (A.CDa || 0) * (o.tierra ? 1.7 : 1) - 0.012 * B + A.CD[1] * f + A.CD[2] * f * f + k * (fa ? CLala * CLala * (1 - sep) : lin * lin * (1 - B)) + (fa ? sep * (0.12 + 1.6 * Math.sin(alfa) ** 2) : 0) + A.CDb * beta * beta;
     const CY = A.CY[0] * beta + A.CY[1] * dr;
     if (fa) this.gota = (this.gota || 0) + (sep * (Math.sin(this.t * 1.7) * 0.05 + beta * 0.6 + rh * 0.9) - (this.gota || 0)) * Math.min(1, dt * 5); else this.gota = 0;
-    const estela = 1 + 0.55 * cl(T / (qS / A.S * Math.PI * A.D * A.D / 4 * (A.rey ? 2 : 1) + 60), 0, 2) * 0.35;                  // la cola vive en el soplo de la hélice
+    const estela = A.max ? 1 : 1 + 0.55 * cl(T / (qS / A.S * Math.PI * A.D * A.D / 4 * (A.rey ? 2 : 1) + 60), 0, 2) * 0.35;                  // la cola vive en el soplo de la hélice
     const Cl = (A.Cl[0] * beta + A.Cl[1] * (fa ? 1 - 0.8 * sep : 1 - 0.93 * B) * ph + (A.Cl[2] * (1 - B) + A.Cl[3] * CLala) * rh + A.Cl[4] * da * (fa ? 1 - 0.7 * sep : 1 - B) + A.Cl[5] * dr + this.gota) * act - A.Cl[6] * c.gas * act;
     const Cm = (A.Cm[0] + A.Cm[1] * alfa + A.Cm[2] * qh + A.Cm[3] * de * estela + A.Cm[4] * f + A.Cm[5] * sep + (this.dx ? (o.CL || 0) * this.dx / A.c : 0)) * act;
     const Cn = (A.Cn[0] * beta + A.Cn[1] * (1 - B) * ph + A.Cn[2] * (1 - 0.6 * B) * rh + A.Cn[3] * da * (1 - B) * (0.4 + CLala) + A.Cn[4] * dr * estela - A.Cn[5] * c.gas * cl(A.Cn[6] / V, 0, 1.6)) * act;
@@ -135,14 +155,14 @@ export class Avion {
         const lx = (vn * ch + ve * sh) * cd + (-vn * sh + ve * ch) * sd, ly = -(vn * ch + ve * sh) * sd + (-vn * sh + ve * ch) * cd;
         rueda = Math.max(rueda, Math.abs(lx)); if (!this.pisa[ig]) { this.pisa[ig] = 1; if (this.tAire > .15 && Math.abs(lx) > 9 && this.toques.length < 8) this.toques.push({ i: ig, v: Math.abs(lx), baja: vd, n: pos[0] + pn, e: pos[1] + pe }); }
         const mu = A.roce + pR + (g.freno ? (Math.abs(lx) < 1.5 ? .62 : A.fre) * pF * Math.max(c.freno, c.park ? 1 : 0) : 0);
-        const fx = -cl(lx * 9000 * (A.rey ? 4 : 1), -mu * N, mu * N), fy = -cl(ly * 5200 * (A.rey ? 4 : 1), -0.75 * pF * N, 0.75 * pF * N);
+        const fx = -cl(lx * 9000 * (A.agarre || (A.rey ? 4 : 1)), -mu * N, mu * N), fy = -cl(ly * 5200 * (A.agarre || (A.rey ? 4 : 1)), -0.75 * pF * N, 0.75 * pF * N);
         const hx = fx * cd - fy * sd, hy = fx * sd + fy * cd, fn = hx * ch - hy * sh, fe = hx * sh + hy * ch, fd = -N;
         const bx = R[0] * fn + R[3] * fe + R[6] * fd, by = R[1] * fn + R[4] * fe + R[7] * fd, bz = R[2] * fn + R[5] * fe + R[8] * fd;
         Fx += bx; Fy += by; Fz += bz; Mx += y * bz - z * by; My += z * bx - x * bz; Mz += x * by - y * bx;
       }
       if (!this.roto) for (const [n, r] of A.golpes) {
         const pn = R[0] * r[0] + R[1] * r[1] + R[2] * r[2], pe = R[3] * r[0] + R[4] * r[1] + R[5] * r[2], pd = R[6] * r[0] + R[7] * r[1] + R[8] * r[2];
-        if (pos[2] + pd + this.aire.suelo(pos[0] + pn, pos[1] + pe) > 0.02) { this.roto = 'Pegó ' + (n.startsWith('ala') || n === 'cola' || n === 'hélice' || n === 'panza' || n === 'nariz' ? 'la ' : '') + n; if (n.startsWith('ala')) this.roto = 'Pegó el ' + n; }
+        if (pos[2] + pd + this.aire.suelo(pos[0] + pn, pos[1] + pe) > 0.02) { this.roto = 'Pegó ' + (n.startsWith('ala') || n === 'cola' || n === 'hélice' || n === 'panza' || n === 'nariz' ? 'la ' : n === 'motor' ? 'el ' : '') + n; if (n.startsWith('ala')) this.roto = 'Pegó el ' + n; }
       }
     }
     if (tierra && !o.tierra) { this.golpe = { fpm: v[2] / FT * 60, aire: this.tAire, n: pos[0], e: pos[1], ias: o.ias, cab: o.cab, ala: o.ala }; if (v[2] > A.duro && !this.roto) this.roto = 'Aterrizaje demasiado duro'; }
@@ -161,11 +181,12 @@ export class Avion {
     o.tas = V; o.ias = V * Math.sqrt(sig) * act; o.alt = -pos[2]; o.agl = -pos[2] - sue; o.vs = -v[2]; o.gs = Math.hypot(v[0], v[1]);
     o.rumbo = (Math.atan2(R[3], R[0]) + 2 * Math.PI) % (2 * Math.PI); o.cab = Math.asin(cl(-R[6], -1, 1)); o.ala = Math.atan2(R[7], R[8]);
     o.track = o.gs > 1 ? (Math.atan2(v[1], v[0]) + 2 * Math.PI) % (2 * Math.PI) : o.rumbo; o.alfa = alfa; o.beta = beta * act; o.g = -az / G; o.tierra = tierra; o.rpm = this.rpm; o.hp = hp; o.empuje = T;
-    o.bola = cl(-ay / G * 6, -1.2, 1.2); o.giro = w[2] * Math.cos(o.ala) + w[1] * Math.sin(o.ala); o.perdida = sep; o.tren = this.tren; if (A.rey) { this.rpm = o.rpm = (this.eng[0].np + this.eng[1].np) / 2; o.rpms = [this.eng[0].np, this.eng[1].np]; o.motores = this.eng; } else o.rpms = o.motores = null; o.aviso = tierra || o.ias < 12 ? 0 : suave(aS - 5 * D2R, aS - 3.2 * D2R, alfa); o.rueda = rueda; o.R = R; o.rho = rho; o.oat = atm.T - 273.15; o.CL = CL;
+    o.bola = cl(-ay / G * 6, -1.2, 1.2); o.giro = w[2] * Math.cos(o.ala) + w[1] * Math.sin(o.ala); o.perdida = sep; o.tren = this.tren; if (A.rey) { const kn = A.max ? 20 : 1; this.rpm = o.rpm = (this.eng[0].np + this.eng[1].np) / 2 * kn; o.rpms = [this.eng[0].np * kn, this.eng[1].np * kn]; o.aero = this.aero || 0; o.max = !!A.max; o.motores = this.eng; } else o.rpms = o.motores = null; o.aviso = tierra || o.ias < 12 ? 0 : suave(aS - 5 * D2R, aS - 3.2 * D2R, alfa); o.rueda = rueda; o.R = R; o.rho = rho; o.oat = atm.T - 273.15; o.CL = CL;
   }
 }
 
 // Las manos de apoyo: con el pulgar suelto mantiene cabeceo y alabeo, pone el pie en el timón y compensa.
+const MANO = [3.4, .75, 1.1, .42, 1.5, 2]; // cuánto corrige por cada radián y por cada giro: un avión pesado contesta más lento y necesita más freno
 export class Apoyo {
   constructor(av) { this.av = av; this.on = true; this.cab = 0; this.ala = 0; this.iT = 0; this.iE = 0; this.iA = 0; }
   reinicia() { this.vt = null; this.ve = 0; this.iT = 0; this.iE = 0; this.iA = 0; this.cab = this.av.o.cab; this.ala = this.av.o.ala; this.libreP = false; }
@@ -173,7 +194,7 @@ export class Apoyo {
   mueve(dt, px, py, pie, mano) {
     const a = this.av, o = a.o, c = a.ctl, w = a.w, fr = cl((o.ias - 18) / 28, .35, 1); let rx = 0, ry = 0; // rx, ry: el giro que pide la mano, para que el avión arranque luego luego
     if (o.tierra) {
-      c.alabeo = cl(px * (this.ped ? 0.6 : this.on ? 0.2 : 0.5) - (this.on ? 2.5 * o.ala + 0.6 * w[0] : 0), -1, 1); const lib = this.on ? Math.max(0, o.cab - 0.13) * 14 + Math.max(0, w[1]) * 1.6 : 0; c.cabeceo = cl(Math.max(py, this.on ? c.freno * 0.6 : -1) - lib, -1, 1); c.comp += (0.06 - c.comp) * Math.min(1, dt); c.timon = cl((this.ped ? pie : pie || px) * 0.95, -1, 1); this.reinicia(); return;
+      c.alabeo = cl(px * (this.ped ? 0.6 : this.on ? 0.2 : 0.5) - (this.on ? 2.5 * o.ala + 0.6 * w[0] : 0), -1, 1); const lib = this.on ? Math.max(0, o.cab - (a.A.max ? .085 : .13)) * 14 + Math.max(0, w[1]) * (a.A.max ? 7 : 1.6) : 0; /* al pesado se le pega la cola: gira despacio y se detiene antes */ c.cabeceo = cl(Math.max(py, this.on ? c.freno * 0.6 : -1) - lib, -1, 1); c.comp += (0.06 - c.comp) * Math.min(1, dt); c.timon = cl((this.ped ? pie : pie || px) * 0.95, -1, 1); this.reinicia(); return;
     }
     if (!this.on) { c.cabeceo = py; c.alabeo = px; c.timon = pie; return; }
     // con el teléfono inclinado la nariz obedece a cuánto lo inclinas, no a cuánto tiempo: derecho es volar nivelado
@@ -196,11 +217,11 @@ export class Apoyo {
     if (this.dirY == null && Math.abs(py) <= 0.03) this.cab += (cl(this.cab, -0.055, 0.17) - this.cab) * Math.min(1, dt * 0.5);
     // suelto, la nariz sigue a la velocidad como en un avión compensado: si pierdes nudos baja un poco, si ganas sube
     let ve = 0; if (mano && this.dirY == null && !this.libre) { if (Math.abs(py) > .03 || this.vt == null || o.agl < 40 || a.t < 1.5) this.vt = o.ias; else { this.vt += (o.ias - this.vt) * dt * .02; ve = cl((o.ias - this.vt) * .0065, -.09, .05); } this.ve = (this.ve || 0) + (ve - (this.ve || 0)) * Math.min(1, dt * 1.1); } else { this.vt = null; this.ve = 0; }
-    if (!mano) rx = ry = 0; else ry += 9.81 / Math.max(a.A.vMin, o.tas) * Math.sin(o.ala) * Math.tan(cl(o.ala, -1.1, 1.1)); /* en el viraje la nariz tiene que ir girando */ const ep = this.cab + (this.ve || 0) - o.cab; this.iE = cl(this.iE + 1.1 * ep * dt, -0.9, 0.9);
-    c.comp = this.iE; c.cabeceo = cl(3.4 * ep - 0.75 * (w[1] - ry), -1, 1);
-    const ea = this.ala - o.ala; this.iA = cl(this.iA + 0.35 * ea * dt, -0.3, 0.3); c.alabeo = cl(2.0 * ea - 0.42 * (w[0] - rx) + rx * (a.A.rey ? .55 : .42) + this.iA, -1, 1);
+    if (!mano) rx = ry = 0; else ry += 9.81 / Math.max(a.A.vMin, o.tas) * Math.sin(o.ala) * Math.tan(cl(o.ala, -1.1, 1.1)); /* en el viraje la nariz tiene que ir girando */ const MA = a.A.mano || MANO, ep = this.cab + (this.ve || 0) - o.cab; this.iE = cl(this.iE + MA[2] * ep * dt, -0.9, 0.9);
+    c.comp = this.iE; c.cabeceo = cl(MA[0] * ep - MA[1] * (w[1] - ry), -1, 1);
+    const ea = this.ala - o.ala; this.iA = cl(this.iA + 0.35 * ea * dt, -0.3, 0.3); c.alabeo = cl(MA[5] * ea - MA[3] * (w[0] - rx) + rx * (a.A.rey ? .55 : .42) + this.iA, -1, 1);
     const wz = 9.81 / Math.max(a.A.vMin, o.tas) * Math.sin(o.ala) * Math.cos(o.cab); const be = o.beta + (this.ped ? pie * 0.21 : 0); // con pedales, el pie pide cuánto atravesar el avión
-    this.iT = cl(this.iT + 0.7 * be * dt, -0.9, 0.9); c.timon = cl(pie * (this.ped ? 0.5 : 1) + 0.42 * c.alabeo + 1.6 * be + this.iT - 1.5 * (w[2] - (this.ped && pie ? 0 : wz)), -1, 1);
+    this.iT = cl(this.iT + 0.7 * be * dt, -0.9, 0.9); c.timon = cl(pie * (this.ped ? 0.5 : 1) + 0.42 * c.alabeo + 1.6 * be + this.iT - MA[4] * (w[2] - (this.ped && pie ? 0 : wz)), -1, 1);
     // con el ala despegada el alerón la tira más: lo suelta, frena el giro con el pie y, si no jalas, baja la nariz
     const pe = a.facil ? 0 : suave(0.12, 0.4, o.perdida); if (pe > 0) { c.alabeo *= 1 - 0.95 * pe; c.timon = cl(c.timon * (1 - pe) + pe * (pie - (this.libre ? 1.1 : 2.6) * w[2]), -1, 1); this.iA *= 1 - pe * dt * 4; this.iT *= 1 - pe * dt * 4; if (py < 0.05) { this.iE = Math.min(this.iE, this.iE * (1 - 3 * pe * dt)); c.comp = this.iE * (1 - pe); c.cabeceo = Math.min(c.cabeceo, 0.1 - 0.5 * pe); this.cab = Math.min(this.cab, o.cab); } }
   }
