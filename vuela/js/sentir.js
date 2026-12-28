@@ -1,9 +1,12 @@
 // Lo que se siente adentro: la cabeza que se mueve con las ráfagas, la lluvia en el parabrisas y el humo de las llantas.
 import * as T from '../lib187/three.module.min.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x));
-// una cabeza con cuello: masa y resorte movidos por lo que acelera el asiento
-export class Cabeza { constructor() { this.x = this.y = this.vx = this.vy = 0; }
-  mueve(dt, g, lado) { const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, w = 9.5; for (let i = 0; i < n; i++) { this.vy += (-w * w * this.y - 2 * .42 * w * this.vy - cl(g - 1, -1.2, 1.6) * 9.8 * 1.05) * h; this.vx += (-w * w * this.x - 2 * .42 * w * this.vx - cl(lado, -1, 1) * 6) * h; this.y += this.vy * h; this.x += this.vx * h; } this.y = cl(this.y, -.07, .06); this.x = cl(this.x, -.06, .06); } }
+// una cabeza con cuello: masa y resorte movidos por lo que acelera el asiento. x a los lados, y arriba, z hacia atrás; p es cuánto cabecea
+export class Cabeza { constructor() { this.x = this.y = this.z = this.vx = this.vy = this.vz = this.p = 0; }
+  /** g: carga vertical; lado: g de lado; ade: aceleración hacia adelante en m/s² (frenar es negativo) */
+  mueve(dt, g, lado, ade = 0) { const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, w = 9.5, wz = 6.2; ade = cl(ade, -7, 5); for (let i = 0; i < n; i++) { this.vy += (-w * w * this.y - 2 * .42 * w * this.vy - cl(g - 1, -1.2, 1.6) * 9.8 * 1.05) * h; this.vx += (-w * w * this.x - 2 * .42 * w * this.vx - cl(lado, -1, 1) * 6) * h; this.vz += (-wz * wz * this.z - 2 * .5 * wz * this.vz + ade * .55) * h; this.y += this.vy * h; this.x += this.vx * h; this.z += this.vz * h; } this.y = cl(this.y, -.07, .06); this.x = cl(this.x, -.06, .06); this.z = cl(this.z, -.11, .07); this.p = this.z * .55; }
+  /** un golpe seco: la junta del concreto, el tope de la suspensión */
+  salta(v) { this.vy -= v; } }
 export class Lluvia {
   // avi: el avión (el agua va pegada a sus vidrios); escena: donde caen las gotas
   constructor(avi, escena) { this.k = 0; this.u = { uT: { value: 0 }, uA: { value: 0 }, uV: { value: 0 }, uC: { value: new T.Color() }, uS: { value: new T.Color() } }; const vid = avi.userData.vid;

@@ -47,6 +47,10 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v71 (27 dic 2026): Hasta apagar el motor
+
+Después de aterrizar puedes rodar a tu lugar: una raya verde te lleva por las calles hasta un hangar, y ahí pones el freno y se apaga el motor. La cabeza se va para adelante al frenar y para atrás al meter gas, y se sienten las juntas del concreto. De noche las pantallas alumbran la mano y los mandos. El instructor toca más suave con el King. Las ventanas de los edificios ya no salen manchadas.
+
 ## v70 (27 dic 2026): Los otros aeropuertos
 
 Los Cabos, Cancún, Guadalajara, Monterrey y Puerto Vallarta usan las mismas piezas que el AICM: terminal con muelles, pasillos, posiciones, hangares, rayas y letreros. Solo las pistas son de plano; lo demás va a ojo. El tráfico que ves pasar ya es el avión nuevo, con las ruedas adentro cuando va rápido. "Aterriza en el AICM" ya no falla cuando están prendidos los aviones en vivo.

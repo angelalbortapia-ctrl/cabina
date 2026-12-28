@@ -1,0 +1,9 @@
+const { test } = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+globalThis.document ??= { createElement: () => ({ getContext: () => ({}) }) };
+const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../vuela/datos/campo.json'))), P = JSON.parse(fs.readFileSync(path.join(__dirname, '../modelo/pistas.json'))).map((p) => ({ ...p, e1: p.e0 + p.ue * p.L, n1: p.n0 + p.un * p.L })), J = JSON.parse(fs.readFileSync(path.join(__dirname, '../vuela/datos/aero.json')));
+test('de cualquier pista hay camino a un lugar', async () => {
+  const { rutaA, Rueda } = await import('../vuela/js/estaciona.js'), { AEROMX } = await import('../vuela/js/aeromx.js'), { Aeropuerto } = await import('../vuela/js/aeropuerto.js'); const A = new Aeropuerto({ add() {} }, { aero: {} }); A.D = { ...D }; for (const ic in AEROMX) A.mx(AEROMX[ic]);
+  for (const ic in A.D) { const pis = AEROMX[ic]?.P || P.filter((p) => p.ic === ic); for (const p of pis) for (const re of [0, 1]) { const f = re ? .45 : .55, h = Math.atan2(p.ue, p.un) + (re ? Math.PI : 0), pos = [p.e0 + p.ue * p.L * f, p.n0 + p.un * p.L * f]; const t0 = performance.now(), r = rutaA(A.D[ic], pis, pos, h, [...A.D[ic].P, ...(J[ic]?.P || [])].map((q) => [q[0], q[1], q[3] ? 34 : 19])), ms = performance.now() - t0; console.log(ic, p.id1, re, r && Math.round(r.total), ms | 0); if (!r && AEROMX[ic] && p !== pis[0]) continue; assert.ok(r, ic + ' ' + p.id1); assert.ok(r.total < 9000, 'larguísima ' + ic + ' ' + r.total);
+    for (let i = 1; i < r.R.length - 9; i++) for (const q of A.D[ic].han.concat(A.D[ic].ter)) { const a = r.R[i][0] - q[0], b = r.R[i][1] - q[1]; assert.ok(!(Math.abs(a * Math.sin(q[5]) + b * Math.cos(q[5])) < q[3] / 2 && Math.abs(a * Math.cos(q[5]) - b * Math.sin(q[5])) < q[2] / 2), 'la ruta cruza un edificio en ' + ic); }
+    const R = new Rueda(r); let u = 0; for (const [e, n] of r.R) u = R.paso(e, n, 0); assert.ok(u.falta < 1 && u.lugar < 1); } }
+});
