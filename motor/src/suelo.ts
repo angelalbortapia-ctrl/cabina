@@ -1,6 +1,6 @@
 // El suelo de Cabina para el motor nuevo: el mismo relieve que usa la física, la foto Sentinel-2 en tres anillos
 // y las pistas dibujadas encima. El sombreado del terreno, el aire y el agua son de Tailfin (MIT).
-import { abs, attribute, cameraPosition, positionWorld, clamp, dFdx, dFdy, dot, exp, float, floor, Fn, fract, If, int, ivec2, length, max, min, mix, mod, smoothstep, sqrt, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, cameraPosition, positionWorld, clamp, dot, float, floor, Fn, If, int, ivec2, length, max, mix, smoothstep, texture, textureLoad, uniform, vec2, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 
 export const R = 6371008.8, RAD = Math.PI / 180, LAT0 = 19.4, LON0 = -99.1, KX = R * RAD * Math.cos(LAT0 * RAD), KY = R * RAD, LOSA = 5120;

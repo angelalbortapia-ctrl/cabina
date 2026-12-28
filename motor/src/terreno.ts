@@ -1,11 +1,11 @@
 // Lo que Cabina le da al sombreado del terreno: foto en tres anillos, agua, calles de noche, pistas y plataformas.
-import { abs, clamp, dFdx, dFdy, dot, exp, float, floor, Fn, fract, If, length, max, min, mix, smoothstep, step, texture, uniform, varying, vec2, vec3, vec4, positionWorld, cameraPosition } from 'three/tsl';
+import { abs, clamp, dFdx, dFdy, dot, exp, float, floor, Fn, fract, If, length, max, min, mix, smoothstep, step, texture, uniform, vec2, vec3, vec4, positionWorld } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { createTerrainMaterial } from '@/world/terrain/terrain-shader';
 import { createTerrainPositionNode } from '@/world/terrain/terrain-dem-sampler';
 import { createClipmapGeometry, vnoise2TSL } from '@/world/terrain/terrain-geometry';
 import { midCaja } from './ayudas';
-import { Anillo, crearRelieve, VN, type Marco } from './suelo';
+import { Anillo, crearRelieve, VN } from './suelo';
 type N = any; const f = float;
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 

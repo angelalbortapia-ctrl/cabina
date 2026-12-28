@@ -47,6 +47,11 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v76 (27 dic 2026): Auditoría y limpieza
+
+- Fuera 20 archivos del motor que no se empacaban, 42 reglas de estilo sin uso e importaciones sobrantes.
+- `traspaso/pruebas/sobra.py` lista lo que nadie usa y `humo.js` empieza todos los vuelos con los tres aviones en las cuatro vistas.
+
 ## v75 (27 dic 2026): 737 MAX 8
 
 - Tercer avión: `modelo/max.py` y `arma_max.py` (por fuera y cabina), `tablero_max.py` (tablero, techo, pedestal), `vuela/js/max.js` y `tablerom.js`. Salen `max.z` y `mtab.z`; si cambian, sube `MOD` en esos dos archivos. Orden para rearmar: `arma_max.py`, `tablero_max.py`, `luz.py m`, `silueta.py`.

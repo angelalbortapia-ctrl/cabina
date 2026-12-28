@@ -1,5 +1,5 @@
 // Los edificios reales (Overture) y los árboles, para el motor nuevo. Un solo material para todas las losas.
-import { abs, attribute, cameraPosition, ceil, clamp, cos, cross, dFdx, dFdy, dot, exp, float, floor, Fn, fract, fwidth, If, length, max, min, mix, modelWorldMatrix, normalize, positionGeometry, normalGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraPosition, ceil, clamp, cos, dot, float, floor, Fn, fract, fwidth, If, length, max, min, mix, modelWorldMatrix, normalize, positionGeometry, normalGeometry, positionWorld, pow, reflect, sin, smoothstep, step, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { Marco } from './suelo';
 type N = any; const f = float, LOSA = 5120, ZI = [-16, 18] as const, ZJ = [-16, 10] as const;

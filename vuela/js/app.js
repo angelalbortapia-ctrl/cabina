@@ -15,7 +15,7 @@ import { Trafico } from './aviones.js';
 import { cessna, cargaCessna, SOLV, REFC, DENTRO, OJO as OJO_C, LUZC } from './cessna.js'; import { king, cargaKing, OJO_K } from './king.js'; import { TableroK, cargaTableroK } from './tablerok.js'; import { max737, cargaMax, OJO_M } from './max.js'; import { TableroM, cargaTableroM } from './tablerom.js';
 import { Tablero, cargaTablero } from './tablero.js';
 import { Sistemas, SisKing, SisMax, SW, SWK, SWM, LLAVE, SELEC } from './sistemas.js';
-import { Avion, C172, B200, AVION, Apoyo, atmosfera, KT, FT, D2R } from './vuelo.js';
+import { Avion, AVION, Apoyo, atmosfera, KT, FT, D2R } from './vuelo.js';
 import { Sonido } from './sonido.js';
 import V from './trafico.js';
 import { TraficoVivo, vientoReal } from './vivo.js';
@@ -39,7 +39,7 @@ import { cuenta } from './carrera.js';
 import { dicho, Casa, climas } from './casa.js';
 import { Inclina, hayInclina } from './inclina.js';
 import { Lluvia, Humo, Cabeza } from './sentir.js';
-const VER = 75; // la pone sube.sh
+const VER = 76; // la pone sube.sh
 const $ = (i) => document.getElementById(i), cl = (x, a, b) => Math.min(b, Math.max(a, x)), MN = 1852, VAR = 4.5 * D2R, nf = (n) => Math.round(n).toLocaleString('es-MX');
 const AERO = [
   { ic: 'MMMX', nom: 'AICM', id1: '05L', id2: '23R', la1: 19.427601, lo1: -99.0905, la2: 19.4457, lo2: -99.058197, elev: 7316 * FT, ancho: 45 },

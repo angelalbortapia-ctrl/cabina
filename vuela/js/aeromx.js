@@ -1,7 +1,7 @@
 // Aeropuertos fuera del Valle, sus ciudades y el viaje entre dos cualesquiera.
 // Pistas, elevación y frecuencias: OurAirports (dominio público). La mancha urbana: Natural Earth (dominio público), a unos 500 metros.
 // Dónde va cada plataforma y terminal está estimado, y las casas son inventadas: siguen la mancha de la ciudad, no su plano.
-import { aLocal, aGeo, KX, KY } from './mundo.js';
+import { aLocal } from './mundo.js';
 const FT = .3048, MN = 1852, D2R = Math.PI / 180, cl = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // p: [pista, contraria, lat, lon, lat, lon, pies, ancho]; plat: plataforma en metros sobre la primera pista [desde, hasta, lado a, lado b] (lado + a la derecha); torre: [avance, lado, alto]
 export const AEROMX = {

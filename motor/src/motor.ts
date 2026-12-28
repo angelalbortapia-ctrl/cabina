@@ -7,7 +7,7 @@ import { FLIGHT_BUDGETS } from '@engine/core/flight-quality';
 import { DisposableBag } from '@engine/core/disposable';
 import { crearMarco } from './suelo';
 import { crearTerreno } from './terreno';
-import { Bosque, Casas, type Luz } from './ciudad';
+import { Bosque, Casas } from './ciudad';
 import { cl } from './ayudas';
 import { REF, Vestidor } from './viste';
 import { LucesPista } from './luces';
