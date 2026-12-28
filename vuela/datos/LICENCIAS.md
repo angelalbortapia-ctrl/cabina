@@ -9,3 +9,11 @@
 - `voz2/`: voces sintéticas hechas para esta app con Supertonic 3 de Supertone (pesos con licencia OpenRAIL-M, que deja publicar los audios; código MIT). No son de personas ni de controladores reales.
 - `voz2/avion.bin`: los avisos del avión en inglés, sintéticos, hechos con Kokoro 82M v1.0 (Apache 2.0). No son grabaciones del equipo real.
 - `son1/lycoming.bin`: a partir de «Helicopter interior of a Robinson», de geoffvt (freesound.org, sonido 862786), CC0 1.0.
+
+## Texturas de la cabina (`vuela/img/telas.webp`)
+
+Piel, telas y metal: Leather05, Fabric02, Fabric03 y Metal07 de cc0textures.com (hoy ambientCG), CC0 1.0. Se tomaron de la copia que trae github.com/yuki-koyama/blender-cli-rendering; de ese repositorio no se usa código. Plástico y alfombra: mapas 0018 y 0028 del paquete `@pmndrs/assets`, CC0 1.0.
+
+## Frases del viaje con historia (`vuela/datos/voz2/viaje.bin`)
+
+Hechas con el mismo modelo y la misma licencia que el resto de `voz2` (Supertonic 3). Son voces simuladas.

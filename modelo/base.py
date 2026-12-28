@@ -187,6 +187,28 @@ def exporta(ruta, piezas):
         d['w'] = 4 if nv > 65535 else 2; d['i'] = mete(t.astype(np.uint32 if nv > 65535 else np.uint16).reshape(-1)); cab['piezas'][nom] = d
     j = json.dumps(cab, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(ruta, 'wb').write(struct.pack('<II', 0x32373143, len(j)) + j + dat); aprieta(ruta); return cab
 
+def lee(ruta):
+    """ruta.bin -> {pieza: {arreglos}} con posiciones en metros"""
+    b = open(ruta, 'rb').read(); n = struct.unpack('<II', b[:8])[1]; P = json.loads(b[8:8 + n])['piezas']; o = 8 + n; S = {}
+    for k, d in P.items():
+        g = lambda q, t, c, w: np.frombuffer(b, t, d['n'] * c if c else d['c'], o + d[q]).reshape(-1, w); S[k] = {'d': d, 'p': g('p', '<u2', 3, 3) / 65535. * np.array(d['es']) + np.array(d['lo']), 'q': g('q', '<i2', 3, 3) / 32767., 'k': g('k', 'u1', 4, 4).copy(), 'e': g('e', 'u1', 3, 3).copy(), 'i': g('i', '<u4' if d['w'] == 4 else '<u2', 0, 3).astype(np.int64)}
+        if 'u' in d: S[k]['u'] = g('u', '<u2', 2, 2).astype(float)
+        if 'l' in d: S[k]['l'] = g('l', 'u1', 4, 4).copy()
+    return S
+def guarda(ruta, S):
+    """lo contrario de lee(); «l» es la luz de cabina de cada vértice"""
+    cab = {'piezas': {}}; dat = bytearray()
+    def mete(a):
+        while len(dat) % 4: dat.append(0)
+        o = len(dat); dat.extend(a.tobytes()); return o
+    for k, z in S.items():
+        p = z['p']; n = len(p); lo, hi = p.min(0), p.max(0); es = (hi - lo).clip(1e-6); w = 4 if n > 65535 else 2; q = z['q'] / np.linalg.norm(z['q'], axis=1, keepdims=True).clip(1e-9)
+        d = {'n': n, 'c': int(z['i'].size), 'lo': [round(float(x), 6) for x in lo], 'es': [round(float(x), 6) for x in es], 'p': mete(np.round((p - lo) / es * 65535).clip(0, 65535).astype('<u2')), 'q': mete((np.round(q * 32767 / 1.0001).astype(np.int16) // 4 * 4).astype('<i2')), 'k': mete(z['k'].astype('u1')), 'e': mete(z['e'].astype('u1'))}
+        if 'u' in z: d['u'] = mete(np.round(z['u']).clip(0, 65535).astype('<u2'))
+        if 'l' in z: d['l'] = mete(z['l'].astype('u1'))
+        d['w'] = w; d['i'] = mete(z['i'].astype('<u4' if w == 4 else '<u2').reshape(-1)); cab['piezas'][k] = d
+    j = json.dumps(cab, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(ruta, 'wb').write(struct.pack('<II', 0x32373143, len(j)) + j + dat); aprieta(ruta)
+
 def aprieta(ruta):
     """ruta.bin -> ruta.z: diferencias entre vecinos, bytes separados y gzip. Queda en la quinta parte; lo abre abreModelo en cessna.js"""
     import gzip; b = open(ruta, 'rb').read(); n = struct.unpack('<II', b[:8])[1]; P = json.loads(b[8:8 + n])['piezas']; o = 8 + n; out = bytearray(struct.pack('<II', n, len(b) - o) + b[8:8 + n])
@@ -198,6 +220,7 @@ def aprieta(ruta):
     for d in P.values():
         N = d['n']; g = lambda k, t, c: np.frombuffer(b, t, c, o + d[k]); pl(g('p', '<u2', N * 3), 3); pl(g('q', '<u2', N * 3), 3); pl(g('k', 'u1', N * 4), 4); pl(g('e', 'u1', N * 3), 3)
         if 'u' in d: pl(g('u', '<u2', N * 2), 2)
+        if 'l' in d: pl(g('l', 'u1', N * 4), 4)
         i = g('i', '<u4' if d['w'] == 4 else '<u2', d['c']).astype('<i8'); r = (np.maximum.accumulate(np.r_[0, i[:-1] + 1]) - i).astype('<u4'); y = np.frombuffer(r.tobytes(), 'u1').reshape(-1, 4)
         for q in range(4): out.extend(y[:, q].tobytes())
     open(ruta.replace('.bin', '.z'), 'wb').write(gzip.compress(bytes(out), 9, mtime=0))

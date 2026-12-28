@@ -5,7 +5,7 @@ import * as T from '../lib187/three.module.min.js';
 import { KT, FT, D2R } from './vuelo.js';
 import { abreModelo, geo } from './cessna.js';
 import { Principal, Navegador, Respaldo, barra, arco } from './vidrio.js';
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI2 = Math.PI * 2, F = 'Inter, Arial, sans-serif', TIN = '#ebe8dc', PZ = -.575, INC = .12, MOD = 6;
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI2 = Math.PI * 2, F = 'Inter, Arial, sans-serif', TIN = '#ebe8dc', PZ = -.575, INC = .12, MOD = 7;
 let M = null, J = null; const _x = new T.Vector3(), _y = new T.Vector3(), _z = new T.Vector3(), _m = new T.Matrix4();
 export async function cargaTablero() { if (M) return; [M, J] = await Promise.all([abreModelo('tab.bin', MOD), fetch(new URL(`../modelo/tab.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); try { await Promise.all(['400', '600', '700'].map((p) => document.fonts.load(`${p} 40px Inter`))); } catch { } }
 export const lienzo = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; return [c, x]; };
@@ -31,7 +31,7 @@ const REGV = { sw: REGION.sw, man: REGION.man, ped: REGION.ped, pri: { x: -.2445
 
 export class Tablero {
   constructor(avi) { this.g = avi; const ud = avi.userData, mat = ud.piel, G = this.p = new T.Group(); G.position.z = PZ; G.rotation.x = -INC; ud.G.add(G); this.matP = mat; let K = this.gR = new T.Group(); G.add(K); this.reg = REGION; this.mats = []; this.t = 0; this.zonas = []; this.i = {}; this.ed = {};
-    const pon = (n, p = G, m = mat) => { const q = new T.Mesh(geo(n, M), m); q.receiveShadow = q.castShadow = true; p.add(q); return q; }, emi = (m, k) => { this.mats.push([m, k]); return m; }, luzco = (t, k, o = {}) => emi(new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#000', roughness: .75, ...o }), k);
+    const pon = (n, p = G, m = mat) => { const q = new T.Mesh(geo(n, M), m); q.name = n; q.receiveShadow = q.castShadow = true; p.add(q); return q; }, emi = (m, k) => { this.mats.push([m, k]); return m; }, luzco = (t, k, o = {}) => emi(new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#000', roughness: .75, ...o }), k);
     pon('tab'); pon('rel', K); this.cap = pon('cap'); this.pieza = pon; this.cab = pon('cab', ud.G);
     // vidrio: comparte el tratamiento de las ventanas, por eso refleja el cielo en los dos motores
     const vi = this.vi = new T.MeshStandardMaterial({ color: '#8fa6b4', roughness: .05, transparent: true, opacity: .05, depthWrite: false }); vi.customProgramCacheKey = () => 'cessnav'; const negro = new T.MeshStandardMaterial({ color: '#0b0c0d', roughness: .45 }), blanco = emi(new T.MeshStandardMaterial({ color: '#f3f1e8', roughness: .55, emissive: '#fff', emissiveIntensity: 0 }), .8), naranja = emi(new T.MeshStandardMaterial({ color: '#ff8a1e', roughness: .55, emissive: '#fff', emissiveIntensity: 0 }), .6), som = new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .38, depthWrite: false });

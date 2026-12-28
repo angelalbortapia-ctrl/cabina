@@ -1,28 +1,35 @@
-# Piloto e instructor: cuerpos fundidos con metabolas de Blender, sentados y con las manos en el volante
+# Piloto e instructor: formas fundidas propias, sentados. Ropa, piel y pelo van en mallas aparte para que los bordes queden limpios.
 from base import *
-PIEL, PIEL2 = lin('#b98a68'), lin('#8f6548')
+from mano import funde
+PIEL, PIEL2 = lin('#b98a68'), lin('#8f6548'); NE_ = lin('#1a1815')
 def cuerpo(x, z0=.17, y0=-.335, piel=PIEL, camisa='#e4e7ea', pant='#26303f', pelo='#1c1612', gorra=None, volante=True, lado=1):
-    bpy.ops.wm.read_factory_settings(use_empty=True); mb = bpy.data.metaballs.new('m'); mb.resolution = .034; mb.threshold = .35; ob = bpy.data.objects.new('m', mb); bpy.context.scene.collection.objects.link(ob); E = []; k = 1.50
-    def bo(c, r, t): E.append((np.array(c, float), np.array(c, float), max(r), t)); e = mb.elements.new(type='ELLIPSOID'); e.co = c; e.radius = 1 * k * .5; e.size_x, e.size_y, e.size_z = [q / .5 * 1.0 for q in r]; e.stiffness = 4
-    def ca(a, b, r, t, r2=None):
-        a, b = np.array(a, float), np.array(b, float); r2 = r2 or r; n = max(2, int(np.linalg.norm(b - a) / (r * .55)))
-        for i in range(n + 1): f = i / n; rr = r + (r2 - r) * f; e = mb.elements.new(type='BALL'); e.co = a + (b - a) * f; e.radius = rr * k; e.stiffness = 4
-        E.append((a, b, r, t))
-    C, P, H = lin(camisa), lin(pant), lin(pelo); p = lambda a, b, c: (x + a, y0 + b, z0 + c)
-    bo(p(0, .20, .085), (.150, .150, .100), C); bo(p(0, .37, .09), (.170, .120, .098), C); bo(p(0, .07, .06), (.150, .10, .11), P); ca(p(-.13, .455, .10), p(.13, .455, .10), .062, C); ca(p(0, .46, .085), p(0, .57, .055), .050, piel)
+    p = lambda a, b, c: np.array([x + a, y0 + b, z0 + c]); m = Malla(); TEL = lambda h: (*lin(h), 16, .9, 0); PI_ = (*piel, 13, .55, 0)
+    def pon(L, a, paso, k, arr=0., extra=None):
+        v, f, n = funde(L, paso, k, extra)
+        if arr: o = arr * (np.sin(v[:, 1] * 95 + v[:, 0] * 60) + np.sin(v[:, 1] * 53 - v[:, 2] * 80 + 1.) * .8 + np.sin(v[:, 0] * 120 + v[:, 1] * 31) * .5); v = v + n * o[:, None]
+        q = v[f]; m.tri(q, suaves(q, 80) if arr else n[f], a)
+    man = []; ant = []; pie = []
+    tor = [(p(-.055, .10, .07), p(.055, .10, .07), .105, .105), (p(-.06, .24, .085), p(.06, .24, .085), .100, .100), (p(-.075, .36, .09), p(.075, .36, .09), .105, .105), (p(-.135, .448, .10), p(.135, .448, .10), .062, .062), (p(0, .45, .09), p(0, .505, .078), .075, .060)]; pan = [(p(-.06, .055, .065), p(.06, .055, .065), .108, .108)]
     for s in (-1, 1):
-        ca(p(s * .185, .44, .10), p(s * .225, .225, .02), .050, C, .044); m = p(s * .118, .165, -.60) if volante else p(s * .15, .06, -.24); ca(p(s * .225, .225, .02), tuple(np.array(p(s * .225, .225, .02)) * .45 + np.array(m) * .55), .040, piel, .032); ca(tuple(np.array(p(s * .225, .225, .02)) * .45 + np.array(m) * .55), m, .030, piel, .027); bo(m, (.034, .046, .030), piel)
-        ca(p(s * .09, .055, .0), p(s * .115, .09, -.40), .078, P, .060); ca(p(s * .115, .09, -.40), p(s * .10, -.20, -.68), .054, P, .042); ca(p(s * .10, -.21, -.70), p(s * .10, -.20, -.82), .038, NE_, .034)
-    bo(p(0, .690, .035), (.074, .098, .090), piel); bo(p(0, .625, .0), (.050, .045, .052), piel); bo(p(0, .665, -.062), (.012, .020, .014), piel)
-    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); me = ob.evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); V = np.array([v.co[:] for v in me.vertices]); T = np.array([t.vertices[:] for t in me.loop_triangles]); D = []
-    for a, b, r, t in E: d = b - a; L = d @ d; f = np.clip(((V - a) @ d) / L, 0, 1) if L > 1e-9 else np.zeros(len(V)); D.append(np.linalg.norm(V - (a + f[:, None] * d), axis=1) / r)
-    cual = np.argmin(np.array(D), 0); col = np.array([E[i][3] for i in cual]); m = Malla(); tr = V[T]; N = suaves(tr, 80); m.tri(tr, N, (0, 0, 0, 0, .75, 0)); f = len(m.P[0]); A = m.A[0]; ct = tr.mean(1); 
-    # color por cara; el pelo va por posición
-    d2 = np.array(D)[:, T].mean(2); A = np.array([[*E[i][3], 0, .78, 0] for i in np.argmin(d2, 0)]); m.A[0] = A[:f]; cab = np.array(p(0, .690, .035)); m.junta(bola(cab + [0, .012, .010], (.0800, .1010, .0945), (*H, 0, .85, 0), 22, 14)); q = m.P[-1]; c = q.mean(1) - cab; ok = ~((c[:, 2] < -.012) & (c[:, 1] < .045)) & (c[:, 1] > -.055); m.P[-1], m.N[-1], m.A[-1] = q[ok], m.N[-1][ok], m.A[-1][ok]
-    nz = (*lin('#141517'), 0, .5, 0)   # audífonos con micrófono y lentes
-    m.junta(tubo([cab + [.088 * math.cos(t), .012 + .108 * math.sin(t), .008] for t in np.linspace(-.05, PI + .05, 18)], .0075, nz, 8))
-    for s in (-1, 1): m.junta(bola(cab + [s * .090, -.004, .010], (.020, .040, .032), (*lin('#2c5a48'), 0, .5, 0), 16, 10))
-    m.junta(tubo(curva([cab + [lado * .092, -.02, -.005], cab + [lado * .085, -.055, -.06], cab + [lado * .035, -.062, -.098]], 4), .0035, nz, 6), bola(cab + [lado * .030, -.062, -.100], (.012, .009, .009), nz, 8, 6), tubo([cab + [.079 * math.sin(t), .014 - .004 * abs(math.sin(2 * t)), .004 - .092 * math.cos(t)] for t in np.linspace(-1.02, 1.02, 17)], [.006] + [.0125 - .004 * (abs(i - 7) < 1) for i in range(15)] + [.006], (.012, .012, .015, 0, .08, 0), 10), *[tubo([cab + [q * .079 * math.sin(t), .016, .004 - .092 * math.cos(t)] for t in (1.0, 1.35, 1.65)], .0030, nz, 6) for q in (-1, 1)])
-    if gorra: g = (*lin(gorra), 0, .85, 0); m.junta(bola(cab + [0, .035, .006], (.0835, .0830, .0985), g, 22, 12)); q = m.P[-1]; ok = (q.mean(1) - cab)[:, 1] > .040; m.P[-1], m.N[-1], m.A[-1] = q[ok], m.N[-1][ok], m.A[-1][ok]; m.junta(caja(cab + [0, .044, -.115], (.125, .006, .085), g, .003, rot((1, 0, 0), -8)))
+        ho, co = p(s * .178, .440, .10), p(s * .228, .225, .02); mu = p(s * .118, .150, -.545) if volante else p(s * .115, .182, -.225); d = mu - co; tor += [(ho, co, .056, .050), (co, co + d * .16, .050, .048)]; ant += [(co, co + d * .45, .041, .038), (co + d * .45, mu, .038, .027)]
+        u = d / np.linalg.norm(d); w = np.array([1., 0, 0]); ant.append((mu, mu + u * .055, .028, .030))      # palma y dedos relajados
+        for i, q in enumerate((-.024, -.008, .008, .023)): a = mu + u * .060 + w * q; b = a + u * .042 + [0, -.006, 0]; ant += [(a, b, .0098, .0090), (b, b + u * .018 + [0, -.022, 0], .0090, .0080)]
+        a = mu + u * .018 - w * s * .024; ant.append((a, a + u * .045 - w * s * .010 + [0, -.008, 0], .0115, .0092))
+        pan += [(p(s * .085, .055, .02), p(s * .115, .088, -.40), .086, .066), (p(s * .115, .088, -.40), p(s * .10, -.20, -.675), .060, .048)]; pie += [(p(s * .10, -.235, -.690), p(s * .10, -.240, -.815), .042, .034)]
+    pon(tor, TEL(camisa), .0125, .010, .0016); pon(pan, TEL(pant), .0140, .010, .0016); pon(ant, PI_, .0062, .0045); pon(pie, (*NE_, 0, .35, 0), .010, .006)
+    c = p(0, .690, .022); q = lambda a, b, d: c + [a, b, d]; cra = [(q(0, .035, -.010), q(0, .030, .028), .0790, .0800)]
+    cara = cra + [(q(-.020, -.020, -.040), q(.020, -.020, -.040), .046, .046), (q(0, -.078, -.066), q(0, -.074, -.050), .0235, .032), (q(-.026, -.066, -.030), q(.026, -.066, -.030), .030, .030), (q(0, .018, -.052), q(0, .004, -.052), .050, .046), (q(-.034, -.045, .000), q(.034, -.045, .000), .034, .034), (q(0, -.050, .020), p(0, .500, .080), .045, .050), (q(0, -.004, -.088), q(0, -.022, -.100), .0085, .0110), (q(-.013, -.050, -.084), q(.013, -.050, -.084), .0085, .0085)] + [(q(s * .0790, .004, .010), q(s * .0815, -.022, .006), .0125, .0095) for s in (-1, 1)]
+    pon(cara, PI_, .0056, .0062)
+    def corta(X, D):  # pelo: el cráneo un poco más grande, cortado en la frente, las patillas y la nuca
+        Y = X - c; fr = np.maximum(-(Y[..., 1] - .062) - np.clip((Y[..., 2] + .040) * 2.6, 0, .150), -.030 - Y[..., 1] * 0 - (Y[..., 1] + .062)); return np.maximum(D, fr)
+    pon([(a, b, r + .0075, t + .0075) for a, b, r, t in cra] + [(q(0, -.030, .048), q(0, -.040, .050), .052, .048)], (*lin(pelo), 13, .75, 0), .0060, .004, 0, corta)
+    cab = q(0, .010, .010); nz = (*lin('#141517'), 0, .5, 0)   # audífonos con micrófono y lentes
+    m.junta(tubo([cab + [.0905 * math.cos(t), .012 + .1130 * math.sin(t), .008] for t in np.linspace(-.05, PI + .05, 26)], .0065, nz, 10))
+    for s in (-1, 1): m.junta(torno([(.0, .0265), (.017, .0265), (.0270, .0200), (.0300, .0100), (.0310, -.001), (.0290, -.008), (.0200, -.010), (0, -.010)], (0, 0, 0), (*lin('#2c5a48'), 0, .45, 0), 'x', 28, 40).mueve(np.diag([1, 1.18, 1.]) @ rot((0, 1, 0), 0 if s > 0 else 180), cab + [s * .0850, -.010, .008]))
+    m.junta(tubo(curva([cab + [lado * .100, -.02, -.005], cab + [lado * .088, -.055, -.06], cab + [lado * .035, -.062, -.105]], 6), .0028, nz, 8), bola(cab + [lado * .030, -.062, -.107], (.012, .009, .009), (*lin('#0c0c0d'), 0, .95, 0), 14, 10))
+    G = lambda t, y: cab + [.0815 * math.sin(t), y, .006 - .1010 * math.cos(t)]; le = (.010, .010, .013, 0, .07, 0)
+    for s in (-1, 1): t = np.linspace(.12, .78, 12) * s; m.junta(rejilla(np.array([[G(a, .021 - .004 * abs(a)), G(a, -.017 + .010 * abs(abs(a) - .45))] for a in t]), le), tubo([G(a, .021 - .004 * abs(a)) for a in t], .0016, nz, 6), tubo([G(a, .016) for a in np.linspace(.78, 1.70, 8) * s], .0018, nz, 6))
+    m.junta(tubo([G(a, .014) for a in (-.12, 0, .12)], .0016, nz, 6))
+    if gorra:
+        g = (*lin(gorra), 16, .85, 0); v, f, n = funde([(a, b, r + .0125, t + .0125) for a, b, r, t in cra], .0062, .004, lambda X, D: np.maximum(D, -(X[..., 1] - c[1] - .052))); m.tri(v[f], n[f], g); m.junta(caja(c + [0, .055, -.118], (.120, .005, .085), g, .0024, rot((1, 0, 0), -8)))
     return m
-NE_ = lin('#1a1815')

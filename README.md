@@ -47,6 +47,22 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v65 (27 dic 2026): la cabina con luz y materiales de verdad, y viajes con historia
+
+**Cabina (los dos aviones, los dos motores)**
+
+- `modelo/luz.py` y `luz.c`: se tiran rayos desde cada punto de la cabina y se guarda cuánta luz de afuera le llega, ya con cinco rebotes, y de qué lado (cuatro bytes por vértice, `aL`). `vuela/js/luzcab.js` la junta en cada cuadro con el cielo, el suelo y el sol vistos desde el avión: cambia al virar. Sustituye a la sombra horneada adentro; afuera sigue la de antes.
+- `vuela/img/telas.webp` (`modelo/telas.py`): fotos CC0 de piel, tela, plástico, metal rayado y alfombra, en un arreglo de texturas. Qué lleva cada código y a qué tamaño: `cabTela` en `pintura.js`.
+- Marcos de ventana planos de plástico claro, con hule y tornillos (`marco` en `interior.py`). Se quitó la moldura gruesa.
+- La mano del piloto tenía las caras volteadas hacia adentro: corregido en `funde` (`mano.py`). Instructor nuevo en `gente.py`, con formas fundidas y aligeradas en Blender.
+- Orden para rearmar: `arma.py`, `tablero.py`, `luz.py c`; o `arma_king.py`, `tablero_king.py`, `luz.py k`. Si se mueve una pieza, sacar otra vez `modelo/lugar_*.json` con `traspaso/pruebas/lugar.sh`.
+- Costo medido en la terminal, sin tarjeta gráfica: 5% más por cuadro. Los modelos pesan más: la Cessna pasa de 1.4 a 2.4 MB y el King de 0.9 a 1.9 MB.
+
+**Vuelo**
+
+- «Viaje con historia» (`historia.js`): ocho viajes con torre, centro, lugares por la ventana e imprevistos (tormenta, generador, cambio de nivel, pasajero, tráfico lento). Se apagan en Ajustes. Voces simuladas.
+- Aire movido por zonas, y «Para la próxima» al terminar.
+
 ## v64 (27 dic 2026): la pantalla ya no se apaga al volar
 
 - Al volar inclinando el teléfono nadie toca la pantalla y el iPhone la apagaba. `vuela/js/despierta.js` pide que siga prendida mientras hay vuelo, vuelo en vivo o repetición, y la suelta en el menú y en pausa.
