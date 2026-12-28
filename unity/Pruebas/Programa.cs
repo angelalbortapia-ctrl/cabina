@@ -3,7 +3,7 @@ static partial class Programa
 {
     static int mal;
     public static void Di(string que, bool ok, string x = "") { if (!ok) mal++; Console.WriteLine((ok ? "ok   " : "MAL  ") + que + (x == "" ? "" : "  " + x)); }
-    static int Main(string[] a) { Iguales(a[0]); Mas(); Console.WriteLine(mal == 0 ? "todo bien" : mal + " fallas"); return mal == 0 ? 0 : 1; }
+    static int Main(string[] a) { var pd = Environment.GetEnvironmentVariable("PANT"); if (pd != null) { Pinta.Todo(pd); return 0; } Iguales(a[0]); Mas(); Console.WriteLine(mal == 0 ? "todo bien" : mal + " fallas"); return mal == 0 ? 0 : 1; }
     static partial void Mas();
     static void Iguales(string ruta)
     {

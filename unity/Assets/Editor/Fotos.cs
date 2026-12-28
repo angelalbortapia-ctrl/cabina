@@ -23,10 +23,15 @@ namespace Landorisco.Editor
             }
             void Mira(string n, Vector3 p, Vector3 a, float f) => Saca(n, p, Quaternion.LookRotation(a - p), f, .3f);
             CamaraLibre.Ambiente(false); cu.SetActive(false); Mira("1-frente", new Vector3(-24, 3, 30), new Vector3(0, .5f, 2), 42); Mira("2-cola", new Vector3(-26, 5, -33), new Vector3(0, 1.8f, -8), 42);
-            cu.SetActive(true); li.fuselaje.SetActive(false); CamaraLibre.Ambiente(true); var ojo = cab.TransformPoint(CamaraLibre.OJO); void Den(string n, float baja, float gira, float f) => Saca(n, ojo, cab.rotation * Quaternion.Euler(baja, gira, 0), f, .03f);
-            Den("3-cabina", 17, 18, 68); Den("4-pedestal", 48, 36, 62); Den("5-techo", -46, 34, 66); Den("6-frente", 4, 4, 74); Den("7-lado", 14, -72, 72); Saca("8-atras", cab.TransformPoint(new Vector3(.1f, 1.52f, -1.12f)), cab.rotation * Quaternion.Euler(22, -4, 0), 72, .03f);
-            li.fuselaje.SetActive(true); CamaraLibre.Ambiente(false);
+            cu.SetActive(true); li.fuselaje.SetActive(false); CamaraLibre.Ambiente(true); var tv = cu.GetComponent<TableroVivo>(); tv.Pinta(Momento()); var ojo = cab.TransformPoint(CamaraLibre.OJO); void Den(string n, float baja, float gira, float f) => Saca(n, ojo, cab.rotation * Quaternion.Euler(baja, gira, 0), f, .03f);
+            Den("3-cabina", 17, 18, 68); Den("4-pedestal", 48, 36, 62); Den("5-techo", -46, 34, 66); Den("6-frente", 4, 4, 74); Den("7-lado", 14, -72, 72); Saca("8-atras", cab.TransformPoint(new Vector3(.1f, 1.52f, -1.12f)), cab.rotation * Quaternion.Euler(13, -4, 0), 74, .03f);
+            tv.Apaga(); li.fuselaje.SetActive(true); CamaraLibre.Ambiente(false);
             Object.DestroyImmediate(go); Debug.Log("Fotos listas en Capturas"); EditorUtility.DisplayDialog("Landorisco", "Listo: ocho fotos en la carpeta Capturas.", "OK");
+        }
+        /// <summary>El avión en la cabecera de la pista 05 derecha, para que las pantallas salgan con datos.</summary>
+        static Pantallas Momento()
+        {
+            var plan = Plan.MexicoCancun(); var p = plan.Sale; var av = new Avion737(new Entorno { Suelo = (n, e) => p.Elev, Aire = h => Atmosfera.En(h, 0, 25) }); av.Pon(p.N0, p.E0, null, p.Rumbo); av.Ctl.Flaps = av.Flap = .45; av.Paso(1 / 120.0); return new Pantallas(av, plan, new Automatico(av, new Estable(av)) { Plan = plan, Lateral = ModoLateral.Ruta });
         }
     }
 

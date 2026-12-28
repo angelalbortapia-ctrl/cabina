@@ -6,14 +6,16 @@ AQ = os.path.dirname(os.path.abspath(__file__)); SAL = AQ + '/salida'; ART = AQ 
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; U = lambda p: Vector((p[0], p[2], p[1])); BM = {}
 lin = lambda s: tuple(((int(s[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (1, 3, 5))
 # nombre: color, aspereza, grano (escala, fuerza), variación de tono
-TELA = dict(forro=('#8b8f8c', .72, (900, .12), .07), oscuro=('#26292c', .62, (1100, .18), .10), parasol=('#1c1d1f', .86, (420, .35), .12), gris=('#545d67', .55, (1300, .12), .08), piso=('#2b2c2e', .92, (700, .5), .25), borrega=('#b9a583', .97, (260, 1.), .22), cuero=('#2a2624', .58, (520, .28), .15), cinta=('#33373b', .85, (1500, .3), .08), metal=('#a7a9aa', .32, (300, .03), .06), goma=('#121314', .8, (800, .2), .1), volante=('#17181a', .48, (1400, .16), .08), blanco=('#c9c8c1', .5, (900, .06), .05), rojo=('#a31d18', .45, (900, .05), .05), cobre=('#c8703a', .5, (900, .05), .04))
+TELA = dict(forro=('#8b8f8c', .72, (700, .045), .07), oscuro=('#26292c', .62, (1100, .07), .10), parasol=('#1c1d1f', .86, (420, .20), .12), gris=('#565b61', .55, (1300, .05), .08), piso=('#2b2c2e', .92, (700, .3), .25), borrega=('#b9a583', .97, (260, 1.), .22), cuero=('#2a2624', .58, (520, .28), .15), cinta=('#33373b', .85, (1500, .3), .08), metal=('#a7a9aa', .32, (300, .03), .06), goma=('#121314', .8, (800, .2), .1), volante=('#17181a', .48, (1400, .07), .08), blanco=('#c9c8c1', .5, (900, .06), .05), rojo=('#a31d18', .45, (900, .05), .05), cobre=('#c8703a', .5, (900, .05), .04))
 def bm(m): return BM.setdefault(m, bmesh.new())
 def mete(m, q, T=None, cara=True):
     if T is not None: bmesh.ops.transform(q, matrix=T, verts=q.verts)
     for v in q.verts: v.co = U(v.co)
-    if cara: bmesh.ops.recalc_face_normals(q, faces=q.faces)
+    if cara is True or cara == 'arriba':
+        q.normal_update(); bmesh.ops.recalc_face_normals(q, faces=q.faces); q.normal_update()
+        if cara == 'arriba' and sum(f.normal.z * f.calc_area() for f in q.faces) < 0: bmesh.ops.reverse_faces(q, faces=q.faces)
     else:   # superficies abiertas: siempre viendo hacia adentro
-        q.normal_update(); c = U((0, 1.05, .1)); mal = [f for f in q.faces if f.normal.dot(c - f.calc_center_median()) < 0]; bmesh.ops.reverse_faces(q, faces=mal)
+        q.normal_update(); c = U(cara if isinstance(cara, (tuple, Vector)) else (0, 1.05, .1)); mal = [f for f in q.faces if f.normal.dot(c - f.calc_center_median()) < 0]; bmesh.ops.reverse_faces(q, faces=mal)
     me = bpy.data.meshes.new('t'); q.to_mesh(me); q.free(); bm(m).from_mesh(me); bpy.data.meshes.remove(me)
 giro = lambda a, e: Matrix.Rotation(a, 4, e)
 def caja(m, p, t, bi=.006, R=None, seg=3):
@@ -66,7 +68,7 @@ def marco(a, b, c, d, s, i):
         M_ = 8; 
         for j in range(1, M_): t = j / M_; ani.append(s2.lerp(pb + (p - pb).normalized() * r, t)); fue.append(e[k].lerp(e[(k + 1) % 4], t))
     ci = lambda L_: L_ + [L_[0]]; de = ani; hac = lambda f, h: [ctr + (p - ctr) * f + no * h for p in de]
-    malla('forro', [ci(fue), ci([p.lerp(q, .82) for p, q in zip(fue, de)])]); malla('forro', [ci([p.lerp(q, .82) for p, q in zip(fue, de)]), ci(hac(1, .004)), ci(hac(.992, .014)), ci(hac(.988, .034))]); malla('goma', [ci(hac(.988, .034)), ci(hac(.972, .036)), ci(hac(.966, .044))])
+    den = tuple(ctr - no * .25); malla('forro', [ci(fue), ci([p.lerp(q, .82) for p, q in zip(fue, de)])]); malla('forro', [ci([p.lerp(q, .82) for p, q in zip(fue, de)]), ci(hac(1, .004)), ci(hac(.992, .014)), ci(hac(.988, .034))], den); malla('goma', [ci(hac(.988, .034)), ci(hac(.972, .036)), ci(hac(.966, .044))], den)
     q = bmesh.new(); q.faces.new([q.verts.new(p) for p in hac(.97, .042)]); [setattr(v, 'co', U(v.co)) for v in q.verts]; me = bpy.data.meshes.new('v'); q.to_mesh(me); q.free(); VID.from_mesh(me)
     # tornillos del marco
     for k in range(0, len(de), 3): p = fue[k].lerp(de[k], .52) - no * .0005; torno('metal', p, [(.0036, 0), (.0036, .0008), (.0028, .0014)], tuple(-no), 10)
@@ -112,7 +114,7 @@ PT, PM = (0, .74, .84), (0, 1.06, .78)
 def perfil(x):
     """corte del parasol a esa distancia del centro: labio acolchado, cubierta y cara de abajo"""
     a = abs(x); c = max(0, (a - .42) / .50); fin = max(0, (a - .80) / .12); zl = .770 + .02 * c + .05 * c ** 3 + .13 * (1 - math.sqrt(max(0, 1 - fin * fin))); yt = 1.128 - .012 * c - .02 * c ** 3; zf = 1.36 - .34 * (a / .92) ** 2; return [(x, .985, zl + .10), (x, .990, zl + .035), (x, 1.000, zl + .012), (x, 1.012, zl + .012) , (x, yt - .022, zl + .012), (x, yt - .016, zl - .012), (x, yt - .006, zl - .018), (x, yt + .006, zl - .004), (x, yt + .008, zl + .03), (x, yt + .004, zl + .16), (x, yt - .015, zf - .08), (x, yt - .06, zf)]
-malla('parasol', [perfil(x) for x in [math.copysign(.92 * (1 - (1 - abs(t)) ** 1.35), t) for t in np.linspace(-1, 1, 81)]], True)
+malla('parasol', [perfil(x) for x in [math.copysign(.92 * (1 - (1 - abs(t)) ** 1.35), t) for t in np.linspace(-1, 1, 81)]], 'arriba')
 for s in (-1, 1):
     e = lambda p: (s * p[0], p[1], p[2]); zz = .772
     # mandos a los lados del control del automático: fallas, incendio y el selector de las pantallas
@@ -176,6 +178,7 @@ for k, (c, ru, (ge, gf), va) in TELA.items():
     m = bpy.data.materials.new(k); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; co = N.new('ShaderNodeTexCoord'); n1 = N.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 60 if k == 'borrega' else 9; n1.inputs['Detail'].default_value = 9; n1.inputs['Roughness'].default_value = .65; mr = N.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = .3; mr.inputs['From Max'].default_value = .7; mr.inputs['To Min'].default_value = 1 - va; mr.inputs['To Max'].default_value = 1 + va * .6
     hs = N.new('ShaderNodeHueSaturation'); hs.inputs['Color'].default_value = (*lin(c), 1); L.new(co.outputs['Object'], n1.inputs['Vector']); L.new(n1.outputs[0], mr.inputs[0]); L.new(mr.outputs[0], hs.inputs['Value']); L.new(hs.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = ru; b.inputs['Metallic'].default_value = 1. if k == 'metal' else 0.
     n2 = N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = ge; n2.inputs['Detail'].default_value = 4; bu = N.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = gf; bu.inputs['Distance'].default_value = .0008 if k != 'borrega' else .004; L.new(co.outputs['Object'], n2.inputs['Vector']); L.new(n2.outputs[0], bu.inputs['Height']); L.new(bu.outputs[0], b.inputs['Normal']); MT[k] = m
+    if sys.argv[1] == 'ver' and k != 'cinta': ge_ = N.new('ShaderNodeNewGeometry'); tr = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); L.new(ge_.outputs['Backfacing'], mx.inputs[0]); L.new(b.outputs[0], mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], N['Material Output'].inputs['Surface'])
 OB = []
 for k, g in BM.items(): me = bpy.data.meshes.new('cab_' + k); g.to_mesh(me); g.free(); me.materials.append(MT[k]); me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(40)); o = bpy.data.objects.new('cab_' + k, me); S.collection.objects.link(o); OB.append(o)
 print('triángulos', sum(len(o.data.polygons) and sum(len(p.vertices) - 2 for p in o.data.polygons) for o in OB))
@@ -211,8 +214,9 @@ def hornea(t, tam, n, **k):
     S.cycles.samples = n; S.cycles.use_denoising = False; S.render.bake.margin = 6; bpy.ops.object.bake(type=t, **k); a = np.empty(tam * tam * 4, np.float32); im.pixels.foreach_get(a); print(t, 'listo', flush=True); return a.reshape(tam, tam, 4)[::-1, :, :3]
 for m in o.data.materials: m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0
 co = hornea('DIFFUSE', W, 1, pass_filter={'COLOR'}); no = hornea('NORMAL', W, 1); ao = hornea('AO', 2048, 40)[..., 0]
+w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); S.cycles.max_bounces = 6; S.cycles.diffuse_bounces = 5; E = hornea('DIFFUSE', 1024, 180, pass_filter={'DIRECT', 'INDIRECT'}).mean(2)
 from PIL import ImageFilter
-ao = np.asarray(Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)).resize((W, W), 3), np.float32) / 255; c = co * (.18 + .82 * ao[..., None] ** 1.15); c = np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
+ao = np.asarray(Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)).resize((W, W), 3), np.float32) / 255; E = Image.fromarray(np.clip(E, 0, 4)).filter(ImageFilter.MedianFilter(3)) if False else E; np.save('/tmp/E.npy', E); print('luz', [round(float(np.percentile(E[E > 0], q)), 3) for q in (5, 25, 50, 75, 95)]); E = np.asarray(Image.fromarray((np.clip(E, 0, 1) ** .5 * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1)).resize((W, W), 3), np.float32) / 255; luz = np.clip(E / .44, .30, 1.6); c = co * ((.35 + .65 * ao ** 1.1) * luz)[..., None]; c = np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
 Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8)).save(ART + '/cabina_color.jpg', quality=93, subsampling=0); Image.fromarray((np.clip(no, 0, 1) * 255 + .5).astype(np.uint8)).save(ART + '/cabina_relieve.jpg', quality=94, subsampling=0)
 vi = bpy.data.meshes.new('ventana'); VID.to_mesh(vi); vi.materials.append(bpy.data.materials.new('ventana')); q = bpy.data.objects.new('ventana', vi); S.collection.objects.link(q)
 bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); q.select_set(True); bpy.ops.export_scene.fbx(filepath=ART + '/cabina.fbx', use_selection=True, object_types={'MESH'}, bake_space_transform=True, mesh_smooth_type='OFF', use_tspace=False); print('fbx', os.path.getsize(ART + '/cabina.fbx'))

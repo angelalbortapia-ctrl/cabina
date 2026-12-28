@@ -27,7 +27,7 @@ namespace Landorisco.Editor
             foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Arte" }))
             {
                 string r = AssetDatabase.GUIDToAssetPath(g); if (!(AssetImporter.GetAtPath(r) is TextureImporter i)) continue; i.maxTextureSize = r.Contains("pintura") || r.Contains("tablero_") ? 8192 : 4096; i.anisoLevel = 8; i.mipmapEnabled = true; i.wrapMode = TextureWrapMode.Clamp;
-                if (r.EndsWith("_alto.png")) { i.textureType = TextureImporterType.NormalMap; i.convertToNormalmap = true; i.heightmapScale = .02f; } else if (r.EndsWith("_relieve.jpg")) i.textureType = TextureImporterType.NormalMap; i.SaveAndReimport();
+                if (r.EndsWith("_alto.png")) { i.textureType = TextureImporterType.NormalMap; i.convertToNormalmap = true; i.heightmapScale = .02f; } else if (r.EndsWith("letras.png")) { i.alphaIsTransparency = true; i.textureCompression = TextureImporterCompression.Uncompressed; } else if (r.EndsWith("_relieve.jpg")) i.textureType = TextureImporterType.NormalMap; i.SaveAndReimport();
             }
             AssetDatabase.SaveAssets(); Debug.Log("Proyecto listo");
         }
@@ -49,8 +49,8 @@ namespace Landorisco.Editor
             // la cabina va dentro del avión, en su lugar; de adentro se esconde el fuselaje y de afuera se esconde ella
             var cab = new GameObject("Cabina 737").transform; cab.SetParent(av.transform, false); cab.localPosition = new Vector3(0, -.43f, 15.4f); Cuerpo(cab);
             Tabla(cab, "tablero", new Vector3(0, .74f, .84f), new Vector3(-75, 0, 0)); Tabla(cab, "mcp", new Vector3(0, 1.06f, .78f), new Vector3(-84, 0, 0)); Tabla(cab, "pedestal", new Vector3(0, .46f, .08f), new Vector3(-6, 0, 0)); Tabla(cab, "techo", new Vector3(0, 1.62f, .32f), new Vector3(-155, 0, 0));
-            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; var cam = Camera.main.gameObject.AddComponent<CamaraLibre>(); cam.avion = av.transform; cam.cabina = cab; cam.fuselaje = cu; cam.gameObject.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = true; var vo = new GameObject("Tono").AddComponent<Volume>(); vo.isGlobal = true; vo.sharedProfile = Tono();
-            var piso = GameObject.CreatePrimitive(PrimitiveType.Plane); piso.name = "Piso"; piso.transform.position = new Vector3(0, -3.195f, 0); piso.transform.localScale = Vector3.one * 200; var mp = Material("piso", "Universal Render Pipeline/Lit"); mp.SetColor("_BaseColor", new Color(.36f, .355f, .34f)); mp.SetFloat("_Smoothness", .12f); piso.GetComponent<Renderer>().sharedMaterial = mp;
+            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; v.tablero = Pantallas(cab.gameObject); var cam = Camera.main.gameObject.AddComponent<CamaraLibre>(); cam.avion = av.transform; cam.cabina = cab; cam.fuselaje = cu; cam.gameObject.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = true; var vo = new GameObject("Tono").AddComponent<Volume>(); vo.isGlobal = true; vo.sharedProfile = Tono();
+            var piso = GameObject.CreatePrimitive(PrimitiveType.Plane); piso.name = "Piso"; piso.transform.position = new Vector3(0, -3.195f, 0); piso.transform.localScale = Vector3.one * 6000; v.piso = piso.transform; Camera.main.farClipPlane = 60000; var mp = Material("piso", "Universal Render Pipeline/Lit"); mp.SetColor("_BaseColor", new Color(.36f, .355f, .34f)); mp.SetFloat("_Smoothness", .12f); piso.GetComponent<Renderer>().sharedMaterial = mp;
             var sol = Object.FindAnyObjectByType<Light>(); sol.transform.eulerAngles = new Vector3(32, 200, 0); sol.intensity = 1.6f; sol.color = new Color(1, .95f, .87f); sol.shadows = LightShadows.Soft; EditorSceneManager.SaveScene(es, "Assets/Prueba.unity");
         }
         // nombre del material en Blender -> color, brillo, metal y luz propia
@@ -59,7 +59,12 @@ namespace Landorisco.Editor
             ["neg"] = ("#1D1D1E", .55f, 0, 0), ["cro"] = ("#CECDCB", .80f, 1, 0), ["pun"] = ("#DEDDD8", .62f, 0, 0), ["per"] = ("#D8D7D2", .55f, 0, 0), ["roj"] = ("#AC1D1A", .68f, 0, 0), ["gun"] = ("#242425", .66f, 0, 0), ["mar"] = ("#4D5157", .50f, 0, 0), ["tor"] = ("#959593", .65f, 1, 0), ["agu"] = ("#F3F3F1", .5f, 0, .2f),
             ["am"] = ("#FFAD31", .7f, 0, 2.6f), ["az"] = ("#59B3FF", .7f, 0, 2.2f), ["ve"] = ("#50F990", .7f, 0, 2.2f), ["amb"] = ("#FFBC50", .7f, 0, 2.6f), ["num"] = ("#EDF9E7", .6f, 0, 1.8f), ["of"] = ("#22201D", .86f, 0, 0), ["lcd"] = ("#111814", .90f, 0, 0), ["neop"] = ("#7C776C", .5f, 0, 0), ["tecla"] = ("#424447", .54f, 0, 0), ["cla"] = ("#D6D6D2", .60f, 0, 0), ["ama"] = ("#E7C427", .6f, 0, 0),
         };
-        // el cuerpo de la cabina comparte un solo mapa de color y uno de relieve; cambia el brillo de cada material
+        static TableroVivo Pantallas(GameObject cab)
+        {
+            var t = cab.AddComponent<TableroVivo>(); var vu = new List<Renderer>(); var ma = new List<Renderer>(); var re = new List<Renderer>();
+            foreach (var r in cab.GetComponentsInChildren<Renderer>()) { string k = r.sharedMaterial != null ? r.sharedMaterial.name : ""; if (k == "p_vuelo") vu.Add(r); else if (k == "p_mapa" || k == "p_motor") ma.Add(r); else if (k == "p_respaldo") re.Add(r); }
+            t.vuelo = vu.ToArray(); t.mapa = ma.ToArray(); t.respaldo = re.ToArray(); var m = Material("trazo", "Sprites/Default"); m.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/Pantallas/letras.png")); t.trazo = m; if (vu.Count != 2 || ma.Count != 2 || re.Count != 1) Debug.LogError($"Faltan pantallas: {vu.Count} {ma.Count} {re.Count}"); return t;
+        }
         static readonly Dictionary<string, float> Brillo = new Dictionary<string, float> { ["forro"] = .30f, ["oscuro"] = .40f, ["parasol"] = .14f, ["gris"] = .42f, ["piso"] = .08f, ["borrega"] = .02f, ["cuero"] = .42f, ["cinta"] = .15f, ["metal"] = .72f, ["goma"] = .22f, ["volante"] = .52f, ["blanco"] = .5f, ["rojo"] = .58f, ["cobre"] = .52f };
         static void Cuerpo(Transform padre)
         {
@@ -70,7 +75,7 @@ namespace Landorisco.Editor
                 for (int i = 0; i < ms.Length; i++)
                 {
                     string k = ms[i] != null ? ms[i].name.Split('.')[0] : r.name; if (k == "ventana") { ms[i] = De("cabina", "vidrio"); r.shadowCastingMode = ShadowCastingMode.Off; r.enabled = false; continue; }
-                    var m = Material("cab_" + k, "Universal Render Pipeline/Lit"); m.SetColor("_BaseColor", Color.white); m.SetTexture("_BaseMap", col); m.SetTexture("_BumpMap", rel); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Smoothness", Brillo.TryGetValue(k, out var b) ? b : .3f); m.SetFloat("_Metallic", k == "metal" ? .85f : 0); ms[i] = m;
+                    var m = Material("cab_" + k, "Universal Render Pipeline/Lit"); m.SetColor("_BaseColor", Color.white); m.SetTexture("_BaseMap", col); m.SetTexture("_BumpMap", rel); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_Smoothness", Brillo.TryGetValue(k, out var b) ? b : .3f); m.SetFloat("_Metallic", k == "metal" ? .5f : 0); if (k == "cinta") m.SetFloat("_Cull", 0); ms[i] = m;
                 }
                 r.sharedMaterials = ms;
             }

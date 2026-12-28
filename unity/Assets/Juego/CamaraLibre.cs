@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Landorisco.Juego
 {
@@ -13,8 +14,8 @@ namespace Landorisco.Juego
         /// <summary>Adentro llega menos cielo: la luz de relleno es más baja y pareja que afuera.</summary>
         public static void Ambiente(bool dentro)
         {
-            RenderSettings.ambientMode = dentro ? AmbientMode.Trilight : AmbientMode.Skybox; RenderSettings.reflectionIntensity = dentro ? .35f : 1;
-            if (dentro) { RenderSettings.ambientSkyColor = new Color(.40f, .42f, .44f); RenderSettings.ambientEquatorColor = new Color(.34f, .35f, .36f); RenderSettings.ambientGroundColor = new Color(.13f, .125f, .12f); }
+            RenderSettings.ambientMode = dentro ? AmbientMode.Trilight : AmbientMode.Skybox; RenderSettings.reflectionIntensity = dentro ? .35f : 1; if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset u) u.shadowDistance = dentro ? 7 : 140;
+            if (dentro) { RenderSettings.ambientSkyColor = new Color(.90f, .92f, .94f); RenderSettings.ambientEquatorColor = new Color(.84f, .845f, .85f); RenderSettings.ambientGroundColor = new Color(.66f, .65f, .63f); }
         }
         void LateUpdate()
         {
