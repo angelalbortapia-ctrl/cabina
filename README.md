@@ -47,6 +47,10 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v70 (27 dic 2026): Los otros aeropuertos
+
+Los Cabos, Cancún, Guadalajara, Monterrey y Puerto Vallarta usan las mismas piezas que el AICM: terminal con muelles, pasillos, posiciones, hangares, rayas y letreros. Solo las pistas son de plano; lo demás va a ojo. El tráfico que ves pasar ya es el avión nuevo, con las ruedas adentro cuando va rápido. "Aterriza en el AICM" ya no falla cuando están prendidos los aviones en vivo.
+
 ## v69 (27 dic 2026): Aeropuertos
 
 AICM y Toluca se levantan con su plano real: terminales con cristales y pasillos, hangares de lámina, rayas de rodaje, dobles rayas y letreros antes de cada pista, luces azules y reflectores de noche. Cuernavaca, Puebla y Santa Lucía llevan rayas, letreros y hangares. Los aviones de línea estacionados son nuevos. La forma de las terminales y los lugares de estacionamiento van a ojo.

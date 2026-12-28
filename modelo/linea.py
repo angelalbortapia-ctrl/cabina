@@ -12,7 +12,7 @@ def perfil(c, g, n=9): x = (1 - np.cos(np.linspace(0, PI, n))) / 2; y = 5 * g * 
 def ala(L, a, vert=False):
     """L: [(x, y, z del borde de ataque, cuerda, grueso)]"""
     G = [[(x, y + v, z + u) if not vert else (v, y, z + u) for u, v in perfil(c, g)] for x, y, z, c, g in L]; return rejilla(np.array(G), a, cv=True, tope=50, tapa0=True, tapa1=True)
-def fino(det=1):
+def fino(det=1, tren=1):
     m = Malla(); n = m.junta; zs = [-18.8, -18.6, -18.2, -17.6, -16.8, -15.8, -14.6, -13, 0, 6.5, 9, 11, 13, 15, 17, 18.3, 18.8] if det else [-18.8, -17.8, -15.6, -13, 6.5, 11, 15, 18.8]; k = 24 if det else 12
     G = np.array([[pt(z, t) for t in np.arange(k) / k * 2 * PI] for z in zs]); n(rejilla(G, BL, cv=True, tope=60, tapa0=True, tapa1=True)); n(ala([(0, Y0 + 1.6, 9.6, 7.8, .02), (0, Y0 + 2.6, 11.3, 6.0, .10), (0, Y0 + 7.55, 15.4, 2.75, .10)], CO, True), rejilla(np.array([[pt(z, t) + nor(z, t) * .02 for t in np.linspace(-1.35, 1.35, 9)] for z in (11.6, 13.5, 15.4, 17.4)]), CO, tope=80))
     for s in (-1, 1):
@@ -27,10 +27,12 @@ def fino(det=1):
             for a, b, t0, t1 in ((-17.55, -16.95, .08, .62), (-17.35, -16.55, .70, 1.05), (-16.85, -16.2, .80, 1.08)): n(parche(a, b, s * t0, s * t1, VI, .015, 3, 3))
             for x, z, l in ((3.2, 1.4, 2.6), (8.2, 2.6, 2.2), (11.6, 3.8, 1.8)): n(bola((s * x, Y0 - .98 + (x - 1.2) * .085 - .18, z), (.16, .22, l / 2), GR, 10, 6))
             n(bola((s * 16.9, Y0 + .38, 4.0), (.10, .07, .25), (*lin('#b01810' if s < 0 else '#0e8f3e'), 0, .1, 0), 8, 5))
+        if not tren: continue
         n(tubo([(s * 3.0, Y0 - 1.0, 1.5), (s * 3.75, .60, 1.6)], [.16, .12], RO, 10 if det else 6))
         for d in (-.40, .40): n(torno([(.0, -.18), (.32, -.18), (.52, -.17), (.585, -.09), (.585, .09), (.52, .17), (.32, .18), (0, .18)], (s * 3.79 + d, .585, 1.6), LL, 'x', 18 if det else 8, 40))
         n(torno([(.0, -.12), (.22, -.12), (.37, -.07), (.37, .07), (.22, .12), (0, .12)], (s * .24, .37, -11.1), LL, 'x', 16 if det else 8, 40))
-    n(tubo([(0, Y0 - 1.6, -11.4), (0, .40, -11.1)], [.12, .08], RO, 8), parche(-6.2, 3.4, 2.35, 2 * PI - 2.35, GR, .28, 6, 6))
+    if tren: n(tubo([(0, Y0 - 1.6, -11.4), (0, .40, -11.1)], [.12, .08], RO, 8))
+    n(parche(-6.2, 3.4, 2.35, 2 * PI - 2.35, GR, .28, 6, 6))
     return m
 if __name__ == '__main__':
-    P = {'lin': fino(1), 'linl': fino(0)}; ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'campo.bin'); s = sombra([P['lin'], P['linl']], [P['linl']], 32, 3., .03); c = exporta(ruta, {'lin': (P['lin'], s[0]), 'linl': (P['linl'], s[1])}); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, os.path.getsize(ruta.replace('.bin', '.z')))
+    P = {'lin': fino(1), 'linl': fino(0), 'linv': fino(1, 0)}; ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'campo.bin'); s = sombra([P['lin'], P['linl'], P['linv']], [P['linl']], 32, 3., .03); c = exporta(ruta, {'lin': (P['lin'], s[0]), 'linl': (P['linl'], s[1]), 'linv': (P['linv'], s[2])}); print({k: d['c'] // 3 for k, d in c['piezas'].items()}, os.path.getsize(ruta.replace('.bin', '.z')))
