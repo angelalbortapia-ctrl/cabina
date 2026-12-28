@@ -2,18 +2,18 @@
 // derivadas de estabilidad de libro (Roskam, McCormick), hélice por teoría del disco y
 // tren con resorte. Los números del manual que cumple están en pruebas/manual.mjs.
 export const KT = 0.514444, FT = 0.3048, D2R = Math.PI / 180, G = 9.80665;
-const cl = (x, a, b) => (x < a ? a : x > b ? b : x), CERO = [0, 0, 0];
+const cl = (x, a, b) => (x < a ? a : x > b ? b : x), CERO = [0, 0, 0], LISO = [0, 1, 0]; // piso: roce de más, cuánto agarra la llanta y qué tan alto es el bache (m)
 const suave = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export const C172 = {
-  S: 16.17, b: 11.0, c: 1.49, D: 1.93, Ix: 1285, Iy: 1825, Iz: 2667, vacio: 767, maximo: 1157,
+  heli: [.52, .76, .91], fre: .31, S: 16.17, b: 11.0, c: 1.49, D: 1.93, Ix: 1285, Iy: 1825, Iz: 2667, vacio: 767, maximo: 1157,
   tren: [
     { n: 'nariz', r: [1.27, 0, 1.18], k: 40000, c: 4200, gira: 1 },
     { n: 'izq', r: [-0.42, -1.27, 1.21], k: 46000, c: 4600, freno: 1 },
     { n: 'der', r: [-0.42, 1.27, 1.21], k: 46000, c: 4600, freno: 1 },
   ],
   // aerodinámica: pérdida, sustentación, resistencia y momentos (por radián)
-  alto: 1.13, tFlap: 7, aS: [16.2, 3.6], CLa: 5.05, CL0: [.27, .72], k: .0555, CLq: 3.9, CLde: .36, CD: [.0335, .012, .041], CDt: 0, CDb: .17, CY: [-.31, .187], Cl: [-.089, -.47, .09, .17, .165, .0147, .0012], Cm: [.028, -.93, -16.5, 1.16, -.02, -.20], Cn: [.068, -.03, -.105, -.009, .066, .0075, 30], ang: [26, 21, 17, 17], act: [4, 14], vm: [31.5, 27.5], duro: 4.3, hAla: .85, roce: .022, vira: .30, vMin: 25, TIRAS: null,
+  alto: 1.13, tFlap: 7, aS: [16.2, 3.6], CLa: 5.05, CL0: [.27, .72], k: .0555, CLq: 3.9, CLde: .36, CD: [.0368, .012, .041], CDt: 0, CDb: .17, CY: [-.31, .187], Cl: [-.089, -.47, .09, .17, .195, .0147, .0012], Cm: [.028, -.93, -16.5, 1.16, -.02, -.20], Cn: [.068, -.03, -.105, -.009, .066, .0075, 30], ang: [26, 21, 17, 17], act: [4, 14], vm: [31.5, 27.5], duro: 4.3, hAla: .85, roce: .022, vira: .30, vMin: 25, TIRAS: null,
   golpes: [['hélice', [2.05, 0, 0.80]], ['cola', [-5.0, 0, 0.1]], ['ala izquierda', [0.1, -5.5, -0.95]], ['ala derecha', [0.1, 5.5, -0.95]], ['panza', [0.2, 0, 0.62]]],
 };
 // El ala en diez pedazos, cinco por lado: dónde va cada uno (m desde el centro), cuánta ala es y cuánto está torcido.
@@ -25,9 +25,9 @@ C172.TIRAS = TIRAS; C172.vk = (k) => k; C172.fl = [0, 1 / 3, 2 / 3, 1]; C172.flN
 // los coeficientes son de libro para un bimotor así, ajustados a sus velocidades de pérdida (99 y 76 nudos) y a su subida.
 const alaK = [[.55, 1.15], [1.6, 1.1], [2.7, 1.1], [3.8, 1.0], [4.9, .92], [6.1, .85], [7.4, .72]], TIK = alaK.flatMap(([y, a], i) => [[-y, a, (1.0 - i * .42) * D2R], [y, a, (1.0 - i * .42) * D2R]]); { const s = TIK.reduce((q, t) => q + t[1], 0); for (const t of TIK) t[1] /= s; }
 export const B200 = {
-  rey: true, S: 28.15, b: 16.61, c: 1.78, D: 2.36, Ix: 18500, Iy: 24500, Iz: 40500, vacio: 4000, maximo: 5670, masa: 5200, yM: 2.61,
+  rey: true, heli: [.55, .82, .87], fre: .20, S: 28.15, b: 16.61, c: 1.78, D: 2.36, Ix: 18500, Iy: 24500, Iz: 40500, vacio: 4000, maximo: 5670, masa: 5200, yM: 2.61,
   tren: [{ n: 'nariz', r: [4.105, 0, 1.75], k: 95000, c: 8200, gira: 1 }, { n: 'izq', r: [-.455, -2.61, 1.75], k: 390000, c: 30000, freno: 1 }, { n: 'der', r: [-.455, 2.61, 1.75], k: 390000, c: 30000, freno: 1 }],
-  alto: 1.692, tFlap: 11, aS: [12.6, 1.6], CLa: 5.35, CL0: [.20, .98], k: .0408, CLq: 6, CLde: .32, CD: [.0268, .022, .045], CDt: .021, CDb: .25, CY: [-.62, .20], Cl: [-.10, -.52, .10, .18, .155, .012, .0008], Cm: [.030, -1.55, -27, 1.75, -.015, -.22], Cn: [.115, -.03, -.17, -.010, .092, .0030, 60], ang: [17, 15, 20, 20], act: [6, 22], vm: [61, 49], duro: 4.0, hAla: .55, roce: .020, vira: .24, vMin: 40, TIRAS: TIK,
+  alto: 1.692, tFlap: 11, aS: [12.6, 1.6], CLa: 5.35, CL0: [.20, .78], k: .0408, CLq: 6, CLde: .32, CD: [.0245, .022, .045], CDt: .021, CDb: .25, CY: [-.62, .20], Cl: [-.10, -.52, .10, .18, .155, .012, .0008], Cm: [.030, -1.55, -27, 1.75, -.015, -.22], Cn: [.115, -.03, -.17, -.010, .092, .0030, 60], ang: [17, 15, 20, 20], act: [6, 22], vm: [61, 49], duro: 4.0, hAla: .55, roce: .020, vira: .24, vMin: 40, TIRAS: TIK,
   golpes: [['hélice', [3.0, 2.61, 1.28]], ['hélice', [3.0, -2.61, 1.28]], ['cola', [-7.3, 0, .15]], ['ala izquierda', [-.2, -8.28, -.25]], ['ala derecha', [-.2, 8.28, -.25]], ['panza', [0, 0, .82]], ['nariz', [4.3, 0, .35]]],
 };
 // de las velocidades de la Cessna a las que tocan aquí: rotar 95, final 110, subir 125, crucero bajo 150 a 180
@@ -64,7 +64,7 @@ export class Avion {
     this.eng.forEach((q, i) => { const vivo = q.on && !this.roto, rev = vivo && o.tierra && c.gas < .02 && c.freno > .15 && u > 8, pide = vivo ? c.gas * this.mezcla : 0, tope = cl(Math.pow(sig / .60, .85), .2, 1);
       q.n1 += ((vivo ? .62 + .40 * Math.pow(pide, .7) / (.86 + .14 * tope) : Math.max(cl(u / 900, 0, .12), q.arr ? .17 : 0)) - q.n1) * Math.min(1, dt * (vivo ? q.n1 < .55 ? .42 : 1.15 : .5)); const po = vivo ? cl((q.n1 - .62) / .40, 0, 1) : 0; q.hp = 850 * Math.pow(po, 1.43) * tope * (this.mezcla ?? 1) + (vivo ? 38 : 0);
       const obj = 1050 + 950 * cl((c.paso ?? 1), 0, 1), np = vivo ? Math.min(obj, (q.n1 < .55 ? q.n1 * 1500 : 1020) + q.hp * 3.1 + Math.max(0, u - 25) * 16) : cl(u * 1.2, 0, 90); q.np += (np - q.np) * Math.min(1, dt * 1.6); q.tq = q.hp * 5252 / Math.max(700, q.np); q.itt += ((vivo ? 560 + (q.n1 < .5 ? 330 : 0) + 205 * Math.pow(q.hp / 850 / tope, .9) + (1 - sig) * 70 : 60) - q.itt) * Math.min(1, dt * (vivo ? .9 : .12)); q.gph = vivo ? 16 + q.hp * .0685 : 0; q.pOil += ((vivo ? 80 + q.n1 * 40 : 0) - q.pOil) * Math.min(1, dt * .5);
-      const P = Math.max(0, q.hp - 30) * 745.7, eta = .70 + .145 * cl(u / 105, 0, 1); let t = 0; if (P > 0 && !rev) { t = P * eta / Math.max(20, u); for (let j = 0; j < 6; j++) t = P * eta / (.5 * Math.max(u, 0) + Math.sqrt(.25 * u * u + t / (2 * rho * AD)) + .6); }
+      const P = Math.max(0, q.hp - 30) * 745.7, H = A.heli, eta = H[0] + (H[1] - H[0]) * cl(u / 65, 0, 1) + (H[2] - H[1]) * cl((u - 65) / 75, 0, 1); let t = 0; if (P > 0 && !rev) { t = P * eta / Math.max(20, u); for (let j = 0; j < 6; j++) t = P * eta / (.5 * Math.max(u, 0) + Math.sqrt(.25 * u * u + t / (2 * rho * AD)) + .6); }
       const qd = .5 * rho * u * u * AD; if (rev) t = -Math.min(5200, 900 + qd * 1.1); else if (!vivo) t = -qd * (q.np < 200 ? .012 : .10); else t -= qd * .085 * (1 - pide) ** 2 * suave(30, 60, u); q.T = t; T += t; hp += q.hp; Ty += (i ? -1 : 1) * t * A.yM; });
     return [T, hp, Ty]; }
   paso(dt) {
@@ -88,9 +88,9 @@ export class Avion {
     // un solo magneto baja las vueltas; la marcha la gira despacio antes de prender
     this.rpm += (Math.max(this.marcha ? 190 : 0, Math.min(2720, rpmObj) - this.caida) - this.rpm) * Math.min(1, dt * 2.2);
     hp = vivo ? 180 * cl(this.rpm / 2700, 0, 1.01) * lapso * gas : 0; const P = hp * 745.7;
-    const areaD = Math.PI * A.D * A.D / 4, eta = 0.665 + 0.175 * cl(u / 48, 0, 1) - 0.05 * cl((u - 58) / 20, 0, 1);
+    const areaD = Math.PI * A.D * A.D / 4, H = A.heli, eta = H[0] + (H[1] - H[0]) * cl(u / 38, 0, 1) + (H[2] - H[1]) * cl((u - 38) / 24, 0, 1) - 0.16 * cl((u - 60.5) / 8, 0, 1); // la hélice de paso fijo casi no jala parada; rinde en crucero
     if (P > 0) { T = P * eta / Math.max(12, u); for (let i = 0; i < 6; i++) T = P * eta / (0.5 * Math.max(u, 0) + Math.sqrt(0.25 * u * u + T / (2 * rho * areaD)) + 0.6); }
-    if (!vivo) T = -0.5 * rho * u * u * 0.21; else T -= 0.5 * rho * u * u * 0.075 * (1 - c.gas) * suave(20, 35, u);
+    if (!vivo) T = -0.5 * rho * u * u * 0.27; else T -= 0.5 * rho * u * u * 0.17 * (1 - c.gas) * suave(20, 35, u);
     }
     // alas
     const gi = this.aire.giro?.(V) || CERO, ph = (w[0] - gi[0]) * A.b / (2 * V), qh = (w[1] - gi[1]) * A.c / (2 * V), rh = (w[2] - gi[2]) * A.b / (2 * V);
@@ -123,9 +123,9 @@ export class Avion {
     const alto = alt - sue; let N3 = 0, tierra = false, rueda = 0;
     if (alto < 6 + A.alto) {
       const rumbo = Math.atan2(R[3], R[0]), ch = Math.cos(rumbo), sh = Math.sin(rumbo);
-      let ig = -1; for (const g of A.tren) { ig++; if (this.tren < .97) break;
+      const [pR, pF, pB] = this.aire.piso?.(pos[0], pos[1]) || LISO; let ig = -1; for (const g of A.tren) { ig++; if (this.tren < .97) break;
         const [x, y, z] = g.r, pn = R[0] * x + R[1] * y + R[2] * z, pe = R[3] * x + R[4] * y + R[5] * z, pd = R[6] * x + R[7] * y + R[8] * z;
-        const hund = pos[2] + pd + this.aire.suelo(pos[0] + pn, pos[1] + pe);
+        const hund = pos[2] + pd + this.aire.suelo(pos[0] + pn, pos[1] + pe) + (pB ? pB * (Math.sin((pos[0] + pn) * 2.1 + (pos[1] + pe) * 1.3) + .6 * Math.sin((pos[0] + pn) * 5.3 - (pos[1] + pe) * 3.7)) : 0);
         if (hund <= 0) { this.pisa[ig] = 0; continue; }
         tierra = true;
         const wx = w[1] * z - w[2] * y, wy = w[2] * x - w[0] * z, wzz = w[0] * y - w[1] * x;
@@ -134,8 +134,8 @@ export class Avion {
         const dir = g.gira ? c.timon * A.vira * cl(1.15 - o.gs / (A.rey ? 60 : 45), 0.12, 1) : 0, cd = Math.cos(dir), sd = Math.sin(dir);
         const lx = (vn * ch + ve * sh) * cd + (-vn * sh + ve * ch) * sd, ly = -(vn * ch + ve * sh) * sd + (-vn * sh + ve * ch) * cd;
         rueda = Math.max(rueda, Math.abs(lx)); if (!this.pisa[ig]) { this.pisa[ig] = 1; if (this.tAire > .15 && Math.abs(lx) > 9 && this.toques.length < 8) this.toques.push({ i: ig, v: Math.abs(lx), baja: vd, n: pos[0] + pn, e: pos[1] + pe }); }
-        const mu = A.roce + (g.freno ? 0.42 * Math.max(c.freno, c.park ? 1 : 0) : 0);
-        const fx = -cl(lx * 9000 * (A.rey ? 4 : 1), -mu * N, mu * N), fy = -cl(ly * 5200 * (A.rey ? 4 : 1), -0.75 * N, 0.75 * N);
+        const mu = A.roce + pR + (g.freno ? (Math.abs(lx) < 1.5 ? .62 : A.fre) * pF * Math.max(c.freno, c.park ? 1 : 0) : 0);
+        const fx = -cl(lx * 9000 * (A.rey ? 4 : 1), -mu * N, mu * N), fy = -cl(ly * 5200 * (A.rey ? 4 : 1), -0.75 * pF * N, 0.75 * pF * N);
         const hx = fx * cd - fy * sd, hy = fx * sd + fy * cd, fn = hx * ch - hy * sh, fe = hx * sh + hy * ch, fd = -N;
         const bx = R[0] * fn + R[3] * fe + R[6] * fd, by = R[1] * fn + R[4] * fe + R[7] * fd, bz = R[2] * fn + R[5] * fe + R[8] * fd;
         Fx += bx; Fy += by; Fz += bz; Mx += y * bz - z * by; My += z * bx - x * bz; Mz += x * by - y * bx;

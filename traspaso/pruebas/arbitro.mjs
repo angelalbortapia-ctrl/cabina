@@ -1,0 +1,6 @@
+import { Avion, C172, atmosfera } from '../../vuela/js/vuelo.js'; import { sostiene } from './ficha.mjs';
+const DT = 1 / 120, G = 57.29578, R = {}, base = () => { const a = sostiene(C172, 914, .72, 0, 100, 'nivel', 90); a.c0 = a.ctl.cabeceo + a.ctl.comp; a.ctl.comp = a.c0; a.ctl.cabeceo = 0; a.ctl.alabeo = 0; a.ctl.timon = 0; return a; };
+{ const a = base(), L = []; for (let t = 0; t < 1.5; t += DT) { a.ctl.alabeo = 1; a.paso(DT); L.push(a.w[0]); } const m = Math.max(...L); R['alabeo con todo el alerón (grados/s)'] = m * G; R['tarda en llegar al 63% (s)'] = L.findIndex((x) => x > .63 * m) * DT; }
+{ const a = base(), L = []; for (let t = 0; t < 120; t += DT) { a.ctl.cabeceo = t < 1 ? .15 : 0; a.ctl.alabeo = -a.o.ala * 2 - a.w[0] * .5; a.paso(DT); if (t > 5) L.push(a.o.ias); } const m = L.reduce((q, x) => q + x) / L.length, c = L.map((x, i) => i && L[i - 1] < m && x >= m ? i : 0).filter(Boolean); R['sube y baja sola: periodo (s)'] = c.length > 1 ? (c.at(-1) - c[0]) / (c.length - 1) * DT : 0; }
+{ const a = base(), c0 = a.o.cab; for (let t = 0; t < 1; t += DT) { a.ctl.cabeceo = .2; a.paso(DT); } R['cabeceo con 20% de palanca, 1 s (grados)'] = (a.o.cab - c0) * G; }
+console.log(JSON.stringify(R));
