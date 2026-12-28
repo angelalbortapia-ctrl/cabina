@@ -69,16 +69,20 @@ def aleta(t):                                            # recorrido de la punta
     s -= .06
     if s < la: q = s / R; return .06 + R * math.sin(q), .006 + R * (1 - math.cos(q)), DIE + q
     q = s - la; return .06 + R * math.sin(am) + q * math.cos(am), .006 + R * (1 - math.cos(am)) + q * math.sin(am), DIE + am
+def raiz(A):                                             # la raíz del ala se corta contra la lámina: antes cruzaba la cabina
+    Q = [np.array(a, float) for a in A]
+    for q in Q: x, y, _ = sec(q[2] + S0); q[0] = float(np.interp(-(q[1] + H0), -y, x)) - .014
+    return Q
 def ala():
     m = Malla(); us, ub = cos_(UF), cos_(UFB); xs = np.r_[.55, .70, .84, 1.2, 1.7, 2.2, 2.61, 3.0, 3.1, 3.2, 3.3, 3.42, 3.56, 3.72, 4.1, 4.6, 5.1, 5.7, 6.3, 6.9, 7.4, 7.80]; G = []
     for x in xs:
-        A = ani(x, us, ub); a, b = A[0], A[-1]; k = .012 * est(x)[2] / 2; G.append([a - [0, .003, 0]] + A + [b + [0, .003, 0], b + [0, .016, -.02], a + [0, -.018, -.02]])
+        A = ani(x, us, ub); A = raiz(A) if x == .55 else A; a, b = A[0], A[-1]; k = .012 * est(x)[2] / 2; G.append([a - [0, .003, 0]] + A + [b + [0, .003, 0], b + [0, .016, -.02], a + [0, -.018, -.02]])
     m.junta(rejilla(np.array(G), cod(KW, .28), cv=True, tope=35, tapa0=True, tapa1=True)); f = cos_(1., 22); f = (1 - np.cos(np.linspace(0, 1, 23) * PI)) / 2; pu = [ani(x, f, f) for x in (7.80, 7.93, XT)]
     for t in np.linspace(0, 1, 19)[1:]:                    # aleta: el ala se dobla hacia arriba, se angosta y se va para atrás
         d, y0, an = aleta(t); k = 1 - .62 * float(ss(.0, 1., t)); c0 = np.array(ani(XT, f, f, max(.35, 1 - .55 * t))); ce = pt(XT, 0, 0); r = c0 - ce; r[:, 2] *= k; no = r[:, 1].copy() * (k ** .8); r[:, 0] = -math.sin(an) * no; r[:, 1] = math.cos(an) * no; pu.append(ce + r + [d, y0, .62 * float(ss(.05, 1.15, t)) * 1.0])
     A = pu[-1]; o = A.mean(0); pu.append(o + (A - o) * [.55, .55, .90] + [.004, .010, .012]); pu.append(o + (A - o) * [.12, .12, .70] + [.005, .014, .020])
     m.junta(rejilla(np.array([np.array(q) for q in pu]), cod(KW, .28), cv=True, tope=45, tapa0=True, tapa1=True)); 
-    for x in (XF1[0] - .02,): A = ani(x, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8)); B = ani(.55, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8)); m.junta(rejilla(np.array([B, A]), cod(KW, .28), cv=True, tope=40, tapa0=True, tapa1=True))
+    for x in (XF1[0] - .02,): A = ani(x, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8)); B = raiz(ani(.55, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8))); m.junta(rejilla(np.array([B, A]), cod(KW, .28), cv=True, tope=40, tapa0=True, tapa1=True))
     A = [ani(x, np.linspace(.74, 1, 8), np.linspace(.74, 1, 8)) for x in (XF1[1] + .02, XF2[0] - .02)]; m.junta(rejilla(np.array(A), cod(KW, .28), cv=True, tope=40, tapa0=True, tapa1=True)); return m
 def movil(x0, x1, n=9, c=KS):
     G = []
@@ -100,11 +104,6 @@ def gondola():
     for d, dz in ((-.020, .16), (-.018, .06), (-.010, .008), (0, -.004), (.010, .004), (.014, .03), (.014, .20)): l = desfasa(L, d); fi.append(np.c_[l, np.full(len(l), z0 + dz)])
     m.junta(rejilla(np.array(fi[:5]), CRO, cv=True, tope=80), rejilla(np.array(fi[4:]), GO, cv=True, tope=80)); o = fi[-1]; ce = o.mean(0); q = malla([[ce, o[i], o[(i + 1) % len(o)]] for i in range(len(o))], OS); m.junta(q if q.N[0][0, 0, 2] < 0 else q.reves())
     G = [np.c_[desfasa(L, d), np.full(len(L), 1.72 - S0 + dz)] + [0, dy, 0] for d, dz, dy in ((-.018, 0, 0), (-.026, .10, .01), (-.030, .28, .05), (-.02, .52, .12))]; m.junta(rejilla(np.array(G), cod(KN, .3), cv=True, tope=60))
-    for sx in (-1, 1):                                    # escapes: codo pulido hacia atrás
-        R = curva([(XG + sx * .26, 1.60 - H0, 1.86 - S0), (XG + sx * .40, 1.60 - H0, 1.90 - S0), (XG + sx * .515, 1.592 - H0, 2.02 - S0), (XG + sx * .560, 1.580 - H0, 2.22 - S0), (XG + sx * .572, 1.570 - H0, 2.40 - S0)], 6); r = np.interp(np.linspace(0, 1, len(R)), [0, .3, 1], [.150, .122, .108]); m.junta(tubo(R, r, ESC, 22, tapas=False), tubo(R[8:], r[8:] - .008, OS, 18, tapas=False).reves())
-        n = np.array(R[-1]); m.junta(torno([(.108, 0), (.112, .004), (.108, .010), (.100, .006)], n - [0, 0, .004], ESC, 'z', 24))
-        m.junta(caja((XG + sx * .392, 1.66 - H0, 2.92 - S0), (.012, .11, .26), NEG, .004))   # rejilla de ventilación
-        for i in range(5): m.junta(caja((XG + sx * .399, 1.62 - H0 + i * .021, 2.92 - S0), (.010, .006, .24), (*lin('#aeb3b8'), 0, .35, .7), .002))
     return m
 def helices():
     m = Malla(); n = 22; R0, R1 = .19, RH; cu = Pchip([0, .10, .25, .5, .78, .93, 1], [.10, .125, .185, .215, .200, .165, .090]); gr = Pchip([0, .1, .25, .5, 1], [.75, .45, .17, .10, .06]); x, a, b = naca(.045, 1., xs=(1 - np.cos(np.linspace(0, 1, 10) * PI)) / 2); a0, g0 = (a + b) / 2, (a - b) / 2; bl = (*lin('#17181a'), 0, .40, 0); fr = (*lin('#e6e4dd'), 0, .5, 0); al = (*lin('#b9bdc1'), 0, .30, .85)
@@ -193,12 +192,29 @@ def calca(sg):                                           # matrícula en la part
 def adentro():
     """asientos, piso y mamparos que se ven por las ventanas"""
     m = Malla(); dy = .06
-    for x in (-.30, .30): m.junta(asiento(x, 3.02 - S0, 1.42 - H0))
-    for s in (4.35, 5.55):
-        for x in (-.40, .40): q = asiento(0, 0, 0).mueve(rot((0, 1, 0), 180) if s < 5 else None, (0, 0, 0)); m.junta(q.mueve(t=(x, 1.38 - H0, s - S0)))
-    fh = lambda s: max(1.055, float(FK[2](s)) + .10); fw = lambda s: float(np.interp(-fh(s), -sec(s, .05)[1][100:], sec(s, .05)[0][100:])) - .005; G = [[(x * fw(s), fh(s) - H0, s - S0) for x in (-1, 0, 1)] for s in np.linspace(1.98, 8.6, 14)]; q = rejilla(np.array(G), cod(12, .95)); q = q if q.N[0][0, 0, 1] > 0 else q.reves(); m.junta(q)
+    import asientos as A_
+    for s in (-1, 1): m.junta(A_.asiento_n(.48, .50, .60, .215, 11, 5, s, False).mueve(t=(s * .30, 1.405 - H0, 3.00 - S0)))
+    A_.FINO = False
+    for z in (4.35, 5.55):
+        for x in (-.40, .40): m.junta(A_.asiento_n(.47, .50, .64, .30, 14, 4, 1, True, .28, True).mueve(rot((0, 1, 0), 180) if z < 5 else None, (x, 1.41 - H0, z - S0)))
+    A_.FINO = True
+    fh = lambda s: max(1.055, float(FK[2](s)) + .10); fw = lambda s: float(np.interp(-fh(s), -sec(s, .05)[1][100:], sec(s, .05)[0][100:])) - .005; G = [[(x * fw(s), fh(s) - H0, s - S0) for x in (-1, 0, 1)] for s in np.r_[1.98, 2.5, 3.0, 3.5, 3.71, 3.76, 3.81, 4.3, 5.0, 5.8, 6.34, 6.42, 6.51, 7.2, 8, 8.6]]; q = rejilla(np.array(G), cod(12, .95)); q = q if q.N[0][0, 0, 1] > 0 else q.reves(); m.junta(q)
     for s, sg, c in ((8.6, -1, cod(19, .9)),): A = [Sp(s, t, .045) for t in np.linspace(0, 1, 40)]; A = A + [p * [-1, 1, 1] for p in A[::-1]]; ce = np.mean(A, 0); q = malla([[ce, A[i], A[(i + 1) % 80]] for i in range(80)], c); q.N[0][:] = [0, 0, sg]; m.junta(q)
-    for sx in (-1, 1): m.junta(caja((sx * .50, 1.75 - H0, 3.62 - S0), (.42, 1.35, .03), cod(19, .9), .01))   # medio mamparo entre cabina y pasajeros
+    MAD = (*lin('#5a3a22'), 18, .28, 0); PLA = (*lin('#a9adb1'), 0, .30, .85); OSC = (*lin('#1c1d1f'), 18, .8, 0); CRE = (*lin('#cfc8b8'), 18, .7, 0); LUZ = (*lin('#fff3d6'), 0, .4, 0); PIE = (*lin('#7a4a2c'), 17, .55, 0)
+    for sx in (-1, 1):                                     # medio mamparo entre cabina y pasajeros: madera, moldura y revistero
+        x = sx * .50; m.junta(caja((x, 1.75 - H0, 3.62 - S0), (.42, 1.35, .03), cod(19, .9), .01))
+        for z in (3.602, 3.638): m.junta(caja((x, 1.50 - H0, z - S0), (.405, .46, .008), MAD, .003), caja((x, 1.735 - H0, z - S0), (.41, .012, .012), PLA, .004), caja((x, 2.418 - H0, 3.62 - S0), (.424, .018, .038), PLA, .006))
+        m.junta(caja((x, 1.92 - H0, 3.655 - S0), (.27, .24, .028), PIE, .010), caja((x, 1.99 - H0, 3.648 - S0), (.21, .24, .014), CRE, .003))
+        w = lambda s, h, e=.045: Sp(s, Th(s, h), e) * [sx, 1, 1]
+        for h, al, sale, c in ((1.795, .030, .050, MAD), (1.772, .010, .054, PLA), (1.18, .090, .014, MAD)):   # repisa de madera bajo las ventanas y zoclo
+            L = [w(s, h) for s in np.linspace(3.70, 6.55, 30)]; m.junta(rejilla(np.array([[p + [-sx * .0, al / 2, 0], p + [-sx * sale, al / 2, 0], p + [-sx * (sale + .004), 0, 0], p + [-sx * sale, -al / 2, 0], p + [0, -al / 2, 0]] for p in L]) if sx > 0 else np.array([[p + [-sx * .0, -al / 2, 0], p + [-sx * sale, -al / 2, 0], p + [-sx * (sale + .004), 0, 0], p + [-sx * sale, al / 2, 0], p + [0, al / 2, 0]] for p in L]), c, tope=30))
+        for s in (4.72, 5.18): p = w(s, 1.795) + [-sx * .030, .016, 0]; m.junta(torno([(.040, 0), (.040, .005), (.033, .006), (.032, -.004), (0, -.004)], p, PLA, 'y', 24), torno([(.0315, -.0035), (0, -.0035)], p, OSC, 'y', 20))   # portavasos
+        p = w(4.95, 1.66); m.junta(caja(p + [-sx * .020, 0, 0], (.030, .22, .42), MAD, .010), caja(p + [-sx * .037, .085, 0], (.006, .012, .07), PLA, .003))   # mesa plegada
+        for s in (4.10, 5.75):                             # luz y aire de cada asiento
+            t = Th(s, 2.52); q = Sp(s, t, .045) * [sx, 1, 1]; n = -Snn(s, t, .045) * [sx, 1, 1]; n[2] = 0; n /= np.linalg.norm(n); u = np.array([n[1], -n[0], 0]); R = np.c_[u, n, np.cross(u, n)]; Q = q + n * .008
+            m.junta(caja((0, 0, 0), (.085, .020, .30), CRE, .009).mueve(R, Q)); 
+            for dz, c in ((-.095, LUZ), (.095, LUZ)): m.junta(torno([(.024, .008), (.024, .014), (.019, .016), (.018, .011)], (0, 0, dz), PLA, 'y', 20).mueve(R, Q), torno([(.018, .0115), (0, .0135)], (0, 0, dz), c, 'y', 16).mueve(R, Q))
+            for dz in (-.032, .032): m.junta(torno([(.021, .008), (.021, .013), (.015, .021), (.009, .021), (.008, .014), (0, .014)], (0, 0, dz), OSC, 'y', 18).mueve(R, Q))
     return m
 
 # letreros: misma hoja que la Cessna (vuela/js/letreros.js)

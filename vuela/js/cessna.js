@@ -4,7 +4,7 @@
 import * as T from '../lib187/three.module.min.js';
 import { FUENTE, COLORES } from './pintura.js'; import { matLetreros } from './letreros.js';
 const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a);
-const MOD = 6; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
+const MOD = 7; let D = null, REF = null; // MOD sube cuando cambia el archivo del modelo
  export const ALTO = .088;   // el tren aplastado: lo que baja el piso
 export async function cargaCessna() { if (D) return; [D, REF] = await Promise.all([abreModelo('c172.bin', MOD), fetch(new URL(`../modelo/c172.json?m=${MOD}`, import.meta.url)).then((q) => q.json()), cargaTelas()]); }
 // lo mismo sirve para cualquier archivo hecho con modelo/base.py

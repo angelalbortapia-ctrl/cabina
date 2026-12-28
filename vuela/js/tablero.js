@@ -5,7 +5,7 @@ import * as T from '../lib187/three.module.min.js';
 import { KT, FT, D2R } from './vuelo.js';
 import { abreModelo, geo } from './cessna.js';
 import { Principal, Navegador, Respaldo, barra, arco } from './vidrio.js';
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI2 = Math.PI * 2, F = 'Inter, Arial, sans-serif', TIN = '#ebe8dc', PZ = -.575, INC = .12, MOD = 8;
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), PI2 = Math.PI * 2, F = 'Inter, Arial, sans-serif', TIN = '#ebe8dc', PZ = -.575, INC = .12, MOD = 9;
 let M = null, J = null; const _x = new T.Vector3(), _y = new T.Vector3(), _z = new T.Vector3(), _m = new T.Matrix4();
 export async function cargaTablero() { if (M) return; [M, J] = await Promise.all([abreModelo('tab.bin', MOD), fetch(new URL(`../modelo/tab.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); try { await Promise.all(['400', '600', '700'].map((p) => document.fonts.load(`${p} 40px Inter`))); } catch { } }
 export const lienzo = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; return [c, x]; };

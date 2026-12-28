@@ -6,7 +6,7 @@ import { KT, FT, D2R } from './vuelo.js';
 import { abreModelo, geo } from './cessna.js';
 import { Tablero, lienzo, tex, escribe, cara, plano, aguja } from './tablero.js';
 import { Principal, Navegador, Respaldo } from './vidrio.js';
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), F = 'Inter, Arial, sans-serif', MOD = 6, VE = '#22d04a', RO = '#ff3427', AM = '#ffd21f', BL = '#fff', CI = '#39d5ff';
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), F = 'Inter, Arial, sans-serif', MOD = 7, VE = '#22d04a', RO = '#ff3427', AM = '#ffd21f', BL = '#fff', CI = '#39d5ff';
 let M = null, J = null;
 export async function cargaTableroK() { if (M) return; [M, J] = await Promise.all([abreModelo('ktab.bin', MOD), fetch(new URL(`../modelo/ktab.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); try { await Promise.all(['400', '600', '700'].map((p) => document.fonts.load(`${p} 40px Inter`))); } catch { } }
 const NOM = { bat: 'BATT', ge1: 'GEN 1', ge2: 'GEN 2', ar1: 'START 1', ar2: 'START 2', avi: 'AVIONICS', far: 'BEACON', nav: 'NAV', est: 'STROBE', rod: 'TAXI', ate: 'LANDING', pit: 'PITOT' };

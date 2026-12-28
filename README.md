@@ -47,6 +47,14 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v74 (27 dic 2026): Asientos, motores y cabina de pasajeros
+
+- Asientos nuevos en los dos aviones: canales, vivos, costuras, cabecera, concha trasera y rieles (`modelo/asientos.py`).
+- Cinturones con su anclaje, por delante del respaldo.
+- King: cabina de pasajeros con descansabrazos, repisa de madera, portavasos, mesa plegada y luces de lectura. El ala ya no atraviesa el piso.
+- Motores (`modelo/motores.py`): Cessna con cilindros y cableado visibles en la toma, tapa de aceite, filtro y tornillería; King con escapes tostados y soldados, broches, persianas y drenes.
+- Las medidas de estas piezas son estimadas a ojo sobre la forma del avión, no salen de planos.
+
 ## v73 (27 dic 2026): Inicio nuevo
 
 La app abre en un inicio con foto del AICM según la hora, un botón grande para volar y el directorio: radar, escuela, aeropuertos y ajustes. Colores y letra nuevos en toda la app: fondo claro, amarillo de letrero para lo que se toca y la letra de los tableros de avión. En el hangar quedó una sola tarjeta con tu avión, el vuelo que sigue y cinco accesos.

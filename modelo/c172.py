@@ -108,8 +108,6 @@ def nariz():
         fi = []; z0 = nariz_z(l[:, 0], l[:, 1])
         for d_, dz in ((0, 0), (.004, -.0035), (.010, -.002), (.016, .006), (.020, .022), (.022, .06), (.022, hondo)): l2 = desfasa(l, d_); fi.append(np.c_[l2, z0 + dz if dz < .05 else z0 * .3 + .7 * z0.mean() + dz])
         m.junta(rejilla(np.array(fi[:4]), cod(C_), cv=True, tope=80), rejilla(np.array(fi[3:]), GO, cv=True, tope=80).reves()); o = fi[-1]; c = o.mean(0); q = malla([[c, o[i], o[(i + 1) % len(o)]] for i in range(len(o))], OS); m.junta(q if q.N[0][0, 0, 2] < 0 else q.reves())
-        if cx:   # aletas del cilindro que se alcanzan a ver
-            for i in range(6): y = l[:, 1].min() + .022 + i * .021; m.junta(caja((cx * .96, y, o[:, 2].mean() - .035), (.145, .006, .07), AC, .002, seg=1))
     m.junta(torno([(.128, ZN + .030), (.126, ZN + .012), (.121, ZN + .004), (.05, ZN + .03)], (0, CN[1], 0), GO, 'z', 40)); return m
 
 # ---------------- ala
