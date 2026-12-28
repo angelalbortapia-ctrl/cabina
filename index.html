@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Cabina</title>
 <meta name="claude:search" content="Cabina es una app de aviación con radar de vuelos en vivo sobre un mapa claro, avisos de aviones que pasan cerca, bitácora de avistamientos y una escuela para la licencia de piloto privado con lecciones, tarjetas, quizzes, examen simulado y METAR en vivo. Parecida a un radar de vuelos y a un curso de tierra.">
-<meta name="theme-color" content="#f4f2ee">
+<meta name="theme-color" content="#eef2f6">
 <script>try{if(localStorage.getItem("cabina-tema")==="noche"){document.documentElement.dataset.tema="noche";document.querySelector('meta[name=theme-color]').content="#0E1217"}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=72"><link rel="stylesheet" href="queja.css?v=72">
+<link rel="stylesheet" href="style.css?v=73"><link rel="stylesheet" href="queja.css?v=73">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -47,12 +47,29 @@
  <symbol id="i-rewind" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.2 3.8v3.6h3.6"/><path d="M12 8v4.3l2.8 1.8"/></g></symbol>
  <symbol id="i-board" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9.5h18M3 14.5h18M9 4.5v15"/></g></symbol>
  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></symbol>
- <symbol id="i-zen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.75"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 15.5v-1.8l-7.6-4.6V4.3c0-.8-.6-1.6-1.4-1.6s-1.4.8-1.4 1.6v4.8L3 13.7v1.8l7.6-2.3v4.6l-2 1.5V21l3.4-1 3.4 1v-1.7l-2-1.5v-4.6z"/></symbol>
+ <symbol id="i-zen" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.75"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 15.5v-1.8l-7.6-4.6V4.3c0-.8-.6-1.6-1.4-1.6s-1.4.8-1.4 1.6v4.8L3 13.7v1.8l7.6-2.3v4.6l-2 1.5V21l3.4-1 3.4 1v-1.7l-2-1.5v-4.6z"/></symbol><symbol id="i-casa" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.500v-6h-5v6H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></symbol><symbol id="i-flecha" viewBox="0 0 24 24"><path d="M4 12h14M12 5.500l6.500 6.500-6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></symbol>
 </svg>
 
 <main id="app">
+ <!-- INICIO -->
+ <section class="view" id="v-inicio" data-v="inicio">
+  <div class="in">
+   <div class="inF"><img id="inFoto" alt="Tu avión en la plataforma del AICM" width="900" height="760"><h1>Cabina</h1></div>
+   <div class="inD">
+    <p id="inClima">Pidiendo el clima de Toluca</p>
+    <a class="inV" href="vuela/"><svg><use href="#i-plane"/></svg><span><b>Volar</b><small id="inVuelo">Escoge a dónde</small></span><svg class="fl"><use href="#i-flecha"/></svg></a>
+    <nav class="inL" aria-label="Secciones">
+     <a href="#radar"><i><svg><use href="#i-radar"/></svg></i><span><b>Radar</b><small id="inRadar">Los aviones que van pasando</small></span><svg class="fl"><use href="#i-flecha"/></svg></a>
+     <a href="#escuela"><i><svg><use href="#i-cap"/></svg></i><span><b>Escuela</b><small>Lecciones, tarjetas y examen</small></span><svg class="fl"><use href="#i-flecha"/></svg></a>
+     <a href="#atis"><i><svg><use href="#i-atis"/></svg></i><span><b>Aeropuertos</b><small>Clima, pista en uso y ATIS</small></span><svg class="fl"><use href="#i-flecha"/></svg></a>
+     <a href="#ajustes"><i><svg><use href="#i-gear"/></svg></i><span><b>Ajustes</b><small>Avisos, bitácora y sonido</small></span><svg class="fl"><use href="#i-flecha"/></svg></a>
+    </nav>
+    <button type="button" class="nogusta" data-queja>Esto no me gusta</button>
+   </div>
+  </div>
+ </section>
  <!-- RADAR -->
- <section class="view" id="v-radar" data-v="radar">
+ <section class="view" id="v-radar" data-v="radar" hidden>
   <div id="map"></div>
   <div class="mapveil" id="mapveil"><div class="spin"></div><span>Cargando mapa</span></div>
   <header class="topbar">
@@ -148,25 +165,26 @@
 
 <nav class="tabs glass" id="tabs">
  <div class="brand"><span class="logo"><svg viewBox="0 0 40 40"><use href="#i-logo"/></svg></span><b>Cabina</b></div>
+ <a href="#inicio" data-t="inicio"><svg><use href="#i-casa"/></svg><span>Inicio</span></a>
  <a href="#radar" data-t="radar"><svg><use href="#i-radar"/></svg><span>Radar</span></a>
- <a href="#atis" data-t="atis"><svg><use href="#i-atis"/></svg><span>ATIS</span></a>
+ <a href="#atis" data-t="atis"><svg><use href="#i-atis"/></svg><span>Aeropuertos</span></a>
  <a href="#escuela" data-t="escuela"><svg><use href="#i-cap"/></svg><span>Escuela</span></a>
- <a href="vuela/" data-t="vuela"><svg><use href="#i-cessna"/></svg><span>Hangar</span></a>
- <a href="#ajustes" data-t="ajustes"><svg><use href="#i-gear"/></svg><span>Ajustes</span></a>
+ <a href="vuela/" data-t="vuela"><svg><use href="#i-cessna"/></svg><span>Volar</span></a>
 </nav>
 
 <div class="modal" id="modal" hidden><div class="modalcard" id="modalcard"></div></div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="data.js?v=72"></script>
-<script src="aeropuertos.js?v=72"></script>
-<script src="mundo.js?v=72"></script>
-<script src="siluetas.js?v=72"></script>
-<script src="nucleo.js?v=72"></script>
-<script src="queja.js?v=72"></script>
-<script src="tele.js?v=72"></script>
-<script src="app.js?v=72"></script>
-<script src="atis.js?v=72"></script>
-<script src="cielo.js?v=72"></script>
+<script src="data.js?v=73"></script>
+<script src="aeropuertos.js?v=73"></script>
+<script src="mundo.js?v=73"></script>
+<script src="siluetas.js?v=73"></script>
+<script src="nucleo.js?v=73"></script>
+<script src="queja.js?v=73"></script>
+<script src="tele.js?v=73"></script>
+<script src="app.js?v=73"></script>
+<script src="inicio.js?v=73"></script>
+<script src="atis.js?v=73"></script>
+<script src="cielo.js?v=73"></script>
 </body>
 </html>

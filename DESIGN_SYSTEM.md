@@ -1,6 +1,12 @@
 # Sistema de diseño de Cabina
 
-Una sola regla manda: **el color dice algo o no aparece**. Todo lo demás es tinta sobre hueso (día) o tinta clara sobre carbón (noche). Los tokens viven en `style.css`, bajo `:root` y `:root[data-tema="noche"]`.
+Desde la v73 el estilo sale de los letreros de un aeropuerto: fondo claro, tinta azul noche y **amarillo de señal**. Tres reglas:
+
+- **Amarillo (`--ama`)**: lo que se toca para avanzar (un botón por pantalla) y dónde estás en las pestañas. Nunca de adorno.
+- **Magenta (`--mag`, solo en vuelo)**: por dónde ir, como en los equipos de navegación. Verde: vas bien. Rojo: peligro.
+- Títulos en **B612** 700, la letra hecha para tableros de avión. Texto en Inter. Radios de 10 a 14 px.
+
+La app abre en Inicio (`inicio.js`, `#v-inicio`): foto del simulador según la hora, Volar y el directorio. El modo noche del radar sigue apagado de fábrica. Los tokens viven en `style.css` (la app) y al principio de `vuela/estilo.css` (el simulador). La tabla de abajo es de antes; donde no coincida, manda esto.
 
 ## Superficies y tinta
 

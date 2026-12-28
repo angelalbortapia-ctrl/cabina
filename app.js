@@ -1,6 +1,6 @@
 {
 'use strict';
-const VER = 72;
+const VER = 73;
 window.CABINA_VER = VER;
 const API = 'https://amloxigjxnyhikfyoqae.supabase.co/functions/v1/cabina';
 const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtbG94aWdqeG55aGlrZnlvcWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NTE3NzAsImV4cCI6MjExMjUyNzc3MH0.0a5SRoJ99h-7galmSHGHQqHOPWeQ6vbYG79bgz723JQ';
@@ -102,7 +102,7 @@ function toast(title, sub, color) {
 function vibrate() { try { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch {} }
 
 // ---------- router ----------
-const views = ['radar', 'atis', 'bitacora', 'escuela', 'ajustes'];
+const views = ['inicio', 'radar', 'atis', 'bitacora', 'escuela', 'ajustes'];
 // la escuela (temario, tarjetas, tablero) se carga al entrar; el service worker la deja lista sin conexión
 const lazyJs = {};
 function cargarJs(src) { return lazyJs[src] || (lazyJs[src] = new Promise((ok, ko) => { const el = document.createElement('script'); el.src = src + '?v=' + VER; el.onload = ok; el.onerror = () => { delete lazyJs[src]; ko(new Error(src)); }; document.body.appendChild(el); })); }
@@ -112,10 +112,10 @@ async function cargaEscuela(h) {
   catch { if (box) box.innerHTML = '<div class="empty"><b>No se pudo abrir la escuela</b>Revisa la conexión y vuelve a intentar.<br><button class="btn" onclick="location.reload()">Volver a intentar</button></div>'; }
 }
 function route() {
-  const h = (location.hash || '#radar').slice(1);
+  const h = (location.hash || '#inicio').slice(1);
   const v = views.includes(h) ? h : (h.startsWith('esc') ? 'escuela' : h.startsWith('atis') ? 'atis' : 'radar');
   for (const s of document.querySelectorAll('.view')) s.hidden = s.dataset.v !== v;
-  const tab = v === 'bitacora' ? 'ajustes' : v;
+  const tab = v === 'bitacora' || v === 'ajustes' ? 'inicio' : v; document.body.classList.toggle('en-inicio', v === 'inicio'); if (v === 'inicio') window.Inicio?.muestra(); if (v === 'radar' && mapReady) setTimeout(() => tour(false), 900);
   for (const a of document.querySelectorAll('.tabs a')) a.classList.toggle('on', a.dataset.t === tab);
   if (v === 'atis' && window.Atis) window.Atis.show(h);
   if (v === 'radar' && current !== 'radar' && window.clearSearch) window.clearSearch();
@@ -127,6 +127,8 @@ function route() {
   window.Cabina.hoja?.();
 }
 let current = 'radar';
+// el ícono viejo abre en el radar; al abrir la app siempre sale el inicio
+if (location.hash === '#radar' && !document.referrer && performance.getEntriesByType('navigation')[0]?.type === 'navigate') history.replaceState(null, '', '#inicio');
 addEventListener('hashchange', route);
 
 // ---------- mapa ----------
@@ -249,7 +251,7 @@ function setTema(on) {
   document.documentElement.dataset.tema = on ? 'noche' : '';
   if (!on) delete document.documentElement.dataset.tema;
   try { localStorage.setItem('cabina-tema', on ? 'noche' : 'dia'); } catch {}
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0E1217' : '#f4f2ee');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0E1217' : '#eef2f6');
   const b = $('#b-tema'); if (b) { b.setAttribute('aria-pressed', String(!!on)); b.title = b.ariaLabel = on ? 'Volver al modo día' : 'Modo noche'; }
   const sw = $('#aj-tema'); if (sw) sw.checked = !!on;
   if (mapReady) tint();
@@ -360,7 +362,7 @@ function setupLayers() {
   mapReady = true; $('#mapveil').classList.add('off');
   if (wide()) { map.setPadding(viewPad(true)); openSheet(); } else $('#peek').hidden = false;
   setTimeout(() => { renderSheet(); renderPeek(); }, 2500);
-  setTimeout(() => tour(false), 1800);
+  setTimeout(() => { if (current === 'radar') tour(false); }, 1800);
   applyLayerPrefs(); drawHome(); render(); poll();
   window.Cielo?.layers?.();
 }
@@ -793,7 +795,7 @@ window.Cabina.setOverlay = setOverlay;
 Object.assign(window.Cabina, {
   map: () => map, ready: () => mapReady, noMap: () => noMap, view: () => current, routeOf: (p) => routeOf(p), select: (h, f) => select(h, f), render: () => render(),
   altHex: (a) => altHex(a), isMil: (p) => isMil(p), airline: (cs) => airline(cs), toast: (a, b, c) => toast(a, b, c), closeSheet: () => closeSheet(), wide: () => wide(),
-  ingest: (d) => ingest(d), fmt: (v, d) => fmt(v, d), altTxt: (a) => altTxt(a), bearing: (a, b, c, d) => bearing(a, b, c, d), elev: (a) => a.e,
+  api: (...a) => api(...a), ingest: (d) => ingest(d), fmt: (v, d) => fmt(v, d), altTxt: (a) => altTxt(a), bearing: (a, b, c, d) => bearing(a, b, c, d), elev: (a) => a.e,
 });
 function closeSheet(keep) {
   if (!keep && activeOverlay === 'flight') activeOverlay = null;
