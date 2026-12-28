@@ -1,9 +1,9 @@
 # python3 modelo/arma_king.py -> vuela/modelo/king.bin
-import time; from king import *; from interior_king import forro_k, arriba_k
+import time; from king import *; from interior_king import forro_k, arriba_k; from motores import motor_k, maza_k
 t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'king.bin'); RAY = int(os.environ.get('RAYOS', 48)); par = lambda m: Malla().junta(m, m.espejo())
-piel, vid, mar = fuselaje(); forr = forro_k(); g = gondola(); cu = Malla().junta(par(piel), par(mar), par(ala()), par(g), deriva_(), par(estab_()), bala(), detalles_(), pozo(0, .62, 1.62, .17), par(pozo(XG, 3.55, 5.02, .27)))
+piel, vid, mar = fuselaje(); forr = forro_k(); g = gondola(); cu = Malla().junta(par(piel), par(mar), par(ala()), par(g), par(motor_k()), deriva_(), par(estab_()), bala(), detalles_(), pozo(0, .62, 1.62, .17), par(pozo(XG, 3.55, 5.02, .27)))
 P = {'cu': cu, 'f1': movil(*XF1, 6), 'f2': movil(*XF2), 'al': movil(*XAL, 10), 'ti': timon_(), 'el': par(elev_()), 'den': Malla().junta(par(forr), arriba_k(), adentro()), 'trm': pierna_(), 'trn': pierna_n(), 'pum': puerta_tren(XG, 3.60, 5.00, .275, .30), 'pun': puerta_tren(0, .66, 1.58, .175, .24)}
-con, hel = conos(), helices(); llp, lln = llanta(RM, .145), llanta(RNN, .170); ob = list(P.values()) + [vid]; lej = Malla().junta(*[llanta(RM, .145, 24).mueve(t=EM + [d, 0, 0]) for d in (-.165, .165)]); print('formas', round(time.time() - t0, 1), {k: sum(len(p) for p in m.P) for k, m in P.items()})
+con, hel = conos(), helices().junta(maza_k()); llp, lln = llanta(RM, .145), llanta(RNN, .170); ob = list(P.values()) + [vid]; lej = Malla().junta(*[llanta(RM, .145, 24).mueve(t=EM + [d, 0, 0]) for d in (-.165, .165)]); print('formas', round(time.time() - t0, 1), {k: sum(len(p) for p in m.P) for k, m in P.items()})
 fu = [k for k in P if k != 'den']; lib = [Malla().junta(par(piel), par(ala()), par(g), deriva_(), par(estab_()))] + [P[k] for k in P if k != 'cu'] + [vid]; som = dict(zip(fu, sombra([P[k] for k in fu], lib + [lej], RAY, 1.6)))   # sin los marcos: manchaban la lámina de junto
 som['den'] = sombra([P['den']], [P['den'], P['cu']], RAY, .9, minimo=.12)[0]; Z = {k: (P[k], som[k]) for k in P}
 s2 = sombra([llp, lln], [llp], 24, .3); Z.update(llp=(llp, s2[0]), lln=(lln, s2[1]), hel=(hel, None), con=(con, None), vid=(par(vid), None), let=(letreros_k(), None), mat=(Malla().junta(calca(1), calca(-1)), None)); c = exporta(RUTA, Z); r = lambda p: [round(float(q), 4) for q in p]

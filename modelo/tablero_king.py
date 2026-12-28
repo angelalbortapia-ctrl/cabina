@@ -106,7 +106,7 @@ def cabina_k():
     m = Malla(); NIL = C('#43464b', 18, .62); y = lambda h: h - H0; z = lambda s: s - S0
     for s in (-1, 1):
         w = Q.sec(3.0, .05)[0].max(); m.junta(caja((s * (w - .055), y(1.62), z(2.93)), (.10, .20, .86), NIL, .025), caja((s * (w - .055), y(1.725), z(2.95)), (.085, .012, .55), C('#7a4b2c', 17, .55), .005))
-        cin = C('#4a4c50', 16, .95); xs = s * .30; m.junta(cinto([(xs + s * .10, y(2.40), z(3.42)), (xs + s * .09, y(2.18), z(3.33)), (xs + s * .03, y(1.85), z(3.17)), (xs - s * .09, y(1.58), z(3.02))], .046, cin, (0, .2, -1)))
+        cin = C('#4a4c50', 16, .95); xs = s * .30; m.junta(cinto([(xs + s * .13, y(2.38), z(3.50)), (xs + s * .12, y(2.13), z(3.36)), (xs + s * .07, y(1.92), z(3.185)), (xs - s * .02, y(1.66), z(3.115)), (xs - s * .11, y(1.505), z(3.03))], .046, cin, (0, .2, -1)), caja((xs + s * .13, y(2.385), z(3.505)), (.074, .046, .030), C('#2b2d30', 18, .9), .007))
     return m
 if __name__ == '__main__':
     t0 = time.time(); RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vuela', 'modelo', 'ktab.bin'); RAY = int(os.environ.get('RAYOS', 48)); ty = lambda m, *t: Malla().junta(m).mueve(t=t); mv = lambda f: f()
