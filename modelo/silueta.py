@@ -1,7 +1,7 @@
 # python3 modelo/silueta.py -> vuela/img/sombra-c.webp y sombra-k.webp : la sombra de cada avión vista desde arriba, sacada de su modelo. Después de luz.py.
 import os, json, cv2, numpy as np; from base import lee
 AQ = os.path.dirname(os.path.abspath(__file__))
-for k, f, m in (('c', 'c172', 12.0), ('k', 'king', 18.4)):
+for k, f, m in (('c', 'c172', 12.0), ('k', 'king', 18.4), ('m', 'max', 41.0)):
     Z = lee(f'{AQ}/../vuela/modelo/{f}.bin'); L = json.load(open(f'{AQ}/lugar_{k}.json')); im = np.zeros((2048, 2048), np.uint8)
     for n, v, M in L:
         if n not in Z or n in ('hel', 'mat', 'mata', 'let', 'den', 'pil', 'cop') or (n == 'vid' and M[14]): continue

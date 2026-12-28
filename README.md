@@ -47,6 +47,16 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v75 (27 dic 2026): 737 MAX 8
+
+- Tercer avión: `modelo/max.py` y `arma_max.py` (por fuera y cabina), `tablero_max.py` (tablero, techo, pedestal), `vuela/js/max.js` y `tablerom.js`. Salen `max.z` y `mtab.z`; si cambian, sube `MOD` en esos dos archivos. Orden para rearmar: `arma_max.py`, `tablero_max.py`, `luz.py m`, `silueta.py`.
+- Pintura `maxPinta` en `pintura.js`, códigos 26 a 29. Sin logotipos ni colores de aerolínea.
+- Física `B738` en `vuelo.js`: turbofán con sus tiempos (`abanicos`), aerofrenos, reversa, cuatro posiciones de flaps y tren de nueve segundos. Pesos y combustible de la hoja EASA IM.A.120; alturas al piso del manual de Boeing D6-38A004. Los coeficientes son de libro, ajustados; los límites de flaps, tren y Vmo son los de uso común, sin fuente oficial abierta.
+- `SisMax` en `sistemas.js`; piloto automático de avión pesado en `piloto.js` (`_lleva`, `_pesado`): la nariz lleva la senda y el gas la velocidad.
+- La cabeza se mueve para ver de frente cada zona del tablero (`v` en `REGM`).
+- Prueba: `tests/max.test.js`. En la app voló solo Toluca, AICM, Toluca de noche, Toluca a Guadalajara, Cancún a Monterrey y Vallarta al AICM.
+- El acomodo de la cabina es simplificado: muchos interruptores del techo son de adorno. En los vuelos con mapa pasa de 24,000 pies solo si lo subes tú.
+
 ## v74 (27 dic 2026): Asientos, motores y cabina de pasajeros
 
 - Asientos nuevos en los dos aviones: canales, vivos, costuras, cabecera, concha trasera y rieles (`modelo/asientos.py`).

@@ -1,10 +1,10 @@
-# python3 modelo/luz.py c|k : calcula la luz que entra a la cabina y la guarda en cada vértice de los dos archivos del avión.
+# python3 modelo/luz.py c|k|m : calcula la luz que entra a la cabina y la guarda en cada vértice de los dos archivos del avión.
 # Va al final: primero arma.py y tablero.py (o los del King). Dónde va cada pieza sale de lugar_c.json / lugar_k.json,
 # que se saca de la app andando (traspaso/pruebas/lugar.sh). Cada punto guarda cuánta luz de afuera le llega, ya con rebotes,
 # y de qué lado: la app la multiplica por el cielo, el suelo y el sol de ese momento.
 import sys, os, json, time, ctypes, subprocess, gzip, numpy as np; from base import lee, guarda
 AQ = os.path.dirname(os.path.abspath(__file__)); K = sys.argv[1]; RAY = int(os.environ.get('RAYOS', 384)); t0 = time.time(); SO = '/tmp/luz.so'; subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-fopenmp', '-shared', '-fPIC', AQ + '/luz.c', '-o', SO, '-lm']); C = ctypes.CDLL(SO); fp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
-F = [AQ + '/../vuela/modelo/' + n for n in (('c172.bin', 'tab.bin') if K == 'c' else ('king.bin', 'ktab.bin'))]; M = [lee(f) for f in F]; L = json.load(open(f'{AQ}/lugar_{K}.json'))
+F = [AQ + '/../vuela/modelo/' + n for n in {'c': ('c172.bin', 'tab.bin'), 'k': ('king.bin', 'ktab.bin'), 'm': ('max.bin', 'mtab.bin')}[K]]; M = [lee(f) for f in F]; L = json.load(open(f'{AQ}/lugar_{K}.json'))
 AFU = {'vid', 'vpd', 'vpi', 'mat', 'mata', 'let', 'hel', 'con', 'vsm'}                    # vidrios, calcas y hélice no tapan
 TAB = {n for n in M[1]}; lug = {}
 for n, v, m in L: lug.setdefault(n, []).append(np.array(m).reshape(4, 4).T)
@@ -40,7 +40,7 @@ def limpia(z, ix, S):
 DEN = {'den', 'pd', 'pi', 'tab', 'rel', 'cap', 'cab', 'vid', 'foz', 'alt'}
 for A in M:
     for n, z in A.items():
-        if n in DEN and not (n == 'vid' and A is M[0]): parte(z, .085)
+        if n in DEN and not (n == 'vid' and A is M[0]): parte(z, .13 if K == 'm' else .085)
 pt = lambda m, p: p @ m[:3, :3].T + m[:3, 3]; TR = []; AL = []
 for n, ms in lug.items():
     for m in ms:

@@ -53,7 +53,7 @@ export class Historia {
 }
 /** el viaje con historia: usa la ruta de «Escoge salida y destino» y le pone gente, torre, centro e imprevistos */
 export function viajeCon(K, via) {
-  const v = Object.defineProperties({}, Object.getOwnPropertyDescriptors(via)); Object.defineProperties(v, { id: { value: 'x-hoy', enumerable: true }, t: { value: 'Viaje con historia', enumerable: true, writable: true }, d: { value: 'Alguien te espera del otro lado. La torre y el centro te van hablando, y en el camino pasan cosas que hay que resolver. En King Air, unos 10 minutos.', enumerable: true },
+  const v = Object.defineProperties({}, Object.getOwnPropertyDescriptors(via)); Object.defineProperties(v, { id: { value: 'x-hoy', enumerable: true }, t: { value: 'Viaje con historia', enumerable: true, writable: true }, d: { value: 'Alguien te espera del otro lado. La torre y el centro te van hablando, y en el camino pasan cosas que hay que resolver. Unos 10 minutos.', enumerable: true },
     cual: { get() { return HIST[((K.mem.his || 0) % HIST.length + HIST.length) % HIST.length]; } }, v: { get() { return this.cual; }, configurable: true } });
   const nom = (ic) => K.VIAJA[ic][0], pide = (H, id, q, op, por, sig, com, de) => K.radio.pregunta({ id, q, op, por, com, de }, (r) => { H.R = (H.R || 0) + 1; H.RB = (H.RB || 0) + (r.bien ? 1 : 0); sig?.(r); });
   Object.assign(v, {
