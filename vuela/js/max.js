@@ -3,9 +3,9 @@
 import * as T from '../lib187/three.module.min.js';
 import { COLORES, tintaMat } from './pintura.js';
 import { abreModelo, cristal, geo, vestir } from './cessna.js';
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 2; let M = null, REF = null;
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 3; let M = null, REF = null;
 export async function cargaMax() { if (M) return; [M, REF] = await Promise.all([abreModelo('max.bin', MOD), fetch(new URL(`../modelo/max.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); }
-export const OJO_M = V3(-.53, .715, -15.48);
+export const OJO_M = V3(-.53, .715, -15.70);
 export function max737() {
   const g = new T.Group(), G = new T.Group(); g.add(G); const u = { uB: { value: new T.Color() }, uC1: { value: new T.Color() }, uC2: { value: new T.Color() }, uDis: { value: 0 }, uUso: { value: .3 } };
   const mat = vestir(new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: 0, shadowSide: T.BackSide }), u), mv = new T.MeshStandardMaterial({ color: '#7f97a6', roughness: .04, metalness: 0, transparent: true, opacity: .26, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.5 }); cristal(mv);
