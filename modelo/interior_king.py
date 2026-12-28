@@ -30,7 +30,7 @@ def forro_k():
     P, N, f, en = cascara(EN, 1.95, 9.0, 1.0); m = Malla(); m.tri(P[f[en == 0]], N[f[en == 0]], cod(19, .9)); m.reves()
     for l in (PAR, TRI, LAD): m.junta(cerco_k(l))
     for l in VEN[:5]: m.junta(cerco_k(l))
-    m.junta(cielo_k(), liston_k(2.36, 3.60, 2.098, 2.056, .024, GRA), acolchado_k(redondea([(2.36, 2.040), (3.58, 2.040), (3.58, 1.760), (2.36, 1.760)], .04), .014, CAF))
+    m.junta(cielo_k(), liston_k(2.36, 3.60, 2.098, 2.056, .024, (*lin('#a08862'), 17, .62, 0)), acolchado_k(redondea([(2.36, 2.040), (3.58, 2.040), (3.58, 1.760), (2.36, 1.760)], .04), .014, (*lin('#c39a68'), 17, .60, 0)))
     m.junta(liston_k(2.735, 3.60, HL + .010, HL - .012, .010, HUE2))
     p = [Sp(3.605, t, EN) for t in np.linspace(0, Th(3.605, HL, EN), 12)]; m.junta(malla([[[*a[:2], a[2]], [*b[:2], b[2]], [a[0], tk(a[0], 3.6) - H0, a[2]]] for a, b in zip(p[:-1], p[1:])] + [[[*b[:2], b[2]], [b[0], tk(b[0], 3.6) - H0, b[2]], [a[0], tk(a[0], 3.6) - H0, a[2]]] for a, b in zip(p[:-1], p[1:])], HUE2)); return m
 ZL = 3.045                                                # luces de lectura

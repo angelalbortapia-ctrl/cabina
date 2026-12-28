@@ -192,7 +192,7 @@ def calca(sg):                                           # matrícula en la part
 def adentro():
     """asientos, piso y mamparos que se ven por las ventanas"""
     m = Malla(); dy = .06
-    import asientos as A_
+    import asientos as A_; A_.PIL = (*lin('#b89c74'), 17, .62, 0); A_.VIV = (*lin('#6d5638'), 0, .6, 0); A_.HI = (*lin('#e6d8bb'), 0, .8, 0)
     for s in (-1, 1): m.junta(A_.asiento_n(.48, .50, .60, .215, 11, 5, s, False).mueve(t=(s * .30, 1.405 - H0, 3.00 - S0)))
     A_.FINO = False
     for z in (4.35, 5.55):

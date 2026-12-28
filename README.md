@@ -47,6 +47,12 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v83 (28 dic 2026): Cabinas del 737 y del King
+
+- Cabina del 737 MAX 8 con los colores y el acomodo de las fotos: gris azulado, capelo negro, tablero del techo más adelante, asas, brújula en el poste, asientos con borrega y radios con números.
+- Cabina del King Air como la Pro Line 21: tres pantallas paradas, avisos rojos en el capelo, radio al centro, relojes redondos, volante de cuernos con reloj y piel miel.
+- La luz de adentro se volvió a calcular en los dos aviones.
+
 ## v82 (28 dic 2026): Pistas más reales
 
 - Pistas repintadas en los dos motores: hule negro por donde ruedan los aviones, juntas, sellos y pintura gastada; las rayas ya no se borran de lejos.

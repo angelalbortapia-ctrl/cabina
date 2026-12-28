@@ -65,6 +65,7 @@ vec3 cabEje(vec3 n){ vec3 a = abs(n); float x = step(a.y, a.x) * step(a.z, a.x);
 vec4 cabTela(float cod, vec3 p){ vec4 r = vec4(0.0); if(cod < 0.5){ return vec4(4.0, 5.0, 0.2, 0.28); } if(cod < 7.5 || cod > 19.5){ return r; }
   if(cod < 8.5 || cod > 18.5){ float al = step(mix(0.05, 0.305, step(18.5, cod)), p.y); return mix(vec4(2.0, 13.0, 0.60, 0.50), vec4(1.0, 24.0, 0.26, 0.16), al); }
   if(cod < 9.5){ return vec4(0.0, 9.0, 0.55, 0.42); }
+  if(cod < 10.5){ return vec4(5.0, 6.0, 0.85, 0.60); }
   if(cod < 12.5){ return vec4(5.0, 7.0, 0.9, 1.1); }
   if(cod < 13.5){ return r; }
   if(cod < 14.5){ return vec4(4.0, 2.3, 0.4, 0.45); }
@@ -96,6 +97,7 @@ vec4 cabPinta(vec3 p, vec3 n, vec3 base, float cod, float e, vec3 b, vec3 c1, ve
   else if(cod < 7.5){ if(p.y < -0.72 && (x > 1.1 || p.z < -0.5)){ float h = p.y + 1.0 - 0.07 * (p.z + (x > 1.0 ? 0.0 : 1.55)); v = mix(v, c1, cabBa(h, -0.055, 0.020, e)); v = mix(v, c2, cabBa(h, 0.040, 0.056, e)); mug = 0.55 * smoothstep(-0.98, -1.12, p.y) * (0.4 + 0.6 * cabRu(p.zy * vec2(14.0, 22.0))); } else { mug = 0.10; } }
   else if(cod < 8.5 || (cod > 18.5 && cod < 19.5)){ float ma = cabRu(p.zy * 5.0 + p.xx * 7.0) * 0.6 + cabRu(p.zy * 17.0 + p.xx * 13.0) * 0.4; if(p.y > mix(0.05, 0.305, step(18.5, cod))){ v = vec3(0.67, 0.625, 0.545) * (0.93 + 0.10 * ma); } else { v = vec3(0.105, 0.102, 0.100) * (0.75 + 0.5 * ma); } return vec4(v, 0.0); }
   else if(cod < 9.5){ float ma = cabRu(p.xz * 8.0 + p.yy * 9.0); return vec4(vec3(0.255, 0.170, 0.110) * (0.86 + 0.24 * ma), 0.62); }
+  else if(cod < 10.5){ float ma = cabRu(p.xz * 14.0 + p.yy * 11.0); return vec4(base * (0.84 + 0.20 * ma), 0.0); }
   else if(cod < 12.5){ float ma = cabRu(p.xz * 6.0); return vec4(vec3(0.082, 0.080, 0.080) * (0.8 + 0.4 * ma), 0.0); }
   else if(cod < 13.5){ return vec4(base, 0.0); }
   else if(cod < 14.5){ float ma = cabRu(p.xy * 13.0) * 0.6 + cabRu(p.xy * 41.0) * 0.4; return vec4(base * (0.92 + 0.14 * ma), 1.0); }

@@ -197,18 +197,18 @@ def calca(sg):
             for t in (((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1))): I = [(i + a, j + b) for a, b in t]; P.append([fr[a][b][0] * F for a, b in I]); Q.append([fr[a][b][1] * F for a, b in I]); U.append([(a / 9 if sg < 0 else 1 - a / 9, b / 4) for a, b in I])
     m = Malla(); m.tri(P, Q, (1, 1, 1, 0, .3, 0), U); return m
 # ---- cabina de vuelo por dentro
-EN = .075; FO = (*lin('#c3c7c9'), 18, .85, 0); FO2 = (*lin('#6b7076'), 18, .8, 0); MAR_ = (*lin('#868c91'), 18, .58, 0); ALF = (*lin('#2b2d30'), 12, .95, 0); HS = 2.70; SZ = 4.62; DC = .62   # DC: cuánto va adelante la cabina respecto a sus medidas de origen
+EN = .075; FO = (*lin('#d3d6d4'), 18, .88, 0); FO2 = (*lin('#6b7076'), 18, .8, 0); MAR_ = (*lin('#a4aeb5'), 18, .60, 0); ALF = (*lin('#2b2d30'), 12, .95, 0); HS = 2.70; SZ = 4.62; DC = .62   # DC: cuánto va adelante la cabina respecto a sus medidas de origen
 usa(IK, 'en3'); marco_ = marco_i
 def cerco(L): A0, N = en3(L); A1 = en3(L, EN)[0]; return marco_i(A0, A1, N, _hacia(A0, N, True), a=MAR_)
 def forro_m():
     P, N, f, en = cascara(EN, 1.42, SZ - DC, 40, .09); h = P[f].mean(1)[:, 1] + H0; m = Malla(); q = en == 0; a = q & (h > 3.5); b = q & (h <= 3.5); m.tri(P[f[a | b]], N[f[a | b]], FO); m.reves()
     for l in (PAR, TRI, LAD): m.junta(cerco(l))
     x = lambda s, h: float(np.interp(-h, -sec(s, EN)[1], sec(s, EN)[0]))
-    for h0, h1, sale, c in ((3.44, 3.56, .045, GR2), (3.00, 3.08, .02, GR2)):   # moldura bajo las ventanas
+    for h0, h1, sale, c in ((3.44, 3.56, .045, (*lin('#8b98a1'), 18, .6, 0)), (3.00, 3.08, .02, (*lin('#8b98a1'), 18, .6, 0))):   # moldura bajo las ventanas
         G = [[(x(s, h) - d, h - H0, s - S0) for h, d in ((h0, 0), (h0 + .012, sale * .8), ((h0 + h1) / 2, sale), (h1 - .012, sale * .8), (h1, 0))] for s in np.linspace(1.92, SZ - DC - .01, 22)]; r = rejilla(np.array(G), c, tope=50); m.junta(r if np.concatenate(r.N)[..., 0].sum() < 0 else r.reves())
     return m
 def adentro():
-    m = Malla(); n = m.junta; import asientos as A_; A_.FINO = True; A_.PIL = (*lin('#8b9096'), 16, .85, 0); A_.VIV = (*lin('#2b2e32'), 0, .6, 0); A_.HI = (*lin('#c4c8cc'), 0, .8, 0); A_.CON = (*lin('#33363b'), 18, .55, 0); y = lambda h: h - H0; z = lambda s: s - S0 - DC; CON = (*lin('#858b91'), 18, .7, 0); TAP = (*lin('#565b61'), 18, .65, 0); NE_ = (*lin('#1b1c1e'), 18, .6, 0); MET = (*lin('#a4a9ad'), 0, .35, .8)
+    m = Malla(); n = m.junta; import asientos as A_; A_.FINO = True; A_.PIL = (*lin('#d2cfc6'), 10, .97, 0); A_.VIV = (*lin('#a5a39b'), 0, .9, 0); A_.HI = (*lin('#c4c8cc'), 0, .8, 0); A_.CON = (*lin('#6f777e'), 16, .85, 0); y = lambda h: h - H0; z = lambda s: s - S0 - DC; CON = (*lin('#a6b1b9'), 18, .7, 0); TAP = (*lin('#87939c'), 18, .65, 0); NE_ = (*lin('#1b1c1e'), 18, .6, 0); MET = (*lin('#a4a9ad'), 0, .35, .8)
     for s in (-1, 1):
         n(A_.asiento_n(.50, .52, .64, .27, 11, 5, s, False, .34, True).mueve(t=(s * .53, y(2.985), z(3.42))))
         w = float(sec(3.3, EN)[0].max()); n(caja((s * .935, y(2.99), z(3.45)), (.25, .56, 1.0), CON, .03), caja((s * .935, y(3.278), z(3.45)), (.24, .012, .97), TAP, .005))   # consola lateral
@@ -225,5 +225,19 @@ def adentro():
         for i in range(2): xa = lambda q: float(np.interp(-4.28, -sec(q - DC, EN)[1], sec(q - DC, EN)[0])); n(tubo(curva([(s * xa(3.68 + .24 * i), y(4.28), z(3.68 + .24 * i)), (s * (xa(3.76 + .24 * i) - .05), y(4.26), z(3.76 + .24 * i)), (s * xa(3.84 + .24 * i), y(4.28), z(3.84 + .24 * i))], 5), .012, NE_, 9))   # agarraderas
     F = [[(x, y(HS), s - S0) for x in np.linspace(-1, 1, 5) * (float(np.interp(-HS, -sec(s, EN)[1], sec(s, EN)[0])) + .02)] for s in np.linspace(1.50, SZ - DC, 8)]; q = rejilla(np.array(F), ALF); n(q if q.N[0][..., 1].mean() > 0 else q.reves())
     A = [Sp(SZ - DC, t, EN) for t in np.linspace(0, 1, 40)]; A = A + [p * [-1, 1, 1] for p in A[::-1]]; ce = np.mean(A, 0); q = malla([[ce, A[i], A[(i + 1) % 80]] for i in range(80)], FO); q.N[0][:] = [0, 0, -1]; n(q)
+    cie = lambda x_, z_: (lambda X, Y: float(np.interp(abs(x_), X[:np.argmax(X) + 1][np.argsort(X[:np.argmax(X) + 1])], Y[:np.argmax(X) + 1][np.argsort(X[:np.argmax(X) + 1])])) - H0)(*sec(z_ + S0, EN)[:2])
+    # tapa de adelante: del parabrisas al tablero del techo, con dos lámparas de mapa, su rejilla y tornillos
+    U = np.linspace(-.372, .372, 25); zf = lambda x_: float(np.interp(abs(x_), [0, .2, .372], [-16.415, -16.385, -16.315])); q = rejilla(np.array([[(x_, cie(x_, z_) - .030 * min(1, (.372 - abs(x_)) / .012) * min(1, .1 + f_ * 9) - .001, z_) for x_ in U for z_ in [zf(x_) + (-16.025 - zf(x_)) * f_]] for f_ in np.linspace(0, 1, 11)]), (*lin('#9aa9b4'), 18, .6, 0), tope=40); n(q if q.N[0][..., 1].mean() < 0 else q.reves())
+    for x_ in (-.27, .27):
+        yy = cie(x_, -16.16) - .031; n(torno([(.034, .004), (.034, -.006), (.028, -.010), (.024, -.004), (0, -.004)], (x_, yy, -16.16), NE_, 'y', 26), torno([(.022, -.0045), (0, -.0075)], (x_, yy, -16.16), (*lin('#efe9da'), 0, .3, 0), 'y', 20))
+    for i in range(9): n(caja((-.12 + i * .030, cie(.05, -16.20) - .032, -16.20), (.012, .004, .085), NE_, .0015))
+    # juntas de los forros del techo, asas en los postes, manivela de la ventana, bocina y micrófono de mano
+    for z_ in (-15.98, -15.16, -14.62):
+        X, Y, _ = sec(z_ + S0, EN + .0035); a = Y - H0 > .97; X, Y = X[a], Y[a] - H0; o = np.argsort(X); X, Y = X[o], Y[o]; X, Y = np.r_[-X[::-1], X], np.r_[Y[::-1], Y]; q = rejilla(np.array([[(a_, b_, z_ - .0022), (a_, b_, z_ + .0022)] for a_, b_ in zip(X, Y)]), GR2, tope=60); n(q if q.N[0][..., 1].mean() < 0 else q.reves())
+    for s in (-1, 1):
+        a, b, c = np.array([.825, .53, -16.32]), np.array([.748, .79, -16.165]), np.array([-.60, -.12, .62]); n(tubo(curva([v * [s, 1, 1] for v in (a - c * .01, a + c * .060 + (b - a) * .06, a + c * .072 + (b - a) * .5, b + c * .060 - (b - a) * .06, b - c * .01)], 7), .0125, (*lin('#3a3f45'), 0, .55, 0), 14)); [n(torno([(.024, -.004), (.024, .004), (.017, .010), (0, .010)], (0, 0, 0), NE_, 'z', 20).mueve(np.c_[np.cross([0, 1, 0], c * [s, 1, 1]) / np.linalg.norm(np.cross([0, 1, 0], c * [s, 1, 1])), np.cross(c * [s, 1, 1], np.cross([0, 1, 0], c * [s, 1, 1])) / np.linalg.norm(np.cross(c * [s, 1, 1], np.cross([0, 1, 0], c * [s, 1, 1]))), c * [s, 1, 1] / np.linalg.norm(c)], v * [s, 1, 1])) for v in (a, b)]
+        xl = lambda z_, y_: float(np.interp(-(y_ + H0), -sec(z_ + S0, EN)[1], sec(z_ + S0, EN)[0])); X0 = xl(-15.52, .385); n(caja((s * (X0 - .012), .385, -15.52), (.040, .050, .105), (*lin('#7e8a93'), 18, .6, 0), .010), torno([(0, 0), (.014, 0), (.014, .030), (.010, .036), (0, .036)], (s * (X0 - .030), .385, -15.49), MET, 'x', 18), caja((s * (X0 - .062), .372, -15.53), (.010, .016, .095), NE_, .005), torno([(0, -.022), (.013, -.020), (.015, 0), (.013, .020), (0, .022)], (s * (X0 - .080), .370, -15.575), (*lin('#b3231a'), 0, .4, 0), 'x', 18))
+        for i in range(8): X1 = xl(-15.02 + i * .016, .62); n(caja((s * (X1 - .002), .62, -15.02 + i * .016), (.008, .11, .006), NE_, .002))
+        X2 = xl(-15.86, .30); n(caja((s * (X2 - .022), .30, -15.86), (.030, .085, .052), NE_, .010), tubo(curva([(s * (X2 - .022), .26, -15.86), (s * (X2 - .055), .17, -15.84), (s * (X2 - .050), .10, -15.78), (s * (X2 - .020), .09, -15.72)], 9), .0052, NE_, 8))
     n(caja((0, y(3.62), z(SZ - .02)), (.62, 1.86, .035), (*lin('#8f959b'), 18, .75, 0), .012), caja((0, y(3.62), z(SZ - .036)), (.54, 1.78, .012), (*lin('#a0a6ab'), 18, .75, 0), .01), torno([(0, -.05), (.018, -.05), (.026, -.04), (.026, -.02), (.012, 0)], (.21, y(3.55), z(SZ - .04)), MET, 'z', 16), torno([(0, -.006), (.012, -.006), (.014, 0)], (0, y(4.12), z(SZ - .04)), MET, 'z', 16))   # puerta con mirilla
     n(caja((0, y(3.02), z(SZ - .16)), (.44, .09, .24), (*lin('#3d4a5c'), 16, .9, 0), .03), caja((0, y(3.34), z(SZ - .075)), (.42, .50, .06), (*lin('#3d4a5c'), 16, .9, 0), .025)); return m   # asiento plegable

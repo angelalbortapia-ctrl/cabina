@@ -3,7 +3,7 @@
 import * as T from '../lib187/three.module.min.js';
 import { FUENTE, COLORES, tintaMat } from './pintura.js';
 import { abreModelo, cristal, geo, vestir } from './cessna.js'; import { matLetreros } from './letreros.js';
-const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 6; let M = null, REF = null;
+const cl = (x, a, b) => Math.min(b, Math.max(a, x)), V3 = (...a) => new T.Vector3(...a), MOD = 7; let M = null, REF = null;
 export async function cargaKing() { if (M) return; [M, REF] = await Promise.all([abreModelo('king.bin', MOD), fetch(new URL(`../modelo/king.json?m=${MOD}`, import.meta.url)).then((q) => q.json())]); }
 export const ALTO_K = .05, OJO_K = V3(-.32, .585 + ALTO_K, -1.60);
 export function king() {
