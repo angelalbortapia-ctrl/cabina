@@ -47,6 +47,10 @@ Seis lecciones terminan en un vuelo (tabla `VUELA` en `escuela.js`). La escuela 
 - **Destinos** (`rutas.js`): puntos elegidos buscando el paso más bajo sobre el relieve. El piloto automático va a 8x.
 - **Carrera** (`carrera.js`): cuatro pasos, guardados en `cabina-vuela.carrera`.
 
+## v72 (27 dic 2026): Los datos, a la vista
+
+Velocidad, altura, rumbo y subida salen en grande también dentro de la cabina, y abajo de cada uno dice cuánto quieres llevar. Lo magenta es por dónde ir: una flecha con la distancia, marcos en el cielo para pasar por en medio, y un aviso a la orilla cuando el punto queda fuera de vista. Sonido, inclinación y asiento quedaron juntos en el botón de tres puntos. Los marcos se quitan en Ajustes.
+
 ## v71 (27 dic 2026): Hasta apagar el motor
 
 Después de aterrizar puedes rodar a tu lugar: una raya verde te lleva por las calles hasta un hangar, y ahí pones el freno y se apaga el motor. La cabeza se va para adelante al frenar y para atrás al meter gas, y se sienten las juntas del concreto. De noche las pantallas alumbran la mano y los mandos. El instructor toca más suave con el King. Las ventanas de los edificios ya no salen manchadas.
