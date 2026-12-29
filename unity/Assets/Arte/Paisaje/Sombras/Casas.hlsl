@@ -35,6 +35,6 @@ float3 casaF(VCasa i, float alt0)
         float2 x0 = lerp(float2(.24, .34), float2(.05, .22), alto), x1 = lerp(float2(.72, .78), float2(.95, .94), alto), r = smoothstep(x0 - px * .5, x0 + px * .5, f) - smoothstep(x1 - px * .5, x1 + px * .5, f); float v = lerp(lerp(.2, .62, alto), r.x * r.y, ok) * step(vW.y, i.m.z - .5); v *= lerp(step(.38, h2(floor(g) + sF * 31)), 1, max(alto, 1 - ok));
         float3 rf = reflect(dir, n), vid = float3(.035, .05, .065) + cielo(normalize(float3(rf.x, abs(rf.y) * .9 + .02, rf.z))) * (.16 + .5 * pow(saturate(1 - abs(dot(dir, n))), 4)) * lerp(.55, 1, alto) + _PCSol.rgb * pow(max(dot(rf, _PSol.xyz), 0), 90) * .8 * alto * step(0, dot(n, _PSol.xyz)); c = lerp(c, vid, v * .9); ao = lerp(.62, 1, smoothstep(0, 7, vW.y));
     }
-    float3 am = lerp(_PCAmb.rgb, dot(_PCAmb.rgb, .33) * float3(1.08, 1, .92), .55), o = c * (_PCSol.rgb * max(dot(n, _PSol.xyz), 0) + am * (.62 + .36 * n.y) * ao + _PCSol.rgb * _PSol.y * .10 * (1 - n.y)); return bruma(o, dir, dist, i.w.z + alt0);
+    float3 am = lerp(_PCAmb.rgb, dot(_PCAmb.rgb, .33) * float3(1.08, 1, .92), .55), o = c * (_PCSol.rgb * max(dot(n, _PSol.xyz), 0) * sombraAvion(i.v + _PCam.xyz) + am * (.62 + .36 * n.y) * ao + _PCSol.rgb * _PSol.y * .10 * (1 - n.y)); return bruma(o, dir, dist, i.w.z + alt0);
 }
 #endif

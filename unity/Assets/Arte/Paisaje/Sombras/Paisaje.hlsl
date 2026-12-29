@@ -11,7 +11,7 @@ float linea(float x, float w, float px) { return (1 - smoothstep(w, w + px, abs(
 
 float3 cielo(float3 d)
 {
-    float h = max(d.y, 0), s = max(dot(d, _PSol.xyz), 0), bajo = pow(1 - h, 5); float3 c = lerp(_PCen.rgb, _PHor.rgb, pow(1 - h, 3.2));
+    float h = saturate(d.y), s = max(dot(d, _PSol.xyz), 0), bajo = pow(1 - h, 5); float3 c = lerp(_PCen.rgb, _PHor.rgb, pow(1 - h, 3.2));
     c = lerp(c, _PTibio.rgb, clamp(bajo * (.25 + .75 * pow(max(dot(normalize(float3(d.x, .02, d.z)), normalize(float3(_PSol.x, .02, _PSol.z))), 0), 3)) * .85, 0, 1)); return c + _PTibio.rgb * (pow(s, 24) * .30 + pow(s, 180) * .55);
 }
 float capa(float a, float b, float d, float base, float H) { float ha = max(a - base, 0) / H, hb = max(b - base, 0) / H, x = hb - ha; return d * exp(-ha) * (abs(x) < 1e-3 ? 1 : (1 - exp(-x)) / (abs(x) < 1e-3 ? 1 : x)); }
@@ -28,6 +28,14 @@ float3 aces(float3 c)
 float3 pantalla(float3 c) { c = aces(max(c, 0)); return c <= .0031308 ? c * 12.92 : 1.055 * pow(max(c, 1e-5), 1 / 2.4) - .055; }
 float4 revela(float3 c, float a) { return float4(SAMPLE_TEXTURE3D_LOD(_PTabla, sampler_PTabla, pantalla(c) * (32.0 / 33) + .5 / 33, 0).rgb, a); }
 
+/// La sombra de tu avión en cualquier cosa: el avión siempre va en el cero, así que basta seguir el rayo hacia el sol hasta su altura. De lejos se hace suave, como la de verdad.
+/// _PAvion: seno y coseno del rumbo, tamaño de la silueta y qué tan oscura.
+TEXTURE2D(_PSilueta); SAMPLER(sampler_PSilueta); float4 _PAvion;
+float sombraAvion(float3 w)
+{
+    if (_PAvion.w < .01 || w.y > 0) return 1; float2 q = w.xz - _PSol.xz * (w.y / max(_PSol.y, .15)); q = float2(q.x * _PAvion.y - q.y * _PAvion.x, q.x * _PAvion.x + q.y * _PAvion.y) / _PAvion.z; q.y += .033;
+    if (max(abs(q.x), abs(q.y)) > .5) return 1; return 1 - _PAvion.w * SAMPLE_TEXTURE2D_LOD(_PSilueta, sampler_PSilueta, q + .5, log2(max(1, -w.y * .13))).r;
+}
 /// lo que se queda de luz en una sombra, para multiplicar
 float3 sombraF(float3 v) { float d = length(v); float3 a = _PCAmb.rgb * .85, k = a / (a + _PCSol.rgb * max(_PSol.y, .05)); float f = exp(-d / _PAire.x * 2.2) * (1 - smoothstep(5000, 9000, d)); return pow(lerp(1, lerp(dot(k, .33).xxx, k, .35) * .62 + .38, f), 1.9); }
 

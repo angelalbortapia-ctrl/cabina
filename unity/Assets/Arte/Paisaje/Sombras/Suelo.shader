@@ -43,7 +43,7 @@ Shader "Landorisco/Suelo"
             #include "Suelo.hlsl"
             struct A { float4 p : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID }; struct V { float4 pos : SV_POSITION; float3 en : TEXCOORD0; float3 v : TEXCOORD1; };
             V vert(A i) { V o; float3 w = TransformObjectToWorld(i.p.xyz); o.pos = TransformWorldToHClip(w); o.en = float3(i.p.xz, i.p.y + _AltC.x); o.v = w - _PCam.xyz; return o; }
-            float4 frag(V i) : SV_Target { float3 w = i.v + _PCam.xyz; float so = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(w)), 1, GetMainLightShadowFade(w)); return revela(suelo(i.en.xy, i.en.z, i.v, so), 1); }
+            float4 frag(V i) : SV_Target { float3 w = i.v + _PCam.xyz; float so = lerp(MainLightRealtimeShadow(TransformWorldToShadowCoord(w)), 1, GetMainLightShadowFade(w)); so = min(lerp(so, 1, saturate(_PAvion.w * 4)), sombraAvion(w)); return revela(suelo(i.en.xy, i.en.z, i.v, so), 1); }
             ENDHLSL
         }
     }

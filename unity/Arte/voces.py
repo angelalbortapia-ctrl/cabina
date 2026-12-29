@@ -10,7 +10,13 @@ def texto(t):
 def radio(x, s):
     """banda angosta, compresión, un poco de saturación, ruido de fondo y el chasquido al soltar el botón"""
     x = sosfilt(butter(4, [330, 3100], 'band', fs=SR, output='sos'), x); e = np.sqrt(sosfilt(butter(1, 14, fs=SR, output='sos'), x * x).clip(1e-7)); x = x / (e + .05) * .16; x = np.tanh(x * (1.6 + s)) * .55; n = int(SR * .09); f = int(SR * .13); y = np.concatenate([np.zeros(n), x, np.zeros(f)]); r = sosfilt(butter(2, [500, 2900], 'band', fs=SR, output='sos'), rn.normal(0, 1, len(y))); y += r * (.012 + .020 * s); q = int(SR * .07); c = sosfilt(butter(2, [700, 3000], 'band', fs=SR, output='sos'), rn.normal(0, 1, q)) * np.hanning(q); y[-q:] += c * .22; y[:int(SR * .02)] += r[:int(SR * .02)] * .12; return y
-def ogg(y, f): sf.write('/tmp/v.wav', np.clip(y, -1, 1), SR); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/v.wav', '-c:a', 'libvorbis', '-q:a', '3', f], check=True)
+def diadema(x):
+    """instructor y copiloto se oyen por el intercomunicador: cerca, claros, sin retumbos y parejos"""
+    x = sosfilt(butter(3, [170, 6500], 'band', fs=SR, output='sos'), x); p = sosfilt(butter(1, [1700, 4200], 'band', fs=SR, output='sos'), x); x = x + p * .9; e = np.sqrt(sosfilt(butter(1, 11, fs=SR, output='sos'), x * x).clip(1e-7)); x = x / (e + .035) * .16; n = int(SR * .05); return np.concatenate([np.zeros(n), np.tanh(x * 1.5), np.zeros(n)])
+def nivel(y):
+    """todas al mismo volumen percibido y bien arriba, para que ganen al motor también con audífonos"""
+    k = sosfilt(butter(2, 700, 'high', fs=SR, output='sos'), y); e = np.convolve(k * k, np.ones(SR // 10) / (SR // 10), 'same'); v = np.sqrt(np.mean(e[e > e.max() * .08])); y = y * (.115 / v); return np.tanh(y * 1.05) * .92
+def ogg(y, f): sf.write('/tmp/v.wav', np.clip(y, -1, 1), SR); subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', '/tmp/v.wav', '-c:a', 'libvorbis', '-q:a', '4', f], check=True)
 if __name__ == '__main__':
     L = [l.rstrip('\n').split('\t') for l in open(sys.argv[1], encoding='utf8')]; t = G.sup(); hay = {k + '.ogg' for k, _ in L}; [os.remove(f'{OUT}/{f}') for f in os.listdir(OUT) if f.endswith('.ogg') and f not in hay]; seg = 0
     for i, (k, q) in enumerate(L):
@@ -18,6 +24,6 @@ if __name__ == '__main__':
         if os.path.exists(g): continue
         if r == 'ot': sid, vel = ((7, 1.28), (8, 1.24), (6, 1.3), (3, 1.26), (9, 1.3))[sum(map(ord, q[-16:-6])) % 5]
         if not os.path.exists(f): a, sr = G.di(t, texto(q), sid, vel); np.save(f, resample_poly(np.asarray(a, 'f8'), SR, sr).astype('f4'))
-        x = np.load(f).astype('f8'); e = np.sqrt(np.convolve(x * x, np.ones(220) / 220, 'same')); w = np.flatnonzero(e > e.max() * .012); x = x[max(0, w[0] - 300):w[-1] + 1500]; x[-1200:] *= np.linspace(1, 0, 1200); x *= .15 / np.sqrt(np.mean(x * x)); y = np.tanh(x * 1.1) if ru is None else radio(x, ru); seg += len(y) / SR; ogg(y, g)
+        x = np.load(f).astype('f8'); e = np.sqrt(np.convolve(x * x, np.ones(220) / 220, 'same')); w = np.flatnonzero(e > e.max() * .012); x = x[max(0, w[0] - 300):w[-1] + 1500]; x[-1200:] *= np.linspace(1, 0, 1200); x *= .15 / np.sqrt(np.mean(x * x)); y = nivel(diadema(x) if ru is None else radio(x, ru)); seg += len(y) / SR; ogg(y, g)
         if i % 40 == 0: print(i, len(L), round(seg), 's', flush=True)
     print('listo', len(L), round(seg), 's', flush=True)

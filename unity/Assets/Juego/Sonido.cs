@@ -15,6 +15,9 @@ namespace Landorisco.Juego
             return Haz(n, seg, (i, q) => { float t = i < x ? i / (float)x : 1; return (d[i] * Mathf.Sqrt(t) + (i < x ? d[m + i] * Mathf.Sqrt(1 - t) : 0)) / (float)top * fuerza; });
         }
         AudioSource Pon(AudioClip c, bool sigue = true) { var s = gameObject.AddComponent<AudioSource>(); s.clip = c; s.loop = sigue; s.volume = 0; s.spatialBlend = 0; if (sigue) s.Play(); return s; }
+        /// <summary>Al conectar o quitar una diadema Unity cambia de salida y calla todo, incluidos los sonidos hechos aquí: se arman otra vez.</summary>
+        void OnEnable() { AudioSettings.OnAudioConfigurationChanged += Cambio; } void OnDisable() { AudioSettings.OnAudioConfigurationChanged -= Cambio; }
+        void Cambio(bool aparato) { foreach (var s in GetComponents<AudioSource>()) Destroy(s); Awake(); }
         void Awake()
         {
             ronco = Pon(Ruido("ronco", 5, 28, 210, .95f, 3)); aire = Pon(Ruido("aire", 4, 160, 1100, .7f, 12)); cBache = Haz("bache", .16, (i, m) => { double t = i / (double)F; return (float)(Math.Sin(6.2832 * 58 * t) * Math.Exp(-t * 34) + Math.Sin(6.2832 * 131 * t) * Math.Exp(-t * 60) * .35); }); viento = Pon(Ruido("viento", 5, 300, 2600, .8f, 5)); rueda = Pon(Ruido("rueda", 3, 20, 95, .95f, 9));
@@ -23,14 +26,14 @@ namespace Landorisco.Juego
             // la campana de fuego: dos tonos que se turnan
             alarma = Pon(Haz("alarma", 1, (i, m) => { double t = i / (double)F, u = t % .125; return (float)(Math.Sin(6.2832 * (t % .25 < .125 ? 1480 : 1240) * t) * Math.Exp(-u * 16) * .5); })); cClic = Haz("clic", .05, (i, m) => (float)((r.NextDouble() * 2 - 1) * Math.Exp(-i / (double)F * 160) * .5));
         }
-        public void Habla(AudioClip c, bool cerca) { voz.Stop(); voz.clip = c; voz.volume = cerca ? 1 : .9f; voz.Play(); }
+        public void Habla(AudioClip c, bool cerca) { voz.Stop(); voz.clip = c; voz.volume = 1; voz.spatialBlend = 0; voz.panStereo = 0; voz.bypassEffects = true; voz.Play(); }
         public void Calla() { if (voz != null) voz.Stop(); }
         public void Bien() => golpe.PlayOneShot(cBien, .7f); public void Foto() => golpe.PlayOneShot(cFoto, .9f); public void Alarma(bool si) { if (alarma != null) alarma.volume = si ? .22f : 0; }
         /// <summary>Las llantas al pasar una junta de la pista.</summary>
         public void Bache(float f) => golpe.PlayOneShot(cBache, Mathf.Clamp01(f)); public void Toque(float f) => golpe.PlayOneShot(cToque, Mathf.Clamp01(f)); public void Tren() => golpe.PlayOneShot(cTren, .6f); public void Clic() => golpe.PlayOneShot(cClic, .5f);
         public void Lleva(Avion737 a, bool adentro, bool pausa)
         {
-            float k = Time.unscaledDeltaTime * 6, n = (float)((a.Motores[0].N1 + a.Motores[1].N1) / 200), v = (float)Math.Min(1.2, a.O.Ias / 150), ad = adentro ? 1 : 0, s = pausa ? 0 : voz.isPlaying ? .62f : 1; if (pausa && voz.isPlaying) voz.Pause(); else if (!pausa) voz.UnPause(); void Va(AudioSource q, float vol, float t) { q.volume = Mathf.Lerp(q.volume, vol * s, k); q.pitch = Mathf.Lerp(q.pitch, t, k); }
+            float k = Time.unscaledDeltaTime * 6, n = (float)((a.Motores[0].N1 + a.Motores[1].N1) / 200), v = (float)Math.Min(1.2, a.O.Ias / 150), ad = adentro ? 1 : 0, s = pausa ? 0 : voz.isPlaying ? .34f : 1; if (pausa && voz.isPlaying) voz.Pause(); else if (!pausa) voz.UnPause(); void Va(AudioSource q, float vol, float t) { q.volume = Mathf.Lerp(q.volume, vol * s, k); q.pitch = Mathf.Lerp(q.pitch, t, k); }
             Va(ronco, (.10f + n * n * .85f) * (adentro ? .62f : 1), .65f + n * .75f); Va(silbo, (.03f + n * .10f) * (adentro ? .55f : 1), .45f + n * 1.05f); Va(aire, .10f * ad, 1); Va(viento, v * v * .42f * (.55f + .45f * ad), .7f + v * .5f); Va(rueda, a.O.Tierra ? Mathf.Min(1, (float)a.O.Gs / 45) * .8f : 0, .6f + (float)a.O.Gs / 90);
         }
     }

@@ -7,7 +7,7 @@ namespace Landorisco.Juego
     /// <summary>El juego: mandos, radio, cámara y lo que se guarda. Las cuentas del vuelo van en Partida; lo que se dibuja encima, en Tablas.</summary>
     public partial class VueloVivo : MonoBehaviour
     {
-        public Transform avion, mundo, cancun; public TableroVivo tablero; public CamaraLibre camara; public Palancas palancas; public Sonido sonido; public TextAsset relieve, camino; public AudioClip[] voces; public GameObject[] tren; public Material aroSigue, aroLuego, humo; public Transform[] otros;
+        public Transform avion, mundo, cancun; public TableroVivo tablero; public CamaraLibre camara; public Palancas palancas; public Sonido sonido; public TextAsset relieve, camino; public AudioClip[] voces; public Superficies superficies; public Superficies[] suOtros; public Material aroSigue, aroLuego, humo; public Transform[] otros;
         enum Donde { Menu, Volando, Pausa, Final, Repite }
         Partida j; Donde va = Donde.Menu; readonly Interfaz ui = new Interfaz(); readonly Adornos ad = new Adornos(); readonly Cinta cinta = new Cinta(); Cuaderno libro; Trafico traf; string id = "des"; float px, py, pie, gas, pinta, oye, tDicho, velo, chispa, tFin, repite; double resto; Mensaje actual; string dicho = "", quien = ""; bool rapido, tierra = true, sinHud, urgente; int campana, brinco; Paso gano; readonly List<int> orden = new List<int>(); readonly List<Texture2D> fotos = new List<Texture2D>();
         // dónde está el avión que se ve: el del vuelo o el de la repetición
@@ -45,7 +45,7 @@ namespace Landorisco.Juego
             if (va == Donde.Volando && !para)
             {
                 j.Px = px; j.Py = py; j.Pie = pie; if (!Puede() || actual?.Opciones != null) rapido = false; resto += dt * (rapido ? 12 : 1); while (resto >= 1 / 120.0 && j.Fin == null) { resto -= 1 / 120.0; j.Paso(1 / 120.0); cinta.Graba(j.Av, 1 / 120.0); traf.Paso(1 / 120.0); } Platica(dt); Postura();
-                if (j.Av.O.Tierra && !tierra) { sonido?.Toque((float)(System.Math.Abs(j.Av.Golpe?.Fpm ?? 200) / 500)); for (int i = 0; i < 14; i++) Desde(new Vector3(i % 2 == 0 ? -2.86f : 2.86f, -3, -1.4f - i * .2f), .8f, 1.3f); camara?.Golpea(Mathf.Clamp((float)System.Math.Abs(j.Av.Golpe?.Fpm ?? 200) / 450, .25f, 1.6f)); } tierra = j.Av.O.Tierra; Sacude(dt); if (j.Campana != campana) { campana = j.Campana; sonido?.Bien(); chispa = 1; } if (j.Brinco != brinco) { brinco = j.Brinco; velo = 1; gas = (float)j.Av.Ctl.Gas; cinta.Limpia(); ad.Limpia(); } Humea(dt);
+                if (j.Av.O.Tierra && !tierra) { sonido?.Toque((float)(System.Math.Abs(j.Av.Golpe?.Fpm ?? 200) / 500)); for (int i = 0; i < 14; i++) Desde(new Vector3(i % 2 == 0 ? -2.86f : 2.86f, -3, -1.4f - i * .2f), .8f, 1.5f, true); camara?.Golpea(Mathf.Clamp((float)System.Math.Abs(j.Av.Golpe?.Fpm ?? 200) / 450, .25f, 1.6f)); } tierra = j.Av.O.Tierra; Sacude(dt); if (j.Campana != campana) { campana = j.Campana; sonido?.Bien(); chispa = 1; } if (j.Brinco != brinco) { brinco = j.Brinco; velo = 1; gas = (float)j.Av.Ctl.Gas; cinta.Limpia(); ad.Limpia(); } Humea(dt);
                 if (j.Fin != null) { apuntado = false; Apunta(); va = Donde.Final; tFin = 0; sonido?.Calla(); if (j.Puntos >= 60) sonido?.Bien(); if (j.Choque) velo = 1; else if (gano != null) chispa = 1; camara?.Ponte(false); }
             }
             else if (va == Donde.Menu) traf.Paso(dt);
@@ -66,7 +66,7 @@ namespace Landorisco.Juego
         }
         void Empieza(string que) { apuntado = false; Vuela(que); }
         static double[] Matriz(Cinta.Cuadro c) { double w = c.Qw, x = c.Qx, y = c.Qy, z = c.Qz, n = 1 / System.Math.Sqrt(w * w + x * x + y * y + z * z); w *= n; x *= n; y *= n; z *= n; return new[] { 1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y) }; }
-        void Desde(Vector3 local, float r, float dura) { if (avion == null) return; var p = avion.TransformPoint(local); ad.Sopla(pn + p.z, pe + p.x, ph + p.y, r, dura); }
+        void Desde(Vector3 local, float r, float dura, bool claro = false) { if (avion == null) return; var p = avion.TransformPoint(local); ad.Sopla(pn + p.z, pe + p.x, ph + p.y, r, dura, false, claro); }
         /// <summary>Lumbre si hay fuego; un poco de humo los primeros segundos de un motor que se fue.</summary>
         float tHumo; void Humea(float dt)
         {
@@ -116,8 +116,8 @@ namespace Landorisco.Juego
 
         void Coloca()
         {
-            if (avion == null) return; avion.localPosition = Vector3.zero; avion.localRotation = Quaternion.LookRotation(adelante, arriba); if (mundo != null) mundo.position = Lugar(); if (cancun != null) cancun.position = LugarCancun(); if (tren != null) foreach (var g in tren) if (g != null && g.activeSelf != conTren) g.SetActive(conTren);
-            if (otros != null && traf != null) for (int i = 0; i < otros.Length && i < traf.L.Length; i++) { var o = traf.L[i]; if (otros[i] == null) continue; bool v = o.Visible && M.Hip(o.N - pn, o.E - pe) < 26000; var g = otros[i].gameObject; if (g.activeSelf != v) g.SetActive(v); if (v) { otros[i].position = Aqui(o.N, o.E, o.H); otros[i].rotation = Quaternion.Euler((float)(-o.Cab / M.D2R), (float)(o.Rumbo / M.D2R), 0); } }
+            if (avion == null) return; avion.localPosition = Vector3.zero; avion.localRotation = Quaternion.LookRotation(adelante, arriba); if (mundo != null) mundo.position = Lugar(); if (cancun != null) cancun.position = LugarCancun(); Paisaje.AltoAvion = (float)(ph - j.Av.Aire.Suelo(pn, pe)) - 3.2f; if (superficies != null) { if (va == Donde.Repite) superficies.Quieto(conTren ? 1 : 0, Paisaje.AltoAvion); else superficies.Mueve(j.Av, Paisaje.AltoAvion, va == Donde.Pausa ? 0 : Time.deltaTime); }
+            if (otros != null && traf != null) for (int i = 0; i < otros.Length && i < traf.L.Length; i++) { var o = traf.L[i]; if (otros[i] == null) continue; bool v = o.Visible && M.Hip(o.N - pn, o.E - pe) < 26000; var g = otros[i].gameObject; if (g.activeSelf != v) g.SetActive(v); if (v) { otros[i].position = Aqui(o.N, o.E, o.H); if (suOtros != null && i < suOtros.Length && suOtros[i] != null) { float al = (float)(o.H - j.Av.Aire.Suelo(o.N, o.E)) - 3.2f; suOtros[i].Quieto(al < 600 ? 1 : 0, al); } otros[i].rotation = Quaternion.Euler((float)(-o.Cab / M.D2R), (float)(o.Rumbo / M.D2R), 0); } }
         }
     }
 }

@@ -13,7 +13,8 @@ namespace Landorisco.Juego
     {
         [System.Serializable] public class Campo { public Transform raiz; public TextAsset casas; public Material casa, torre, sombra, sombraTorre, arbol; /// <summary>Altura sobre el mar del cero de este mapa.</summary>
             public float elev, base_, bruma; }
-        public Campo mexico, cancun; public Material azotea, cielo, nube; public TextAsset altura, tabla, nubes; public Light sol; public static float Alcance = 4600; const int LADO = 150, TOPE = 4200;
+        public Campo mexico, cancun; public Material azotea, cielo, nube; public TextAsset altura, tabla, nubes; public Light sol; public Texture2D silueta; public Transform avion; /// <summary>A cuántos metros del suelo va tu avión; de ahí en fuera la sombra es la silueta suave.</summary>
+        public static float AltoAvion; public static float Alcance = 4600; const int LADO = 150, TOPE = 4200;
         class Cuadro { public float X, Z, Sx, Sz, H0, H1; public int N, De; public MaterialPropertyBlock B = new MaterialPropertyBlock(); public Bounds Caja; }
         class Listo { public Campo C; public List<Cuadro> Q = new List<Cuadro>(); public GraphicsBuffer Casas, Torres; public byte[] D; public int Ini, NT; public MaterialPropertyBlock BT = new MaterialPropertyBlock(), BA = new MaterialPropertyBlock(); }
         Listo a, b; GraphicsBuffer casillas, lados, nub, cil, caj; Mesh mCil, mCaja; Texture2D alt; Texture3D tab; float[] nu; Vector4[] nv; int[] orden; int cuadro; MaterialPropertyBlock bN, bC, bJ; float[] cC, cJ; int nC, nJ; float azX = 1e9f, azZ; readonly Plane[] pl = new Plane[6]; bool listo;
@@ -50,7 +51,7 @@ namespace Landorisco.Juego
         void Luz(Vector3 cam, Campo c)
         {
             var d = sol != null ? -sol.transform.forward : new Vector3(.62f, .59f, -.52f); float dm = (mexico.raiz.position - cam).magnitude, dc = cancun.raiz != null ? (cancun.raiz.position - cam).magnitude : 1e9f, w = Mathf.SmoothStep(0, 1, (dm / (dm + dc) - .3f) / .4f), g = Mathf.Asin(Mathf.Clamp(d.y, .05f, 1)) * 57.29578f, t = Mathf.Clamp01((g - 22) / 38); Vector4 Q(int i, float f0, float f1) { Color p = Color.Lerp(Bajo[i].linear, Alto[i].linear, t); float k = Mathf.Lerp(f0, f1, t); return new Vector4(p.r * k, p.g * k, p.b * k, 0); }
-            Shader.SetGlobalVector("_PSol", d); Shader.SetGlobalVector("_PCSol", Q(0, 3.6f, 3.7f)); Shader.SetGlobalVector("_PCAmb", Q(1, 1, .95f)); Shader.SetGlobalVector("_PCen", Q(2, 1, 1)); Shader.SetGlobalVector("_PHor", Q(3, 1, 1)); Shader.SetGlobalVector("_PTibio", Q(4, 1, 1)); Shader.SetGlobalTexture("_PTabla", tab);
+            Shader.SetGlobalVector("_PSol", d); Shader.SetGlobalVector("_PCSol", Q(0, 3.6f, 3.7f)); Shader.SetGlobalVector("_PCAmb", Q(1, 1, .95f)); Shader.SetGlobalVector("_PCen", Q(2, 1, 1)); Shader.SetGlobalVector("_PHor", Q(3, 1, 1)); Shader.SetGlobalVector("_PTibio", Q(4, 1, 1)); Shader.SetGlobalTexture("_PTabla", tab); if (silueta != null) Shader.SetGlobalTexture("_PSilueta", silueta); float ru = avion != null ? avion.eulerAngles.y * Mathf.Deg2Rad : 0; Shader.SetGlobalVector("_PAvion", new Vector4(Mathf.Sin(ru), Mathf.Cos(ru), 41, silueta == null || !Application.isPlaying ? 0 : .92f * Mathf.Clamp01((AltoAvion - 14) / 14) * (1 - Mathf.Clamp01((AltoAvion - 700) / 900))));
             Shader.SetGlobalVector("_PCam", new Vector4(cam.x, cam.y, cam.z, cam.y - c.raiz.position.y + c.elev)); Shader.SetGlobalVector("_PAire", new Vector4(Mathf.Lerp(mexico.bruma, cancun.bruma, w), Mathf.Lerp(mexico.base_, cancun.base_, w), Mathf.Lerp(.80f, .64f, t), Application.isPlaying ? Time.time : 3));
         }
 

@@ -64,11 +64,18 @@ namespace Landorisco
         public bool Tren() => Copiloto.PideTren(Av.Ctl.Tren < .5);
         /// <summary>Las tapas de arriba del ala: frenan sin bajar la nariz. Con gas se guardan solas.</summary>
         public void Aerofrenos() { Av.Ctl.Aerofrenos = Av.Ctl.Aerofrenos > .5 || Av.O.Tierra ? 0 : 1; }
-        public void Gas(double g) { if (g > .55) Av.Ctl.Aerofrenos = 0; Av.Ctl.Gas = M.Cl(g, 0, 1); if (g > .3 && Av.O.Tierra) Av.Ctl.Park = false; }
+        /// <summary>Mover la palanca a mano suelta el acelerador automático; el piloto sigue llevando rumbo y altura.</summary>
+        public void Gas(double g) { if (Auto.GasPuesto && Math.Abs(g - Av.Ctl.Gas) > .015) Auto.GasPuesto = false; if (g > .55) Av.Ctl.Aerofrenos = 0; Av.Ctl.Gas = M.Cl(g, 0, 1); if (g > .3 && Av.O.Tierra) Av.Ctl.Park = false; }
+
+        /// <summary>Freno automático, como el del 737: al tocar tierra frena parejo; si cortas el gas en plena carrera, frena fuerte. Se quita con gas.</summary>
+        bool auf; double Solo()
+        {
+            var o = Av.O; if (Av.Ctl.Gas > .08 || Av.Ctl.Park || t < 2 || o.Gs < .4) { auf = false; return 0; } if (o.Gs > 14) auf = true; return !auf ? 0 : toco == null && Meta == null ? .75 : o.Gs > 40 ? .34 : .44;
+        }
 
         public void Paso(double dt)
         {
-            if (Fin != null) return; t += dt; var o = Av.O; if (!o.Tierra) Aire += dt; if (R != null) { R.Lista?.Paso(dt); R.Cada(dt); if (Fin != null) return; R.PasaAros(); } Av.Ctl.Freno = o.Tierra ? Freno : 0;
+            if (Fin != null) return; t += dt; var o = Av.O; if (!o.Tierra) Aire += dt; if (R != null) { R.Lista?.Paso(dt); R.Cada(dt); if (Fin != null) return; R.PasaAros(); } Av.Ctl.Freno = o.Tierra ? Math.Max(Freno, Solo()) : 0;
             if (Auto.Puesto) { if (Math.Abs(Px) > .25 || Math.Abs(Py) > .25) Auto.Quita(); else { var (pies, nudos, flaps, tren) = Auto.Perfil(); Auto.Altitud = pies; Auto.Nudos = nudos; if (Auto.Ils == null && Plan.Falta(Av.Pos[0], Av.Pos[1], Auto.Punto) / M.MN < 25) Auto.Ils = Plan.Llega; Auto.BuscaSenda(); if (!o.Tierra) { int i = Array.FindIndex(Avion737.Flaps, x => x >= flaps - .001); while (i > 0 && o.Ias / M.KT > Avion737.FlapsVel[i - 1] - 3) i--; if (Math.Abs(Av.Ctl.Flaps - Avion737.Flaps[i]) > .01) Copiloto.PideFlaps(i); if (tren && Av.Ctl.Tren < .5) Copiloto.PideTren(true); } Auto.Paso(dt); } }
             if (Inst != null && Inst.Paso(dt)) { cabA = o.Cabeceo; } else if (!Auto.Puesto) { double py = Py, hm = o.Agl - Avion737.Alto; if (Ayuda && !o.Tierra && hm < ALTO * Quiebre && Av.Ctl.Tren > .5 && Av.Ctl.Gas < (Av.Motores[0].On && Av.Motores[1].On ? .75 : .95) && Py > -.4) { double meta = Math.Max(cabA, .012) + SUBE * (1 + (Quiebre - 1) * .7) * Math.Pow(1 - Math.Max(0, hm) / (ALTO * Quiebre), POT); py = M.Cl((meta - Est.Cabeceo) * 14, -.6, 1) + Py * .3; } else cabA = o.Cabeceo; Est.Mano(dt, Px, py, Pie); if (Modo == Modo.Despegue && Auto.Punto < Plan.Ruta.Count && !o.Tierra) { var q = Plan.Ruta[Auto.Punto]; if (M.Hip(q.N - Av.Pos[0], q.E - Av.Pos[1]) < 2500) Auto.Punto++; } }
             Av.Paso(dt); Pantallas.Paso(dt); if (R != null) { if (Torre.Fase == Fase.EnPista && !o.Tierra && o.Agl > 20) Torre.Mudo(Fase.Subida); if (Torre.Fase == Fase.Final && o.Tierra) Torre.Mudo(Fase.Aterrizado); } else if (Modo != Modo.Aterrizaje && Modo != Modo.Cancun) { sit.LibreDePista = false; sit.DentroDePista = o.Tierra ? 30 : 0; Torre.Paso(dt, sit); } Copiloto.Paso(dt); if (Av.Toques.Count > 0 && toco == null && o.Tierra && Modo != Modo.Despegue && (R == null || Meta != null)) toco = Av.Toques[0]; if (Modo == Modo.Despegue && Av.Toques.Count > 0 && t > 60) toco = Av.Toques[Av.Toques.Count - 1];
