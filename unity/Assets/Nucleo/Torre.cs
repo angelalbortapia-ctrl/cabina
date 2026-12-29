@@ -32,7 +32,7 @@ namespace Landorisco
         /// <summary>Para empezar volando: ya con Salidas y con altitud autorizada.</summary>
         public void EnElAire() { EnCabecera(); DespegueOk = true; Fase = Fase.Subida; autorizada = 13000; }
         /// <summary>Para empezar en final al AICM, ya autorizado a aterrizar.</summary>
-        public void EnFinal() { EnCabecera(); Fase = Fase.Final; AterrizajeOk = true; Dice(quien, $"{Yo}, {Viento}, autorizado a aterrizar, pista {Voz.Pista(P.Sale.Id)}."); Dice("TÚ", $"Autorizado a aterrizar, {Voz.Pista(P.Sale.Id)}, {Yo}."); }
+        public void EnFinal(bool cancun = false) { EnCabecera(); if (cancun) Pon(P.A.Torre, "TORRE CANCÚN"); var p = cancun ? P.Llega : P.Sale; Fase = Fase.Final; AterrizajeOk = true; Dice(quien, $"{Yo}, {(cancun ? "viento uno uno cero grados, uno dos nudos" : Viento)}, autorizado a aterrizar, pista {Voz.Pista(p.Id)}."); Dice("TÚ", $"Autorizado a aterrizar, {Voz.Pista(p.Id)}, {Yo}."); }
         void Pon(string f, string q) { com = Frecuencia = f; quien = q; }
         string Yo => P.Hablado;
         static string Numero(int n) => n < 10 ? Voz.Cifras(n.ToString()) : Voz.Cifras(n.ToString("00"));
@@ -79,8 +79,8 @@ namespace Landorisco
         void Llegada() => Di("puerta", $"ruede a la puerta {P.PuertaLlega} vía alfa. Bienvenido a {P.A.Ciudad}", new[] { $"A la puerta {P.PuertaLlega} vía alfa, {Yo}", $"A la puerta C5 vía alfa, {Yo}", $"Recibido, {Yo}" }, "Se repite la puerta y por dónde vas a rodar.", () => { RodajeOk = true; });
         void Falta(string id, string txt, string nota) { if (!dicho.Add("falta-" + id)) return; Faltas.Add(nota); Mal++; Dice(quien, $"{Yo}, {txt}"); }
 
-        static readonly string[] Otros = { "Costeño", "Quetzal", "Mezcal", "Faisán", "Obsidiana" };
-        string Ajeno() => Otros[azar.Next(Otros.Length)] + " " + Voz.Cifras(azar.Next(100, 999).ToString());
+        static readonly string[] Otros = { "Costeño dos uno cuatro", "Quetzal nueve cero cinco", "Mezcal tres seis uno", "Faisán siete dos cero", "Obsidiana uno ocho siete" };
+        string Ajeno() => Otros[azar.Next(Otros.Length)];
         /// <summary>Los demás aviones en la misma frecuencia.</summary>
         void Charla()
         {
@@ -88,7 +88,7 @@ namespace Landorisco
             {
                 case Fase.Rodaje: case Fase.Encendido: case Fase.Remolque: { var (d, r) = new[] { ("ruede vía bravo, siga al Embraer a su derecha", "Vía bravo, sigo al Embraer"), ("mantenga posición, cruza tráfico de izquierda a derecha", "Mantengo posición"), ("remolque aprobado, cola al sur", "Remolque aprobado, cola al sur"), ("llame a Torre en " + Voz.Frecuencia(P.De.Torre), Voz.Frecuencia(P.De.Torre)) }[azar.Next(4)]; Dice(quien, $"{a}, {d}."); Dice(a.ToUpper(), $"{r}, {a}."); break; }
                 case Fase.Espera: Dice(quien, $"{a}, {Viento}, autorizado a aterrizar, pista {Voz.Pista(Otra(P.Sale.Id))}."); Dice(a.ToUpper(), $"Autorizado a aterrizar, {a}."); break;
-                case Fase.Subida: case Fase.Crucero: case Fase.Descenso: int n = azar.Next(20, 36) * 10; Dice(quien, $"{a}, {(azar.Next(2) == 0 ? "ascienda" : "descienda")} y mantenga nivel {Voz.Cifras(n.ToString())}."); Dice(a.ToUpper(), $"Nivel {Voz.Cifras(n.ToString())}, {a}."); break;
+                case Fase.Subida: case Fase.Crucero: case Fase.Descenso: int n = new[] { 330, 280, 310, 240, 350 }[Array.IndexOf(Otros, a)]; Dice(quien, $"{a}, {(n > 300 ? "ascienda" : "descienda")} y mantenga nivel {Voz.Cifras(n.ToString())}."); Dice(a.ToUpper(), $"Nivel {Voz.Cifras(n.ToString())}, {a}."); break;
                 case Fase.Aproximacion: { var (d, r) = new[] { ("reduzca a uno ocho cero nudos, es el número dos", "Uno ocho cero nudos"), ("descienda y mantenga cuatro mil pies", "Cuatro mil pies"), ("vire a la izquierda, rumbo uno cinco cero", "Izquierda, uno cinco cero"), ("autorizado aproximación I L S, pista " + Voz.Pista(P.Llega.Id), "Autorizado I L S " + Voz.Pista(P.Llega.Id)) }[azar.Next(4)]; Dice(quien, $"{a}, {d}."); Dice(a.ToUpper(), $"{r}, {a}."); break; }
             }
         }
@@ -113,8 +113,8 @@ namespace Landorisco
                 case Fase.EnPista: if (!DespegueOk && libre && !dicho.Contains("despegue") && o.Gs < 2) YaDespega(); if (o.Gs > 25) { if (!DespegueOk) Falta("despegue", "¡cancele el despegue!", "Despegaste sin permiso"); Fase = Fase.Carrera; } break;
                 case Fase.Carrera: if (!o.Tierra && o.Agl > 250) { Fase = Fase.Subida; autorizada = 13000; } break;
                 case Fase.Subida:
-                    if (o.Agl > 350 && libre) Di("salidas", $"llame a Salidas en {Voz.Frecuencia(P.De.Salidas)}. Buen viaje", new[] { $"{Voz.Frecuencia(P.De.Salidas)}, buena tarde, {Yo}", $"{Voz.Frecuencia("129.10")}, {Yo}", $"Recibido, {Yo}" }, "La frecuencia se repite.", () => { Cambia(P.De.Salidas, "SALIDAS MÉXICO"); Dice("TÚ", $"Salidas, {Yo}, pasando {Voz.Pies(pies)} para uno tres mil."); Di("contacto", $"contacto radar. Ascienda y mantenga nivel {Voz.Cifras((P.Crucero / 100).ToString("000"))}, directo {P.Ruta[2].Nom.ToLower()}", new[] { $"Nivel {Voz.Cifras((P.Crucero / 100).ToString("000"))}, directo {P.Ruta[2].Nom.ToLower()}, {Yo}", $"Nivel {Voz.Cifras((P.Crucero / 100 - 20).ToString("000"))}, directo {P.Ruta[2].Nom.ToLower()}, {Yo}", $"Subiendo, {Yo}" }, "El nivel y el punto se repiten.", () => autorizada = P.Crucero); });
-                    if (pies > 19000 && libre && Frecuencia == P.De.Salidas && dicho.Contains("contacto")) Di("centro", $"llame a Centro México en {Voz.Frecuencia("125.60")}", new[] { $"{Voz.Frecuencia("125.60")}, {Yo}", $"{Voz.Frecuencia("126.50")}, {Yo}", $"Recibido, {Yo}" }, "La frecuencia se repite.", () => { Cambia("125.60", "CENTRO MÉXICO"); Dice("TÚ", $"Centro, {Yo}, pasando {Voz.Pies(pies)}."); Di("radar", "contacto radar, buenas tardes", null, null, null); });
+                    if (o.Agl > 350 && libre) Di("salidas", $"llame a Salidas en {Voz.Frecuencia(P.De.Salidas)}. Buen viaje", new[] { $"{Voz.Frecuencia(P.De.Salidas)}, buena tarde, {Yo}", $"{Voz.Frecuencia("129.10")}, {Yo}", $"Recibido, {Yo}" }, "La frecuencia se repite.", () => { Cambia(P.De.Salidas, "SALIDAS MÉXICO"); Dice("TÚ", $"Salidas, {Yo}, pasando {Voz.Pies(Math.Round(pies / 1000) * 1000)} para uno tres mil."); Di("contacto", $"contacto radar. Ascienda y mantenga nivel {Voz.Cifras((P.Crucero / 100).ToString("000"))}, directo {P.Ruta[2].Nom.ToLower()}", new[] { $"Nivel {Voz.Cifras((P.Crucero / 100).ToString("000"))}, directo {P.Ruta[2].Nom.ToLower()}, {Yo}", $"Nivel {Voz.Cifras((P.Crucero / 100 - 20).ToString("000"))}, directo {P.Ruta[2].Nom.ToLower()}, {Yo}", $"Subiendo, {Yo}" }, "El nivel y el punto se repiten.", () => autorizada = P.Crucero); });
+                    if (pies > 19000 && libre && Frecuencia == P.De.Salidas && dicho.Contains("contacto")) Di("centro", $"llame a Centro México en {Voz.Frecuencia("125.60")}", new[] { $"{Voz.Frecuencia("125.60")}, {Yo}", $"{Voz.Frecuencia("126.50")}, {Yo}", $"Recibido, {Yo}" }, "La frecuencia se repite.", () => { Cambia("125.60", "CENTRO MÉXICO"); Dice("TÚ", $"Centro, {Yo}, pasando {Voz.Pies(Math.Round(pies / 1000) * 1000)}."); Di("radar", "contacto radar, buenas tardes", null, null, null); });
                     if (pies > autorizada + 400) Falta("altitud", "verifique su altitud, está arriba de lo autorizado.", "Te pasaste de la altitud autorizada"); if (pies > P.Crucero - 300) Fase = Fase.Crucero; break;
                 case Fase.Crucero:
                     falta = Lejos(); if (falta < 330 && libre) Di("merida", $"llame a Centro Mérida en {Voz.Frecuencia("128.20")}", new[] { $"{Voz.Frecuencia("128.20")}, {Yo}", $"{Voz.Frecuencia("125.60")}, {Yo}", $"Recibido, {Yo}" }, "La frecuencia se repite.", () => { Cambia("128.20", "CENTRO MÉRIDA"); Dice("TÚ", $"Mérida, {Yo}, {Voz.Pies(P.Crucero)}."); });

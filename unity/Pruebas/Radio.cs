@@ -1,6 +1,17 @@
 using System; using System.Collections.Generic; using System.Linq; using Landorisco;
 static partial class Programa
 {
+    static readonly SortedDictionary<string, (string de, string t)> frases = new SortedDictionary<string, (string, string)>();
+    static void Junta(string de, string t) => frases[Habla.Clave(de, t)] = (de, t);
+    static void Junta(Mensaje m) { Junta(m.De, m.Texto); if (m.Opciones != null) foreach (var o in m.Opciones) Junta("TÚ", char.ToUpper(o[0]) + o.Substring(1)); }
+    /// <summary>dotnet run -- frases archivo : vuela muchas veces, contestando bien y mal, y junta todo lo que se puede oír.</summary>
+    static void Frases(string f)
+    {
+        for (int i = 1; i <= 36; i++) VueloHablado(i, i % 3 == 0 ? 1 : i % 3 == 1 ? .55 : .2, false); foreach (Modo m in Enum.GetValues(typeof(Modo))) for (int k = 0; k < 6; k++) { var j = new Partida(m, null, k); for (int i = 0; i < 200 * 60; i++) { j.Paso(1 / 60.0); if (i % 30 == 0) { var q = j.Torre.Siguiente(); if (q != null) { Junta(q); q.Contesta?.Invoke(k % 3); } while (j.Copiloto.Voces.Count > 0) Junta("COPILOTO", j.Copiloto.Voces.Dequeue()); } } }
+        foreach (var (de, t) in frases.Values.ToList()) { int a = t.IndexOf("pasando "); if (a < 0) continue; int b = t.IndexOf(" para uno tres", a); string cola = b < 0 ? "." : t.Substring(b); for (int k = 7; k <= 26; k++) Junta(de, t.Substring(0, a) + "pasando " + Voz.Pies(k * 1000) + cola); }
+        foreach (var v in new[] { "Vamos muy rápido para flaps cinco.", "Vamos muy rápido para flaps quince.", "Vamos muy rápido para flaps treinta.", "Vamos muy rápido para el tren.", "Todavía vamos lentos.", "Flaps arriba.", "Flaps cinco.", "Flaps quince.", "Flaps treinta.", "Tren arriba.", "Tren abajo.", "El tren sigue abajo.", "Ya puedes subir los flaps.", "¡Velocidad! Se dañan los flaps.", "¡Pérdida! Baja la nariz.", "Mucho alabeo.", "¡Flaps! No están para despegar. Cancela.", "Quinientos. No vamos estables, vámonos al aire.", "¡El tren! Sigue arriba.", "Baja muy rápido.", "Velocidad, vamos lentos.", "Velocidad, vamos rápido.", "Estamos a la derecha del eje.", "Estamos a la izquierda del eje.", "Faltan los cinturones.", "Aerofrenos arriba.", "Reversas.", "Sesenta nudos." }) Junta("COPILOTO", v);
+        System.IO.File.WriteAllLines(f, frases.Select(q => q.Key + "\t" + q.Value.t)); Console.WriteLine(frases.Count + " frases"); foreach (var g in frases.Keys.GroupBy(q => q.Substring(0, 2))) Console.WriteLine($"  {g.Key} {g.Count()}");
+    }
     /// <summary>Un vuelo entero con torre y copiloto, contestando bien (o mal) y con el automático volando.</summary>
     static void VueloHablado(int semilla, double tino, bool ver)
     {
@@ -9,8 +20,8 @@ static partial class Programa
         for (; t < 3 * 3600 && av.Roto == null && to.Fase != Fase.EnPuertaLlegada; t += dt)
         {
             if (to.Fase != fa) { fa = to.Fase; tf = 0; } tf += dt; var o = av.O;
-            if ((oye -= dt) < 0) { var m = to.Siguiente(); if (m != null) { lin++; oye = Math.Min(9, 1.2 + m.Texto.Length * .055); if (ver) Console.WriteLine($"   {t / 60,5:F1}  {m.Frecuencia}  {m.De}: {m.Texto}"); if (m.Opciones != null) { m.Espera = 40; int k = az.NextDouble() < tino ? 0 : az.Next(1, 4); if (k < 3) m.Contesta(k); else { m.Contesta(-1); } } } }
-            while (co.Voces.Count > 0) { var v = co.Voces.Dequeue(); voces.Add(v); if (ver) Console.WriteLine($"   {t / 60,5:F1}  ·  {v}"); }
+            if ((oye -= dt) < 0) { var m = to.Siguiente(); if (m != null) { Junta(m); lin++; oye = Math.Min(9, 1.2 + m.Texto.Length * .055); if (ver) Console.WriteLine($"   {t / 60,5:F1}  {m.Frecuencia}  {m.De}: {m.Texto}"); if (m.Opciones != null) { m.Espera = 40; int k = az.NextDouble() < tino ? 0 : az.Next(1, 4); if (k < 3) m.Contesta(k); else { m.Contesta(-1); } } } }
+            while (co.Voces.Count > 0) { var v = co.Voces.Dequeue(); voces.Add(v); Junta("COPILOTO", v); if (ver) Console.WriteLine($"   {t / 60,5:F1}  ·  {v}"); }
             switch (to.Fase)
             {
                 case Fase.EnPuerta: if (to.Cola.Count == 0) { if (!to.Autorizado) to.Llama("autorizacion"); else if (!to.RemolqueOk) to.Llama("remolque"); else s.EnPuerta = false; } break;

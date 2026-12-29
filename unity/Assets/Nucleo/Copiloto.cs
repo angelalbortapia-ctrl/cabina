@@ -11,6 +11,8 @@ namespace Landorisco
     {
         public readonly Queue<string> Voces = new Queue<string>(); public Lista Activa; public readonly List<string> Avisos = new List<string>(); public bool CintasPuestas, Puertas, Luces, Compensado, Transpondedor, Apu = true;
         readonly Avion737 av; readonly Torre torre; readonly HashSet<string> ya = new HashSet<string>(); readonly Dictionary<Fase, Func<Lista>> listas; double t, tAviso, agl0 = 1e9, toque = -1; bool subio;
+        /// <summary>La pista a la que van; si no se dice, la de llegada del plan.</summary>
+        public Pista Pista;
         public Copiloto(Avion737 a, Torre r)
         {
             av = a; torre = r; var c = a; listas = new Dictionary<Fase, Func<Lista>>
@@ -29,14 +31,15 @@ namespace Landorisco
         void Avisa(string id, string txt) { if (tAviso > 0 && ya.Contains("a-" + id)) return; ya.Add("a-" + id); tAviso = 9; Avisos.Add(id); Voces.Enqueue(txt); }
 
         /// <summary>Le pides flaps; si vas muy rápido se niega y te dice por qué.</summary>
+        static readonly string[] Num = { "arriba", "cinco", "quince", "treinta" };
         public bool PideFlaps(int i)
         {
-            double k = av.O.Ias / M.KT; if (i < 0 || i >= Avion737.Flaps.Length) return false; if (i > 0 && !av.O.Tierra && k > Avion737.FlapsVel[i - 1]) { Voces.Enqueue($"Vamos a {k:F0}. Flaps {Avion737.FlapsNombre[i]} es abajo de {Avion737.FlapsVel[i - 1]:F0}."); return false; }
-            double vs = Velocidades.Limpio(av.Masa) - 12; if (i == 0 && !av.O.Tierra && k < vs - 15) { Voces.Enqueue($"Todavía vamos lentos, {k:F0} nudos."); return false; } av.Ctl.Flaps = Avion737.Flaps[i]; Voces.Enqueue(i == 0 ? "Flaps arriba." : $"Flaps {Avion737.FlapsNombre[i]}."); return true;
+            double k = av.O.Ias / M.KT; if (i < 0 || i >= Avion737.Flaps.Length) return false; if (i > 0 && !av.O.Tierra && k > Avion737.FlapsVel[i - 1]) { Voces.Enqueue($"Vamos muy rápido para flaps {Num[i]}."); return false; }
+            double vs = Velocidades.Limpio(av.Masa) - 12; if (i == 0 && !av.O.Tierra && k < vs - 15) { Voces.Enqueue("Todavía vamos lentos."); return false; } av.Ctl.Flaps = Avion737.Flaps[i]; Voces.Enqueue(i == 0 ? "Flaps arriba." : $"Flaps {Num[i]}."); return true;
         }
         public bool PideTren(bool abajo)
         {
-            double k = av.O.Ias / M.KT; if (av.O.Tierra) return false; if (abajo && k > Avion737.TrenBaja || !abajo && k > Avion737.TrenSube) { Voces.Enqueue($"Vamos a {k:F0}. El tren es abajo de {(abajo ? Avion737.TrenBaja : Avion737.TrenSube):F0}."); return false; } av.Ctl.Tren = abajo ? 1 : 0; Voces.Enqueue(abajo ? "Tren abajo." : "Tren arriba."); return true;
+            double k = av.O.Ias / M.KT; if (av.O.Tierra) return false; if (abajo && k > Avion737.TrenBaja || !abajo && k > Avion737.TrenSube) { Voces.Enqueue("Vamos muy rápido para el tren."); return false; } av.Ctl.Tren = abajo ? 1 : 0; Voces.Enqueue(abajo ? "Tren abajo." : "Tren arriba."); return true;
         }
 
         public void Paso(double dt)
@@ -52,7 +55,7 @@ namespace Landorisco
             if (f == Fase.Final || f == Fase.Aproximacion)
             {
                 foreach (int a in new[] { 1000, 500, 200, 100, 50, 40, 30, 20, 10 }) if (agl0 > a && h <= a) Canta("h" + a, a == 1000 ? "Mil." : a == 500 ? Estable(k, o) ? "Quinientos. Estable." : "Quinientos. No vamos estables, vámonos al aire." : a == 200 ? "Mínimos. Pista a la vista." : a == 100 ? "Cien." : new Dictionary<int, string> { [50] = "Cincuenta.", [40] = "Cuarenta.", [30] = "Treinta.", [20] = "Veinte.", [10] = "Diez." }[a]);
-                if (h < 1500 && h > 60) { if (av.Ctl.Tren < .5) Avisa("trenB", "¡El tren! Sigue arriba."); if (o.Vs / M.FT * 60 < -1300) Avisa("baja", "Baja muy rápido."); double vr = Velocidades.Vref(av.Masa); if (h < 1000 && k < vr - 5) Avisa("lento", "Velocidad, vamos lentos."); if (h < 1000 && k > vr + 22) Avisa("rapido", "Velocidad, vamos rápido."); var (s, d) = torre.P.Llega.En(av.Pos[0], av.Pos[1]); if (h < 1000 && s < -600 && Math.Abs(d) > 60 - s * .02) Avisa("eje", d > 0 ? "Estamos a la derecha del eje." : "Estamos a la izquierda del eje."); }
+                if (h < 1500 && h > 60) { if (av.Ctl.Tren < .5) Avisa("trenB", "¡El tren! Sigue arriba."); if (o.Vs / M.FT * 60 < -1300) Avisa("baja", "Baja muy rápido."); double vr = Velocidades.Vref(av.Masa); if (h < 1000 && k < vr - 5) Avisa("lento", "Velocidad, vamos lentos."); if (h < 1000 && k > vr + 22) Avisa("rapido", "Velocidad, vamos rápido."); var (s, d) = (Pista ?? torre.P.Llega).En(av.Pos[0], av.Pos[1]); if (h < 1000 && s < -600 && Math.Abs(d) > 60 - s * .02) Avisa("eje", d > 0 ? "Estamos a la derecha del eje." : "Estamos a la izquierda del eje."); }
             }
             agl0 = h; if (f == Fase.Aterrizado) { if (toque < 0) toque = t; if (av.Aerofrenos > .6) Canta("aero", "Aerofrenos arriba."); if (av.Motores[0].Reversa) Canta("rev", "Reversas."); if (k < 60) Canta("60", "Sesenta nudos."); }
         }

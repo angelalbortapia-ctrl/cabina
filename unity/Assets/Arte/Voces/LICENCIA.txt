@@ -1,0 +1,2 @@
+Voces sintéticas hechas para esta app con Supertonic 3 de Supertone (pesos con licencia OpenRAIL-M, que deja publicar los audios).
+No son de personas ni de controladores reales. Las graba Arte/voces.py.

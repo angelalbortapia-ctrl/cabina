@@ -12,7 +12,7 @@ i0, j0 = q((-20600) / KY + LA0, 9500 / KX + LO0); i1, j1 = q((-23300) / KY + LA0
 def alto(x, z):
     """altura sobre la pista; alrededor del aeropuerto queda plano"""
     la, lo = np.asarray(z) / kn + PLA, np.asarray(x) / ke + PLO; u, v = q(la, lo); u, v = np.clip(u, 0, 3070.9), np.clip(v, 0, 2046.9); i, j = u.astype(int), v.astype(int); f, g = u - i, v - j; h = (H[j, i] * (1 - f) + H[j, i + 1] * f) * (1 - g) + (H[j + 1, i] * (1 - f) + H[j + 1, i + 1] * f) * g - ELEV
-    d = np.hypot(np.asarray(x) - CX, np.asarray(z) - CZ); t = np.clip((d - 4700) / 5000, 0, 1); t = t * t * (3 - 2 * t); return h * t - d * d * 7.85e-8 * t
+    d = np.hypot(np.asarray(x) - CX, np.asarray(z) - CZ); t = np.clip((d - 4700) / 5000, 0, 1); t = t * t * (3 - 2 * t); return h * t
 A0, A1 = P(-124.8, 7086.1 - 6144), P(-124.8 + 6144, 7086.1); CX, CZ = (A0[0] + A1[0]) / 2, (A0[1] + A1[1]) / 2; MALLAS = []
 def mete(nom, pos, uv, subs): MALLAS.append((nom, np.asarray(pos, np.float32), np.asarray(uv, np.float32), [np.asarray(s, np.uint32).ravel() for s in subs]))
 def rejilla(xs, zs, uvf, quita=None):
@@ -38,8 +38,8 @@ rr = lambda n, k: np.asarray(Image.fromarray((rn.random((hv // n + 2, hu // k + 
 c = 92 * (1 + .14 * rr(260, 64) + .10 * rr(24, 12) + .12 * rr(2, 2)); 
 for b in (0, 1): d = (y_ if b == 0 else 1 - y_) * L_; goma = np.exp(-((d - 480) / 330) ** 2) * (np.exp(-((np.abs(x_) - .16) / .13) ** 2)) * .62; c = c * (1 - goma * (1 + .5 * rr(40, 3)))
 c = c * (1 - .10 * (np.abs((y_ * L_) % 90 - 45) > 44.4)) + 12 * sv(.86, 1, np.abs(x_)); Image.fromarray(np.clip(np.stack([c, c * .99, c * .965], -1), 0, 255).astype(np.uint8)).save(SA + '/pista.jpg', quality=93)
-fo = ImageFont.truetype('/tmp/letra.ttf', 300); at = Image.new('L', (6 * 192, 384), 0); dr = ImageDraw.Draw(at)
-for i, t in enumerate('0523LR'): im = Image.new('L', (400, 400), 0); ImageDraw.Draw(im).text((200, 200), t, fill=255, font=fo, anchor='mm'); at.paste(im.crop(im.getbbox()).resize((150, 360)), (i * 192 + 21, 12))
+fo = ImageFont.truetype('/tmp/letra.ttf', 300); at = Image.new('L', (7 * 192, 384), 0); dr = ImageDraw.Draw(at)
+for i, t in enumerate('01235LR'): im = Image.new('L', (400, 400), 0); ImageDraw.Draw(im).text((200, 200), t, fill=255, font=fo, anchor='mm'); at.paste(im.crop(im.getbbox()).resize((150, 360)), (i * 192 + 21, 12))
 r = Image.new('RGBA', at.size, (226, 226, 220, 0)); r.putalpha(at); r.save(SA + '/numeros.png'); MP, MU, MT, NP, NU, NT, PP, PU, PT_ = [], [], [], [], [], [], [], [], []
 def cuadro(LP, LU, LT, q, u): k = len(LP); LP += q; LU += u; LT += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
 for id1, id2, la0, lo0, la1, lo1, an in PI:
@@ -51,7 +51,7 @@ for id1, id2, la0, lo0, la1, lo1, an in PI:
         for k in range(6): [raya(6, 36, *sorted((sg * (2.7 + k * 3.4), sg * (2.7 + k * 3.4 + 1.8))), rev) for sg in (-1, 1)]
         raya(0, 1.2, -22.5, 22.5, rev); [raya(400, 460, *sorted((sg * 5, sg * 13)), rev) for sg in (-1, 1)]
         for d, n in ((150, 3), (300, 3), (600, 2), (750, 1), (900, 1)): [raya(d, d + 22.5, *sorted((sg * (7 + k * 3.6), sg * (7 + k * 3.6 + 2.2))), rev) for k in range(n) for sg in (-1, 1)]
-        def cif(ch, s0, t0): i = '0523LR'.index(ch); f_ = (lambda s: L - s) if rev else (lambda s: s); g_ = (lambda t: -t) if rev else (lambda t: t); cuadro(NP, NU, NT, [pt(f_(s0), g_(t0 - 2.6), .06), pt(f_(s0 + 12), g_(t0 - 2.6), .06), pt(f_(s0 + 12), g_(t0 + 2.6), .06), pt(f_(s0), g_(t0 + 2.6), .06)], [(i / 6, 0), (i / 6, 1), ((i + 1) / 6, 1), ((i + 1) / 6, 0)])
+        def cif(ch, s0, t0): i = '01235LR'.index(ch); f_ = (lambda s: L - s) if rev else (lambda s: s); g_ = (lambda t: -t) if rev else (lambda t: t); cuadro(NP, NU, NT, [pt(f_(s0), g_(t0 - 2.6), .06), pt(f_(s0 + 12), g_(t0 - 2.6), .06), pt(f_(s0 + 12), g_(t0 + 2.6), .06), pt(f_(s0), g_(t0 + 2.6), .06)], [(i / 7, 0), (i / 7, 1), ((i + 1) / 7, 1), ((i + 1) / 7, 0)])
         cif(idn[2], 46, 0); cif(idn[0], 66, -3.4); cif(idn[1], 66, 3.4)
     s = 96
     while s < L - 126: raya(s, s + 30, -.45, .45, 0); s += 50
