@@ -10,7 +10,8 @@ namespace Landorisco.Juego
         class Hoja { public Lienzo L; public RenderTexture R; public Mesh M; public readonly List<Vector3> P = new List<Vector3>(); public readonly List<Vector2> U = new List<Vector2>(); public readonly List<Color> C = new List<Color>(); }
         Hoja a, b, c; MaterialPropertyBlock bloque; static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
-        static Hoja Nueva(int w, int h) { var q = new Hoja { L = new Lienzo(w, h), M = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, hideFlags = HideFlags.HideAndDontSave } }; q.M.MarkDynamic(); q.R = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4, useMipMap = true, autoGenerateMips = false, anisoLevel = 8, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; q.R.Create(); return q; }
+        /// <summary>La imagen sale al doble del dibujo: al acercarte, las letras siguen nítidas.</summary>
+        static Hoja Nueva(int w, int h) { float k = Application.isMobilePlatform ? 1.5f : 2; var q = new Hoja { L = new Lienzo(w, h), M = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, hideFlags = HideFlags.HideAndDontSave } }; q.M.MarkDynamic(); q.R = new RenderTexture((int)(w * k), (int)(h * k), 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4, useMipMap = true, autoGenerateMips = false, anisoLevel = 16, mipMapBias = -.7f, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; q.R.Create(); return q; }
 
         public void Pinta(Pantallas p)
         {

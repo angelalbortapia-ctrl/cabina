@@ -19,3 +19,8 @@ La cola lleva las curvas de nivel del Popocatépetl, del mismo relieve que usa l
 `Arte/paisaje.py` hornea en `Assets/Arte/Paisaje/` lo mismo que ve la app web: foto del suelo, calles, 1.27 millones de casas, terminales, monumentos, nubes y una tabla que iguala el color. Lo dibujan los programas de `Paisaje/Sombras` y `Assets/Juego/Paisaje.cs`; `Assets/Editor/Tierra.cs` arma el suelo y las terminales. No tocan la luz ni el cielo que alumbran la cabina. `Pruebas/mundo/ve.py` dibuja el mundo sin abrir Unity.
 
 Créditos: contiene datos Copernicus Sentinel-2 modificados; relieve de Terrain Tiles (SRTM, GMTED2010, INEGI); casas y calles derivadas de Overture Maps Foundation con datos de © colaboradores de OpenStreetMap, Microsoft y Google, base bajo ODbL 1.0; Blue Marble de NASA. El detalle está en `../vuela/datos/LICENCIAS.md`.
+
+## La cabina por dentro
+
+El modelo no cambia. `Assets/Editor/Moviles.cs` aparta los triángulos del volante, los gases, los flaps, los aerofrenos y el tren, y `Palancas.cs` los mueve con el avión. `CamaraLibre.cs` tiene las cinco vistas (Tab o el botón "Ver"), acerca lo que tocas y mueve la cabeza con la aceleración y la pista. Las pantallas se dibujan al doble (`TableroVivo.cs`).
+Al darle Jugar se apaga "Low Resolution Aspect Ratios" del visor de Unity, que en Retina deja todo borroso.

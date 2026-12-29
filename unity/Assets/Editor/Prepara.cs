@@ -21,7 +21,19 @@ namespace Landorisco.Editor
 
         /// <summary>Arma y arranca de un jalón.</summary>
         [MenuItem("Landorisco/Jugar", false, -10)]
-        static void Jugar() { if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; EditorUtility.DisplayDialog("Landorisco", "Ya paré el juego. Vuelve a darle a Jugar.", "OK"); return; } Proyecto(); Escena(); EditorApplication.isPlaying = true; }
+        static void Jugar() { if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; EditorUtility.DisplayDialog("Landorisco", "Ya paré el juego. Vuelve a darle a Jugar.", "OK"); return; } Proyecto(); Escena(); Nitido(); EditorApplication.isPlaying = true; }
+
+        /// <summary>El visor de Unity trae prendido "Low Resolution Aspect Ratios": en una pantalla Retina dibuja a la mitad y estira. Aquí se apaga, y el juego llena la ventana al arrancar.</summary>
+        static void Nitido()
+        {
+            try
+            {
+                var t = typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"); if (t == null) return; const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic; var v = EditorWindow.GetWindow(t);
+                var b = t.GetProperty("lowResolutionForAspectRatios", F); if (b != null && b.CanWrite) b.SetValue(v, false); else Debug.LogWarning("En la pestaña Game, abre el menú de la proporción y apaga Low Resolution Aspect Ratios.");
+                var m = t.GetProperty("enterPlayModeBehavior", F); if (m != null && m.CanWrite && System.Enum.IsDefined(m.PropertyType, "PlayMaximized")) m.SetValue(v, System.Enum.Parse(m.PropertyType, "PlayMaximized")); v.Repaint();
+            }
+            catch (System.Exception e) { Debug.LogWarning("No pude poner nítido el visor: " + e.Message); }
+        }
 
         [MenuItem("Landorisco/1. Preparar proyecto", false, 20)]
         static void Proyecto()
@@ -30,11 +42,11 @@ namespace Landorisco.Editor
             GraphicsSettings.defaultRenderPipeline = urp; QualitySettings.renderPipeline = urp; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.companyName = "Landorisco"; PlayerSettings.productName = "Landorisco"; PlayerSettings.iOS.targetOSVersionString = "16.0"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Arte" }))
             {
-                string r = AssetDatabase.GUIDToAssetPath(g); if (!(AssetImporter.GetAtPath(r) is TextureImporter i)) continue; const string YA = "landorisco 3"; if (i.userData == YA) continue; i.userData = YA; // ya acomodada: volver a importar tarda
-                if (r.StartsWith("Assets/Arte/Paisaje/") || r.EndsWith("/ruta.jpg") || r.EndsWith("/cancun.jpg")) { DePaisaje(i, r); continue; } i.maxTextureSize = r.Contains("pintura") || r.Contains("tablero_") || r.Contains("pista.") || r.Contains("ruta.") ? 8192 : 4096; i.anisoLevel = 8; i.mipmapEnabled = true; i.wrapMode = r.Contains("muro") || r.Contains("grano") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; if (r.EndsWith("grano.png")) { i.sRGBTexture = false; i.mipmapFadeDistanceStart = 2; i.mipmapFadeDistanceEnd = 7; } if (r.Contains("/Mundo/") && r.EndsWith("numeros.png")) i.alphaIsTransparency = true;
+                string r = AssetDatabase.GUIDToAssetPath(g); if (!(AssetImporter.GetAtPath(r) is TextureImporter i)) continue; bool ta = r.Contains("/Cabina/"); string YA = ta ? "landorisco 4" : "landorisco 3"; if (i.userData == YA) continue; i.userData = YA; // ya acomodada: volver a importar tarda
+                if (r.StartsWith("Assets/Arte/Paisaje/") || r.EndsWith("/ruta.jpg") || r.EndsWith("/cancun.jpg")) { DePaisaje(i, r); continue; } i.maxTextureSize = r.Contains("pintura") || r.Contains("tablero_") || r.Contains("pista.") || r.Contains("ruta.") ? 8192 : 4096; i.anisoLevel = ta ? 16 : 8; i.mipmapEnabled = true; if (ta) { i.mipMapBias = -.6f; i.mipmapFilter = TextureImporterMipFilter.KaiserFilter; i.textureCompression = TextureImporterCompression.CompressedHQ; } i.wrapMode = r.Contains("muro") || r.Contains("grano") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; if (r.EndsWith("grano.png")) { i.sRGBTexture = false; i.mipmapFadeDistanceStart = 2; i.mipmapFadeDistanceEnd = 7; } if (r.Contains("/Mundo/") && r.EndsWith("numeros.png")) i.alphaIsTransparency = true;
                 if (r.EndsWith("_alto.png")) { i.textureType = TextureImporterType.NormalMap; i.convertToNormalmap = true; i.heightmapScale = .02f; } else if (r.EndsWith("letras.png")) { i.alphaIsTransparency = true; i.textureCompression = TextureImporterCompression.Uncompressed; } else if (r.EndsWith("_relieve.jpg")) i.textureType = TextureImporterType.NormalMap; i.SaveAndReimport();
             }
-            AssetDatabase.SaveAssets(); Debug.Log("Proyecto listo");
+            Moviles.Permite(); AssetDatabase.SaveAssets(); Debug.Log("Proyecto listo");
         }
 
         /// <summary>Las fotos del paisaje van tal cual, sin pasar por la curva de color: el programa hace esa cuenta, como en la web.</summary>
@@ -60,7 +72,7 @@ namespace Landorisco.Editor
             // la cabina va dentro del avión, en su lugar; de adentro se esconde el fuselaje y de afuera se esconde ella
             var cab = new GameObject("Cabina 737").transform; cab.SetParent(av.transform, false); cab.localPosition = new Vector3(0, -.39f, 15.7f); Cuerpo(cab);
 Tabla(cab, "tablero", new Vector3(0, .68f, .955f), new Vector3(-75, 0, 0)); Tabla(cab, "mcp", new Vector3(0, 1.04f, .73f), new Vector3(-84, 0, 0)); Tabla(cab, "efis", new Vector3(-.477f, 1.04f, .73f), new Vector3(-84, 0, 0)); Tabla(cab, "efis", new Vector3(.477f, 1.04f, .73f), new Vector3(-84, 0, 0)); Tabla(cab, "cdus", new Vector3(0, .485f, .77f), new Vector3(-15, 0, 0)); Tabla(cab, "pedestal", new Vector3(0, .46f, -.07f), new Vector3(-6, 0, 0)); Tabla(cab, "techo", new Vector3(0, 1.66f, .12f), new Vector3(-152, 0, 0));
-            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; v.tablero = Pantallas(cab.gameObject); var cam = Camera.main.gameObject.AddComponent<CamaraLibre>(); cam.avion = av.transform; cam.cabina = cab; cam.fuselaje = cu; v.camara = cam; v.sonido = v.gameObject.AddComponent<Sonido>(); v.relieve = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Arte/Mundo/alturas.bytes"); var tr = new List<GameObject>(); foreach (Transform h in cu.GetComponentsInChildren<Transform>()) { string n = h.name.Split('.')[0]; if (n == "trm" || n == "trn" || n == "pun" || n == "llp" || n == "lln") tr.Add(h.gameObject); } v.tren = tr.ToArray(); cam.adentro = true; cam.gameObject.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = true; var vo = new GameObject("Tono").AddComponent<Volume>(); vo.isGlobal = true; vo.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(AJ + "/Tono.asset") ?? Tono();
+            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; v.palancas = Moviles.Separa(cab); v.tablero = Pantallas(cab.gameObject); var cam = Camera.main.gameObject.AddComponent<CamaraLibre>(); cam.avion = av.transform; cam.cabina = cab; cam.fuselaje = cu; v.camara = cam; v.sonido = v.gameObject.AddComponent<Sonido>(); v.relieve = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Arte/Mundo/alturas.bytes"); var tr = new List<GameObject>(); foreach (Transform h in cu.GetComponentsInChildren<Transform>()) { string n = h.name.Split('.')[0]; if (n == "trm" || n == "trn" || n == "pun" || n == "llp" || n == "lln") tr.Add(h.gameObject); } v.tren = tr.ToArray(); cam.adentro = true; cam.gameObject.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = true; var vo = new GameObject("Tono").AddComponent<Volume>(); vo.isGlobal = true; vo.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(AJ + "/Tono.asset") ?? Tono();
             v.mundo = Tierra.Arma(); v.mundo.position = v.Lugar(); v.cancun = GameObject.Find("Cancun").transform; v.cancun.position = v.LugarCancun(); v.camino = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Arte/Mundo/alturas2.bytes"); var vo_ = new List<AudioClip>(); foreach (var g in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Arte/Voces" })) vo_.Add(AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))); v.voces = vo_.ToArray(); Extras(v); av.transform.rotation = Quaternion.Euler(0, v.Rumbo(), 0); Camera.main.farClipPlane = 160000;
             var sol = Object.FindAnyObjectByType<Light>(); sol.transform.eulerAngles = new Vector3(36, 310, 0); sol.intensity = 2.1f; sol.color = new Color(1, .95f, .87f); sol.shadows = LightShadows.Soft; EditorSceneManager.SaveScene(es, "Assets/Prueba.unity");
         }

@@ -7,7 +7,7 @@ namespace Landorisco.Juego
     public partial class VueloVivo
     {
         string hoja = "Vuelos"; int pagina; bool teclas;
-        float Bajo => ui.H - Mathf.Max(ui.Parado ? ui.Aba : 0, 0); Rect RGas() => new Rect(ui.Izq + 14, Bajo - 262, 40, 236); Vector2 Centro() => new Vector2(ui.W - ui.Der - 80, Bajo - 90);
+        float Bajo => ui.H - Mathf.Max(ui.Parado ? ui.Aba : 0, 0); bool Dentro => camara != null && camara.adentro; Rect RGas() => Dentro ? new Rect(ui.Izq + 12, Bajo - 176, 32, 162) : new Rect(ui.Izq + 14, Bajo - 262, 40, 236); Vector2 Centro() => Dentro ? new Vector2(ui.W - ui.Der - 68, Bajo - 68) : new Vector2(ui.W - ui.Der - 80, Bajo - 90);
         static string Mil(double x) => (System.Math.Round(x) + 0.0).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
 
         void EnMenu()
@@ -23,8 +23,33 @@ namespace Landorisco.Juego
             ui.Velo(new Color(1, 1, 1, velo)); ui.Velo(new Color(1, .75f, .45f, chispa * .22f)); ui.Acaba();
         }
 
+        /// <summary>En la cabina los datos los dan las pantallas del avión: aquí solo quedan los mandos, chicos, en vidrio y en las orillas.</summary>
+        void VueloDentro()
+        {
+            ui.Vidrio = true; float iz = ui.Izq + 12, de = ui.W - ui.Der - 12, y0 = 8 + ui.Arr, b = Bajo; bool pa = ui.Parado; var a = j.Av; var o = a.O; var r = j.R;
+            ui.Boton("salir", new Rect(iz, y0, 50, 26), "Pausa", false, 11); ui.Boton("vista", new Rect(iz + 55, y0, 52, 26), "Afuera", false, 11); ui.Boton("mira", new Rect(iz + 112, y0, 82, 26), "Ver " + camara.Sigue.ToLower(), false, 11);
+            float rw = pa ? de - iz : Mathf.Min(236, ui.W * .27f), rx = de - rw, gx = pa ? iz : iz + 202, gw = pa ? de - iz : rx - 8 - gx, yG = pa ? y0 + 32 : y0; string s = j.Inst != null && j.Inst.Lleva ? "El instructor lleva los mandos." : j.Guia;
+            if (s != "") { float w = Mathf.Min(gw, 330), x = gx + (gw - w) / 2, al = Mathf.Max(26, ui.Alto(s, 12, w - 18) + 10); ui.Tarjeta(new Rect(x, yG, w, al), 9); ui.Texto(new Rect(x + 9, yG, w - 18, al), s, 12, TextAnchor.MiddleCenter, true, j.Inst != null && j.Inst.Lleva ? 3 : 0); yG += al + 5; }
+            if (camara.Vista > 1) { float w = 236, x = gx + (gw - w) / 2; ui.Tarjeta(new Rect(x, yG, w, 22), 9); ui.Texto(new Rect(x, yG, w, 22), $"{o.Ias / M.KT:F0} nudos   {Mil(System.Math.Round(o.Alt / M.FT / 10) * 10)} pies   {j.Pantallas.Magnetico:000}°", 11, TextAnchor.MiddleCenter, true); yG += 27; }
+            float ry = Radio(rx, pa ? yG : y0, rw); Lista(rx, ry, rw); Senal();
+            ui.Regla(RGas(), gas, $"{gas * 100:F0}"); ui.Texto(new Rect(iz - 6, b - 192, 44, 14), "Gas", 10, TextAnchor.MiddleCenter, true, 2); int f = 0; for (int k = 1; k < 4; k++) if (a.Ctl.Flaps > Avion737.Flaps[k] - .05) f = k; float bx = iz + 40; const float aw = 76, ah = 36, sa = 42;
+            ui.Boton("aero", new Rect(bx, b - 14 - ah - sa * 3, aw, ah), "Aerofrenos", a.Ctl.Aerofrenos > .5, 12, a.Ctl.Aerofrenos > .5 || a.Aerofrenos > .5 ? "Afuera" : "Guardados"); float yf = b - 14 - ah - sa * 2; ui.Boton("fmen", new Rect(bx, yf, 24, ah), "−", false, 15); ui.Tarjeta(new Rect(bx + 26, yf, 24, ah), 6); ui.Texto(new Rect(bx + 24, yf + 3, 28, 13), "Flaps", 8, TextAnchor.MiddleCenter, false, 1); ui.Texto(new Rect(bx + 24, yf + 14, 28, 20), Avion737.FlapsNombre[f], 14, TextAnchor.MiddleCenter, true); ui.Boton("fmas", new Rect(bx + 52, yf, 24, ah), "+", false, 15);
+            ui.Boton("tren", new Rect(bx, b - 14 - ah - sa, aw, ah), "Tren", a.Ctl.Tren > .5, 12, System.Math.Abs(a.Tren - a.Ctl.Tren) > .03 ? "Moviendo" : a.Ctl.Tren > .5 ? "Abajo" : "Arriba"); ui.Boton("freno", new Rect(bx, b - 14 - ah, aw, ah), "Freno", ui.Aprieta("freno") || j.Freno > 0, 12, a.Ctl.Park ? "Puesto" : "Mantén");
+            var c = Centro(); ui.Palanca(new Rect(c.x - 56, c.y - 56, 112, 112), px, py); Rect Uno = pa ? new Rect(c.x - 56, b - 186, 54, 38) : new Rect(c.x - 144, b - 50, aw, ah), Dos = pa ? new Rect(c.x + 2, b - 186, 54, 38) : new Rect(c.x - 144, b - 92, aw, ah); Extra(r, pa, 12, Uno, Dos, pa ? new Rect(c.x - 56, b - 186, 112, 38) : new Rect(c.x - 144, b - 62, aw, 48));
+            if (r is Corazon k2) { var q = pa ? new Rect(iz, RGas().y - 50, 108, 24) : new Rect(iz, y0 + 32, 108, 24); ui.Tarjeta(q, 8); ui.Texto(q, k2.Queda > 0 ? $"Quedan {(int)k2.Queda / 60}:{(int)k2.Queda % 60:00}" : "Vas tarde", 12, TextAnchor.MiddleCenter, true, k2.Queda < 60 ? 3 : 0); }
+            ui.Vidrio = false;
+        }
+        /// <summary>Lo que pide cada vuelo junto a la palanca: piloto automático, pedales o el botón de la misión.</summary>
+        void Extra(Reto r, bool pa, int z, Rect Uno, Rect Dos, Rect Todo)
+        {
+            if (r == null) { if (j.Modo != Modo.Aterrizaje && j.Modo != Modo.Cancun) ui.Boton("auto", Uno, pa ? "Piloto" : "Piloto autom.", j.Auto.Puesto, pa ? 11 : z, j.Auto.Puesto ? "Prendido" : "Apagado"); if (Puede()) ui.Boton("rapido", Dos, "Tiempo", rapido, pa ? 11 : z, rapido ? "× 12" : "Normal"); }
+            else if (r.Pedales) { var R1 = pa ? Uno : new Rect(Todo.x, Todo.y, Todo.width / 2 - 2, Todo.height); var R2 = pa ? Dos : new Rect(Todo.x + Todo.width / 2 + 2, Todo.y, Todo.width / 2 - 2, Todo.height); ui.Boton("pieI", R1, "Pedal", pie < -.2f, z, "Izq"); ui.Boton("pieD", R2, "Pedal", pie > .2f, z, "Der"); }
+            else if (r.Boton != null) ui.Boton("accion", Todo, r.Boton, true, z + 3);
+        }
+
         void Vuelo()
         {
+            if (Dentro) { VueloDentro(); return; }
             float w = ui.W, iz = ui.Izq + 14, de = w - ui.Der - 14, cx = w / 2, y0 = 8 + ui.Arr, b = Bajo; bool pa = ui.Parado; var o = j.Av.O; var a = j.Av; var r = j.R;
             // arriba: datos, qué hacer ahora y radio
             ui.Boton("salir", new Rect(iz, y0, 58, 30), "Pausa"); if (camara != null) ui.Boton("vista", new Rect(iz + 64, y0, 78, 30), camara.adentro ? r != null && r.Visor ? "Cámara" : "Ver afuera" : "Ver cabina", false, 11);
