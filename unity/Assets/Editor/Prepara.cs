@@ -30,10 +30,17 @@ namespace Landorisco.Editor
             GraphicsSettings.defaultRenderPipeline = urp; QualitySettings.renderPipeline = urp; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.companyName = "Landorisco"; PlayerSettings.productName = "Landorisco"; PlayerSettings.iOS.targetOSVersionString = "16.0"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Arte" }))
             {
-                string r = AssetDatabase.GUIDToAssetPath(g); if (!(AssetImporter.GetAtPath(r) is TextureImporter i)) continue; i.maxTextureSize = r.Contains("pintura") || r.Contains("tablero_") || r.Contains("pista.") || r.Contains("ruta.") ? 8192 : 4096; i.anisoLevel = 8; i.mipmapEnabled = true; i.wrapMode = r.Contains("muro") || r.Contains("grano") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; if (r.EndsWith("grano.png")) { i.sRGBTexture = false; i.mipmapFadeDistanceStart = 2; i.mipmapFadeDistanceEnd = 7; } if (r.Contains("/Mundo/") && r.EndsWith("numeros.png")) i.alphaIsTransparency = true;
+                string r = AssetDatabase.GUIDToAssetPath(g); if (!(AssetImporter.GetAtPath(r) is TextureImporter i)) continue; const string YA = "landorisco 3"; if (i.userData == YA) continue; i.userData = YA; // ya acomodada: volver a importar tarda
+                if (r.StartsWith("Assets/Arte/Paisaje/") || r.EndsWith("/ruta.jpg") || r.EndsWith("/cancun.jpg")) { DePaisaje(i, r); continue; } i.maxTextureSize = r.Contains("pintura") || r.Contains("tablero_") || r.Contains("pista.") || r.Contains("ruta.") ? 8192 : 4096; i.anisoLevel = 8; i.mipmapEnabled = true; i.wrapMode = r.Contains("muro") || r.Contains("grano") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; if (r.EndsWith("grano.png")) { i.sRGBTexture = false; i.mipmapFadeDistanceStart = 2; i.mipmapFadeDistanceEnd = 7; } if (r.Contains("/Mundo/") && r.EndsWith("numeros.png")) i.alphaIsTransparency = true;
                 if (r.EndsWith("_alto.png")) { i.textureType = TextureImporterType.NormalMap; i.convertToNormalmap = true; i.heightmapScale = .02f; } else if (r.EndsWith("letras.png")) { i.alphaIsTransparency = true; i.textureCompression = TextureImporterCompression.Uncompressed; } else if (r.EndsWith("_relieve.jpg")) i.textureType = TextureImporterType.NormalMap; i.SaveAndReimport();
             }
             AssetDatabase.SaveAssets(); Debug.Log("Proyecto listo");
+        }
+
+        /// <summary>Las fotos del paisaje van tal cual, sin pasar por la curva de color: el programa hace esa cuenta, como en la web.</summary>
+        static void DePaisaje(TextureImporter i, string r)
+        {
+            i.sRGBTexture = false; i.maxTextureSize = 8192; i.npotScale = TextureImporterNPOTScale.None; i.mipmapEnabled = true; i.anisoLevel = 8; i.alphaSource = TextureImporterAlphaSource.None; i.wrapMode = r.EndsWith("mur.png") || r.EndsWith("vid.png") || r.EndsWith("lam.png") ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; i.textureCompression = r.EndsWith("aero.png") || r.EndsWith("normal.png") || r.EndsWith("capas.png") || r.Contains("nubes_") ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Compressed; i.SaveAndReimport();
         }
 
         /// <summary>El revelado de la imagen: curva de cine AgX, brillo en lo muy claro y un poco de contraste.</summary>

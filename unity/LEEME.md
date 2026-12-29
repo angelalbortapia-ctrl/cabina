@@ -13,3 +13,9 @@ Abrir: Unity Hub → Add → esta carpeta, con Unity 6.7 LTS (6000.7.1f1) e iOS 
 
 Es dato publicado: coordenadas de pistas, frecuencias del AICM y torre de Cancún. Es aproximado: la ruta, las demás frecuencias, las velocidades V y el acomodo del tablero del techo. No sirve para volar de verdad.
 La cola lleva las curvas de nivel del Popocatépetl, del mismo relieve que usa la app web (ver `../vuela/datos/LICENCIAS.md`).
+
+## El paisaje
+
+`Arte/paisaje.py` hornea en `Assets/Arte/Paisaje/` lo mismo que ve la app web: foto del suelo, calles, 1.27 millones de casas, terminales, monumentos, nubes y una tabla que iguala el color. Lo dibujan los programas de `Paisaje/Sombras` y `Assets/Juego/Paisaje.cs`; `Assets/Editor/Tierra.cs` arma el suelo y las terminales. No tocan la luz ni el cielo que alumbran la cabina. `Pruebas/mundo/ve.py` dibuja el mundo sin abrir Unity.
+
+Créditos: contiene datos Copernicus Sentinel-2 modificados; relieve de Terrain Tiles (SRTM, GMTED2010, INEGI); casas y calles derivadas de Overture Maps Foundation con datos de © colaboradores de OpenStreetMap, Microsoft y Google, base bajo ODbL 1.0; Blue Marble de NASA. El detalle está en `../vuela/datos/LICENCIAS.md`.
