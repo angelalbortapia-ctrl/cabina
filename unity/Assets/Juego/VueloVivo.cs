@@ -3,57 +3,83 @@ using UnityEngine;
 
 namespace Landorisco.Juego
 {
-    /// <summary>Une el núcleo con la escena: corre la física a 120 por segundo, mueve el avión y enseña la radio con sus respuestas.</summary>
+    /// <summary>El juego: menú, mandos, radio, guía y resultado. Las cuentas del vuelo van en Partida.</summary>
     public class VueloVivo : MonoBehaviour
     {
-        public Transform avion, mundo; public TableroVivo tablero; public Pantallas Pantallas { get; private set; } public Avion737 Av { get; private set; } public Torre Torre { get; private set; } public Copiloto Copiloto { get; private set; } public Automatico Auto { get; private set; }
-        bool aire; float pinta; readonly Situacion situacion = new Situacion(); Estable estable; Plan plan; double resto, oye; Mensaje actual; string voz = ""; readonly List<int> orden = new List<int>();
-
-        void Awake() { Prende(); }
-        void Prende()
-        {
-            plan = Plan.MexicoCancun(); Av = new Avion737(new Entorno { Suelo = (n, e) => e < 60000 ? plan.Sale.Elev : plan.Llega.Elev, Aire = h => Atmosfera.En(h, 0, 25) }); var p = plan.Sale;
-            Av.Pon(p.N0 + p.Un * 22, p.E0 + p.Ue * 22, null, p.Rumbo); Av.Ctl.Park = true; estable = new Estable(Av); Auto = new Automatico(Av, estable) { Plan = plan, Lateral = ModoLateral.Ruta }; Torre = new Torre(plan, Av, System.Environment.TickCount); Copiloto = new Copiloto(Av, Torre); Pantallas = new Pantallas(Av, plan, Auto);
-        }
+        public Transform avion, mundo; public TableroVivo tablero; public CamaraLibre camara; public Sonido sonido; public TextAsset relieve; public GameObject[] tren;
+        Partida j; readonly Interfaz ui = new Interfaz(); bool menu = true, ayuda; float px, py, pie, gas, pinta, oye, tDicho; double resto; Mensaje actual; string dicho = "", quien = ""; readonly List<int> orden = new List<int>(); bool tierra = true;
+        void Awake() { Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep; }
+        void Nueva(Modo m) { j = new Partida(m, relieve != null ? relieve.bytes : null, System.Environment.TickCount); gas = (float)j.Av.Ctl.Gas; px = py = pie = 0; resto = 0; oye = .5f; actual = null; dicho = ""; tierra = j.Av.O.Tierra; }
+        public Vector3 Lugar() { if (j == null) Nueva(Modo.Despegue); return new Vector3((float)-j.Av.Pos[1], (float)(j.Plan.Sale.Elev + j.Av.Pos[2]), (float)-j.Av.Pos[0]); }
+        public float Rumbo() { if (j == null) Nueva(Modo.Despegue); return (float)(j.Av.O.Rumbo / M.D2R); }
 
         void Update()
         {
-            const double DT = 1 / 120.0; resto += Mathf.Min(Time.deltaTime, .1f);
-            while (resto >= DT) { resto -= DT; if (Auto.Puesto) Vuela(DT); else estable.Mano(DT, 0, 0, 0); Av.Paso(DT); if (!aire) { Torre.Paso(DT, situacion); Copiloto.Paso(DT); } }
-            Pantallas.Paso(Time.deltaTime); if ((pinta -= Time.deltaTime) < 0 && tablero != null && tablero.isActiveAndEnabled) { pinta = .05f; tablero.Pinta(Pantallas); }
-            if (!aire && (oye -= Time.deltaTime) < 0) { var m = Torre.Siguiente(); if (m != null) { actual = m; oye = Mathf.Min(9, 1.2f + m.Texto.Length * .055f); orden.Clear(); if (m.Opciones != null) for (int i = 0; i < m.Opciones.Length; i++) orden.Insert(Random.Range(0, orden.Count + 1), i); } else if (Copiloto.Voces.Count > 0) { voz = Copiloto.Voces.Dequeue(); oye = 1.6; } }
-            Coloca();
+            if (j == null) { Nueva(Modo.Despegue); menu = true; } ui.Lee(); float dt = Mathf.Min(Time.deltaTime, .1f); bool para = menu || j.Fin != null; if (menu) EnMenu(); else if (j.Fin != null) { if (ui.Toco("otra") || Input.GetKeyDown(KeyCode.Return)) Nueva(j.Modo); else if (ui.Toco("menu") || Input.GetKeyDown(KeyCode.Escape)) menu = true; } else Manda(dt);
+            if (!para) { j.Px = px; j.Py = py; j.Pie = pie; resto += dt; while (resto >= 1 / 120.0) { resto -= 1 / 120.0; j.Paso(1 / 120.0); } Habla(dt); if (j.Av.O.Tierra && !tierra) sonido?.Toque((float)(System.Math.Abs(j.Av.Golpe?.Fpm ?? 200) / 500)); tierra = j.Av.O.Tierra; }
+            if ((pinta -= Time.deltaTime) < 0 && tablero != null && tablero.isActiveAndEnabled) { pinta = .05f; tablero.Pinta(j.Pantallas); }
+            Coloca(); if (camara != null) camara.Mueve(menu ? Vector2.zero : ui.Mira, menu ? 0 : ui.Pellizca, (float)(-j.Av.O.Agl)); if (sonido != null) sonido.Lleva(j.Av, camara != null && camara.adentro, para);
         }
-
-        void Vuela(double dt)
+        void EnMenu()
         {
-            var (pies, nudos, flaps, tren) = Auto.Perfil(); Auto.Altitud = pies; Auto.Nudos = nudos; Av.Ctl.Flaps = flaps; Av.Ctl.Tren = tren ? 1 : 0; Auto.Paso(dt);
+            for (int i = 0; i < 3; i++) if (ui.Toco("m" + i) || Input.GetKeyDown(KeyCode.Alpha1 + i)) { Nueva((Modo)i); menu = false; camara?.Ponte(true); sonido?.Clic(); } if (ui.Toco("ayuda")) ayuda = !ayuda;
         }
-        /// <summary>Para ver las pantallas trabajando: pone el avión subiendo después del despegue, con el automático.</summary>
-        void AlAire()
+
+        void Manda(float dt)
         {
-            var p = plan.Sale; aire = true; Av.Pon(p.N0 + p.Un * 9000, p.E0 + p.Ue * 9000, p.Elev + 900, p.Rumbo, 118, .1, .9); Av.Ctl.Tren = Av.Tren = 0; estable.Reinicia(); Auto.Punto = 0; Auto.Vertical = ModoVertical.Senda; Auto.Nudos = 212; Auto.Altitud = 13000; Auto.Prende();
+            // palanca: flechas o WASD; en pantalla, el dedo. Abajo o S jala la nariz para arriba
+            float tx = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A) ? 1 : 0), ty = (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S) ? 1 : 0) - (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W) ? 1 : 0);
+            if (ui.Donde("palanca", out var p)) { var c = Centro(); px = Curva((p.x - c.x) / 46); py = Curva((p.y - c.y) / 46); } else { px = Mathf.MoveTowards(px, tx * .85f, dt * (tx == 0 ? 5 : 2.4f)); py = Mathf.MoveTowards(py, ty * .85f, dt * (ty == 0 ? 5 : 2.4f)); }
+            pie = Mathf.MoveTowards(pie, (Input.GetKey(KeyCode.X) ? 1 : 0) - (Input.GetKey(KeyCode.Z) ? 1 : 0), dt * 2.5f);
+            float g = (Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0); if (ui.Donde("gas", out var q)) { var r = RGas(); gas = Mathf.Clamp01((r.yMax - r.width / 2 - q.y) / (r.height - r.width)); j.Gas(gas); } else if (g != 0) { gas = Mathf.Clamp01(gas + g * dt * .55f); j.Gas(gas); } else if (j.Auto.GasPuesto) gas = (float)j.Av.Ctl.Gas;
+            j.Freno = ui.Aprieta("freno") || Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.B) ? 1 : 0; if (j.Freno > 0 && j.Av.O.Tierra && gas > 0 && j.Av.O.Gs > 20 && ui.Toco("freno")) { gas = 0; j.Gas(0); }
+            if (ui.Toco("fmas") || Input.GetKeyDown(KeyCode.F)) { j.Flaps(1); sonido?.Clic(); } if (ui.Toco("fmen") || Input.GetKeyDown(KeyCode.R)) { j.Flaps(-1); sonido?.Clic(); } if ((ui.Toco("tren") || Input.GetKeyDown(KeyCode.G)) && j.Tren()) sonido?.Tren(); if (ui.Toco("auto") || Input.GetKeyDown(KeyCode.P)) { j.Piloto(); sonido?.Clic(); }
+            if (ui.Toco("vista") || Input.GetKeyDown(KeyCode.C)) camara?.Ponte(!camara.adentro); if (ui.Toco("salir") || Input.GetKeyDown(KeyCode.Escape)) menu = true;
+            if (actual != null && actual.Opciones != null) for (int i = 0; i < orden.Count; i++) if (ui.Toco("op" + i) || Input.GetKeyDown(KeyCode.Alpha1 + i)) { var m = actual; int k = orden[i]; actual = null; oye = .2f; m.Contesta(k); break; }
+        }
+        static float Curva(float x) { x = Mathf.Clamp(x, -1, 1); return x * (.45f + .55f * Mathf.Abs(x)); }
+
+        void Habla(float dt)
+        {
+            if (actual != null && actual.Opciones != null && j.Torre.Esperando != actual) actual = null; if ((tDicho -= dt) < 0 && actual == null) dicho = ""; if ((oye -= dt) > 0) return;
+            if (actual == null) { var m = j.Torre.Siguiente(); if (m != null) { quien = m.De; dicho = m.Texto; oye = Mathf.Min(7, 1 + m.Texto.Length * .045f); tDicho = oye + 1.5f; if (m.Opciones != null) { actual = m; orden.Clear(); for (int i = 0; i < m.Opciones.Length; i++) orden.Insert(Random.Range(0, orden.Count + 1), i); } return; } }
+            if (actual == null && j.Copiloto.Voces.Count > 0) { quien = "COPILOTO"; dicho = j.Copiloto.Voces.Dequeue(); oye = 1.3f; tDicho = 2.6f; }
         }
 
-        /// <summary>Dónde queda el mundo con el avión en el cero, y su rumbo en grados. También los usa el armador de la escena.</summary>
-        public Vector3 Lugar() { if (Av == null) Prende(); return new Vector3((float)-Av.Pos[1], (float)(plan.Sale.Elev + Av.Pos[2]), (float)-Av.Pos[0]); }
-        public float Rumbo() { if (Av == null) Prende(); return (float)(Av.O.Rumbo / M.D2R); }
-
-        /// <summary>El origen viaja con el avión: así no tiembla a mil kilómetros de donde salió. Unity usa x al este, y arriba, z al norte.</summary>
+        /// <summary>El origen viaja con el avión: así no tiembla a mil kilómetros. Unity usa x al este, y arriba, z al norte.</summary>
         void Coloca()
         {
-            if (avion == null) return; var r = Av.O.R; var adelante = new Vector3((float)r[3], (float)-r[6], (float)r[0]); var arriba = new Vector3((float)-r[5], (float)r[8], (float)-r[2]);
-            avion.localPosition = Vector3.zero; if (adelante.sqrMagnitude > .1f) avion.localRotation = Quaternion.LookRotation(adelante, arriba); if (mundo != null) mundo.position = Lugar();
+            if (avion == null) return; var r = j.Av.O.R; var adelante = new Vector3((float)r[3], (float)-r[6], (float)r[0]); var arriba = new Vector3((float)-r[5], (float)r[8], (float)-r[2]); avion.localPosition = Vector3.zero; if (adelante.sqrMagnitude > .1f) avion.localRotation = Quaternion.LookRotation(adelante, arriba);
+            if (mundo != null) mundo.position = Lugar(); if (tren != null) { bool v = j.Av.Tren > .05; foreach (var g in tren) if (g != null && g.activeSelf != v) g.SetActive(v); }
         }
 
-        // pantalla de trabajo, solo para probar la radio; la definitiva va aparte
+        Rect RGas() => new Rect(ui.Izq + 14, 128, 40, 236); Vector2 Centro() => new Vector2(ui.W - ui.Der - 80, 300);
         void OnGUI()
         {
-            float e = Screen.height / 390f; GUI.matrix = Matrix4x4.Scale(new Vector3(e, e, 1)); float w = Screen.width / e; GUILayout.BeginArea(new Rect(w - 372, 8, 364, 374), GUI.skin.box);
-            if (aire) { GUILayout.Label($"Prueba en el aire   {Av.O.Ias / M.KT:F0} kt   {Av.O.Alt / M.FT:F0} pies"); GUILayout.EndArea(); return; }
-            if (GUILayout.Button("Probar en el aire")) AlAire(); GUILayout.Label($"{Torre.Frecuencia}   {Torre.Fase}   {Av.O.Ias / M.KT:F0} kt   {Av.O.Alt / M.FT:F0} pies"); if (actual != null) { GUILayout.Label($"{actual.De}: {actual.Texto}"); if (actual.Opciones != null && Torre.Esperando == actual) foreach (int i in orden) if (GUILayout.Button(actual.Opciones[i])) { var m = actual; actual = null; m.Contesta(i); break; } } if (voz != "") GUILayout.Label("Copiloto: " + voz);
-            if (Copiloto.Activa != null) foreach (var q in Copiloto.Activa.Renglones) GUILayout.Label((q.Hecho ? "✓ " : "•  ") + q.Pide);
-            GUILayout.FlexibleSpace(); GUILayout.BeginHorizontal(); Copiloto.Puertas = GUILayout.Toggle(Copiloto.Puertas, "Puertas"); Copiloto.CintasPuestas = GUILayout.Toggle(Copiloto.CintasPuestas, "Cinturones"); Copiloto.Transpondedor = GUILayout.Toggle(Copiloto.Transpondedor, "Transpondedor"); GUILayout.EndHorizontal(); GUILayout.BeginHorizontal(); foreach (var (id, t) in new[] { ("autorizacion", "Autorización"), ("remolque", "Remolque"), ("rodaje", "Rodaje"), ("listo", "Listo") }) if (GUILayout.Button(t)) Torre.Llama(id); GUILayout.EndHorizontal(); GUILayout.EndArea();
+            if (j == null) return; GUI.depth = 0; ui.Empieza(); if (menu) Menu(); else { Vuelo(); if (j.Fin != null) Final(); } ui.Acaba();
+        }
+        void Vuelo()
+        {
+            float w = ui.W, iz = ui.Izq + 14, de = w - ui.Der - 14; var o = j.Av.O; var a = j.Av; float cx = w / 2; ui.Tarjeta(new Rect(cx - 150, 8, 300, 36)); int i = 0; foreach (var (t, v) in new[] { ("nudos", $"{o.Ias / M.KT:F0}"), ("pies", $"{System.Math.Round(o.Alt / M.FT / 10) * 10:N0}"), ("rumbo", $"{j.Pantallas.Magnetico:000}"), ("pies/min", $"{System.Math.Round(o.Vs / M.FT * 60 / 50) * 50:N0}") }) { ui.Texto(new Rect(cx - 150 + i * 75, 9, 75, 12), t, 9, TextAnchor.MiddleCenter, false, 1); ui.Texto(new Rect(cx - 150 + i * 75, 20, 75, 22), v, 17, TextAnchor.MiddleCenter, true); i++; }
+            if (j.Guia != "") { float gw = Mathf.Min(330, w - 420); ui.Tarjeta(new Rect(cx - gw / 2, 49, gw, 34)); ui.Texto(new Rect(cx - gw / 2 + 10, 49, gw - 20, 34), j.Guia, 13, TextAnchor.MiddleCenter, true); }
+            ui.Boton("salir", new Rect(iz, 8, 58, 30), "Menú"); ui.Boton("vista", new Rect(iz + 64, 8, 78, 30), camara != null && camara.adentro ? "Ver afuera" : "Ver cabina", false, 11);
+            ui.Regla(RGas(), gas, $"{gas * 100:F0}"); ui.Texto(new Rect(iz - 8, 110, 56, 14), "Gas", 11, TextAnchor.MiddleCenter, true, 2); int f = 0; for (int k = 1; k < 4; k++) if (a.Ctl.Flaps > Avion737.Flaps[k] - .05) f = k; float bx = iz + 54;
+            ui.Tarjeta(new Rect(bx, 214, 92, 44)); ui.Boton("fmen", new Rect(bx + 3, 217, 27, 38), "−", false, 17); ui.Texto(new Rect(bx + 30, 217, 32, 14), "Flaps", 9, TextAnchor.MiddleCenter, false, 1); ui.Texto(new Rect(bx + 30, 230, 32, 24), Avion737.FlapsNombre[f], 16, TextAnchor.MiddleCenter, true); ui.Boton("fmas", new Rect(bx + 62, 217, 27, 38), "+", false, 17);
+            ui.Boton("tren", new Rect(bx, 267, 92, 44), "Tren", a.Ctl.Tren > .5, 14, System.Math.Abs(a.Tren - a.Ctl.Tren) > .03 ? "Moviendo" : a.Ctl.Tren > .5 ? "Abajo" : "Arriba"); ui.Boton("freno", new Rect(bx, 320, 92, 44), "Freno", ui.Aprieta("freno") || j.Freno > 0, 14, a.Ctl.Park ? "Puesto" : "Mantén");
+            var c = Centro(); ui.Palanca(new Rect(c.x - 66, c.y - 66, 132, 132), px, py); if (j.Modo != Modo.Aterrizaje) ui.Boton("auto", new Rect(c.x - 170, 320, 92, 44), "Piloto autom.", j.Auto.Puesto, 14, j.Auto.Puesto ? "Prendido" : "Apagado");
+            // radio
+            if (dicho != "" || actual != null) { float rw = Mathf.Min(300, w * .34f), al = ui.Alto(dicho, 12, rw - 20), y = 8, x = de - rw; int n = actual?.Opciones != null ? orden.Count : 0; var hs = new float[n]; float tot = 24 + al + 8; for (int k = 0; k < n; k++) { hs[k] = ui.Alto(actual.Opciones[orden[k]], 11, rw - 34) + 12; tot += hs[k] + 5; } if (n > 0) tot += 3; ui.Tarjeta(new Rect(x, y, rw, tot)); ui.Texto(new Rect(x + 10, y + 5, rw - 20, 15), n > 0 ? quien + "  ·  contesta" : quien, 10, TextAnchor.MiddleLeft, true, 3); ui.Texto(new Rect(x + 10, y + 21, rw - 20, al + 2), dicho, 12, TextAnchor.UpperLeft); y += 27 + al; for (int k = 0; k < n; k++) { ui.Boton("op" + k, new Rect(x + 8, y, rw - 16, hs[k]), "", false); ui.Texto(new Rect(x + 17, y, rw - 34, hs[k]), actual.Opciones[orden[k]], 11, TextAnchor.MiddleLeft); y += hs[k] + 5; } }
+        }
+        void Menu()
+        {
+            float w = ui.W, cx = w / 2, h = ayuda ? 356 : 292, y = (390 - h) / 2; ui.Tapa("nada", new Rect(0, 0, w, 390)); ui.Tarjeta(new Rect(cx - 215, y, 430, h), 16, .96f); ui.Texto(new Rect(cx - 195, y + 14, 390, 34), "LANDORISCO", 26, TextAnchor.MiddleCenter, true); ui.Texto(new Rect(cx - 195, y + 46, 390, 18), "737 MAX 8  ·  Ciudad de México", 12, TextAnchor.MiddleCenter, false, 1); y += 74;
+            var t = new[] { ("Despegar del AICM", "Pista 05 derecha, rumbo a Cancún"), ("Aterrizar en el AICM", "Seis millas de la pista, listo para bajar"), ("Ya en el aire", "Subiendo con piloto automático") }; for (int i = 0; i < 3; i++) { var r = new Rect(cx - 195, y, 390, 50); ui.Boton("m" + i, r, "", i == 0); ui.Texto(new Rect(r.x + 16, r.y + 6, 350, 20), t[i].Item1, 16, TextAnchor.MiddleLeft, true, i == 0 ? 2 : 0); ui.Texto(new Rect(r.x + 16, r.y + 27, 350, 16), t[i].Item2, 11, TextAnchor.MiddleLeft, false, i == 0 ? 2 : 1); y += 56; }
+            ui.Boton("ayuda", new Rect(cx - 70, y + 4, 140, 28), ayuda ? "Ocultar teclas" : "Ver teclas", false, 12); if (ayuda) ui.Texto(new Rect(cx - 200, y + 38, 400, 62), "Flechas o WASD: palanca (abajo jala, la nariz sube)   ·   E y Q: más y menos gas\nF y R: flaps   ·   G: tren   ·   Espacio: freno   ·   P: piloto automático\nC: cambiar vista   ·   Arrastra para mirar   ·   1, 2, 3: contestar a la torre", 11, TextAnchor.UpperCenter, false, 1);
+        }
+        void Final()
+        {
+            float cx = ui.W / 2, h = 128 + j.Notas.Count * 20 + (j.Choque ? 0 : 40), y = (390 - h) / 2; ui.Tapa("nada", new Rect(0, 0, ui.W, 390)); ui.Tarjeta(new Rect(cx - 190, y, 380, h), 16, .97f); ui.Texto(new Rect(cx - 180, y + 14, 360, 28), j.Fin, 21, TextAnchor.MiddleCenter, true); y += 46; if (!j.Choque) { ui.Texto(new Rect(cx - 180, y, 360, 36), $"{j.Puntos} de 100", 26, TextAnchor.MiddleCenter, true, 3); y += 40; }
+            foreach (var n in j.Notas) { ui.Texto(new Rect(cx - 180, y, 360, 18), n, 12, TextAnchor.MiddleCenter, false, 1); y += 20; } ui.Boton("otra", new Rect(cx - 160, y + 14, 150, 40), "Otra vez", true, 15); ui.Boton("menu", new Rect(cx + 10, y + 14, 150, 40), "Menú", false, 15);
         }
     }
 }

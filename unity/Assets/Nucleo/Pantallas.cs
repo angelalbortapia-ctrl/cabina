@@ -81,6 +81,8 @@ namespace Landorisco
         static string Num(double v, int n = 0) => v.ToString(n == 0 ? "0" : n == 1 ? "0.0" : "0.00", System.Globalization.CultureInfo.InvariantCulture);
         /// <summary>Declinación entre la salida y la llegada, según dónde vaya.</summary>
         double Decl { get { double t = M.Cl((av.Pos[1] - plan.Sale.E0) / (plan.Llega.E0 - plan.Sale.E0), 0, 1); return (plan.DecSale + (plan.DecLlega - plan.DecSale) * t) * M.D2R; } }
+        /// <summary>Rumbo de la brújula, en grados.</summary>
+        public double Magnetico => Math.Round(M.Vuelta(av.O.Rumbo - Decl) / M.D2R) % 360;
         static string Tres(double rad) { int g = (int)Math.Round(M.Vuelta(rad) / M.D2R) % 360; return g.ToString("000"); }
 
         void Horizonte(Lienzo l, double cx, double cy, double a, double b, double e)

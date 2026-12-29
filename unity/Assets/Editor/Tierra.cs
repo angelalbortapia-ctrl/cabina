@@ -36,7 +36,7 @@ namespace Landorisco.Editor
                 string r = AJ + "malla_" + nom + ".asset"; AssetDatabase.DeleteAsset(r); AssetDatabase.CreateAsset(m, r); var g = new GameObject(nom); g.transform.SetParent(raiz, false); g.AddComponent<MeshFilter>().sharedMesh = m; var re = g.AddComponent<MeshRenderer>(); re.sharedMaterials = mat[nom]; re.shadowCastingMode = nom == "casas" ? ShadowCastingMode.On : ShadowCastingMode.Off;
             }
             // cielo de nubes, luz de relleno del mismo cielo y bruma del Valle
-            var sk = AssetDatabase.LoadAssetAtPath<Material>(AJ + "cielo.mat"); if (sk == null) { sk = new Material(Shader.Find("Skybox/Panoramic")); AssetDatabase.CreateAsset(sk, AJ + "cielo.mat"); } sk.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(AR + "cielo.jpg")); sk.SetFloat("_Exposure", 1.25f); sk.SetFloat("_Mapping", 1); sk.SetFloat("_ImageType", 0); sk.SetFloat("_Rotation", 0); RenderSettings.skybox = sk;
+            var sk = AssetDatabase.LoadAssetAtPath<Material>(AJ + "cielo.mat"); if (sk == null) { sk = new Material(Shader.Find("Skybox/Panoramic")); AssetDatabase.CreateAsset(sk, AJ + "cielo.mat"); } sk.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>(AR + "cielo.jpg")); sk.SetFloat("_Exposure", 1.25f); sk.SetFloat("_Mapping", 1); sk.SetFloat("_ImageType", 0); sk.SetFloat("_Rotation", 90); RenderSettings.skybox = sk;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .000022f; RenderSettings.fogColor = new Color(.77f, .82f, .87f); return raiz;
         }
     }

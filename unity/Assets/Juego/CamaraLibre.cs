@@ -8,7 +8,7 @@ namespace Landorisco.Juego
     [RequireComponent(typeof(Camera))]
     public class CamaraLibre : MonoBehaviour
     {
-        public Transform avion, cabina; public GameObject fuselaje; public bool adentro; public static readonly Vector3 OJO = new Vector3(-.53f, 1.2f, 0); float ax = -38, ay = 9, d = 34, cx = 3, cy = 5, fov = 58; Camera cam;
+        public Transform avion, cabina; public GameObject fuselaje; public bool adentro; public static readonly Vector3 OJO = new Vector3(-.53f, 1.2f, 0); float ax = 0, ay = 8, d = 58, rumbo; bool listo; float cx = 3, cy = 5, fov = 58; Camera cam;
         void Awake() { cam = GetComponent<Camera>(); Cambia(adentro); }
         void Cambia(bool a) { adentro = a; Ambiente(a); if (cabina != null) cabina.gameObject.SetActive(a); if (fuselaje != null) fuselaje.SetActive(!a); }
         /// <summary>Adentro llega menos cielo: la luz de relleno es más baja y pareja que afuera.</summary>
@@ -17,16 +17,21 @@ namespace Landorisco.Juego
             RenderSettings.ambientMode = dentro ? AmbientMode.Trilight : AmbientMode.Skybox; RenderSettings.reflectionIntensity = dentro ? .35f : 1; if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset u) u.shadowDistance = dentro ? 7 : 140;
             if (dentro) { RenderSettings.ambientSkyColor = new Color(.90f, .92f, .94f); RenderSettings.ambientEquatorColor = new Color(.84f, .845f, .85f); RenderSettings.ambientGroundColor = new Color(.66f, .65f, .63f); }
         }
-        void LateUpdate()
+        public void Ponte(bool a) => Cambia(a);
+        /// <summary>El juego la llama en cada cuadro: cuánto arrastraste, cuánto pellizcaste y dónde está el piso.</summary>
+        public void Mueve(Vector2 arrastra, float pellizca, float piso)
         {
-            if (adentro && cabina != null) { transform.position = cabina.TransformPoint(OJO); transform.rotation = cabina.rotation * Quaternion.Euler(cy, cx, 0); cam.fieldOfView = fov; cam.nearClipPlane = .03f; }
-            else if (avion != null) { var g = avion.rotation * Quaternion.Euler(ay, 180 + ax, 0); var c = avion.position + Vector3.up * .6f; transform.position = c - g * Vector3.forward * d; if (transform.position.y < -2.6f) transform.position = new Vector3(transform.position.x, -2.6f, transform.position.z); transform.LookAt(c); cam.fieldOfView = 46; cam.nearClipPlane = .3f; }
-        }
-        void OnGUI()
-        {
-            GUI.depth = 10; float e = Screen.height / 390f; GUI.matrix = Matrix4x4.Scale(new Vector3(e, e, 1)); if (GUI.Button(new Rect(10, 10, 110, 34), adentro ? "Ver afuera" : "Ver cabina")) Cambia(!adentro);
-            var v = Event.current; if (v.type == EventType.MouseDrag) { if (adentro) { cx += v.delta.x * .22f; cy = Mathf.Clamp(cy + v.delta.y * .22f, -80, 75); } else { ax += v.delta.x * .4f; ay = Mathf.Clamp(ay + v.delta.y * .3f, -6, 85); } v.Use(); }
-            else if (v.type == EventType.ScrollWheel) { if (adentro) fov = Mathf.Clamp(fov + v.delta.y * 1.2f, 18, 80); else d = Mathf.Clamp(d * (1 + v.delta.y * .03f), 7, 400); v.Use(); }
+            float dt = Time.deltaTime; if (cam == null) return;
+            if (adentro && cabina != null)
+            {
+                cx = Mathf.Clamp(cx + arrastra.x * -.22f, -150, 150); cy = Mathf.Clamp(cy + arrastra.y * -.22f, -80, 75); fov = Mathf.Clamp(fov + pellizca * .22f, 18, 80);
+                transform.position = cabina.TransformPoint(OJO); transform.rotation = cabina.rotation * Quaternion.Euler(cy, cx, 0); cam.fieldOfView = fov; cam.nearClipPlane = .03f;
+            }
+            else if (avion != null)
+            {
+                ax += arrastra.x * .4f; ay = Mathf.Clamp(ay + arrastra.y * .3f, -6, 85); d = Mathf.Clamp(d * (1 + pellizca * .006f), 24, 400); float ru = avion.eulerAngles.y; if (!listo) { rumbo = ru; listo = true; } rumbo = Mathf.LerpAngle(rumbo, ru, 1 - Mathf.Exp(-dt * 2.2f));
+                var g = Quaternion.Euler(ay, rumbo + ax, 0); var c = avion.position + Vector3.up * 2.5f; var p = c - g * Vector3.forward * d; if (p.y < piso + 1.6f) p.y = piso + 1.6f; transform.position = p; transform.LookAt(c); cam.fieldOfView = 46; cam.nearClipPlane = .3f;
+            }
         }
     }
 }

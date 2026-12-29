@@ -94,3 +94,6 @@ import gzip
 with gzip.GzipFile(SA + '/mundo.bytes', 'wb', 9, mtime=0) as o:
     o.write(struct.pack('<i', len(MALLAS)))
     for nom, p, u, subs in MALLAS: b = nom.encode(); o.write(struct.pack('<i', len(b)) + b + struct.pack('<ii', len(p), len(subs)) + struct.pack(f'<{len(subs)}i', *[len(s) for s in subs]) + p.tobytes() + u.tobytes()); [o.write(s.tobytes()) for s in subs]; print(nom, len(p), [len(s) // 3 for s in subs])
+# ---------- la misma altura, en rejilla, para que el avión choque con lo que se ve
+gx, gz = np.meshgrid(np.linspace(W0[0], W1[0], 800), np.linspace(W0[1], W1[1], 560)); al_ = alto(gx, gz)
+with open(SA + '/alturas.bytes', 'wb') as o: o.write(struct.pack('<iiffff', 800, 560, W0[0], W0[1], W1[0], W1[1]) + np.clip(al_ * 5, -32000, 32000).round().astype('<i2').tobytes())

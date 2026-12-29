@@ -19,6 +19,10 @@ namespace Landorisco.Editor
         [MenuItem("Landorisco/Armar todo", false, 0)]
         static void Todo() { Proyecto(); Escena(); EditorUtility.DisplayDialog("Landorisco", "Listo, ya quedó armado.", "OK"); }
 
+        /// <summary>Arma y arranca de un jalón.</summary>
+        [MenuItem("Landorisco/Jugar", false, -10)]
+        static void Jugar() { if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; EditorUtility.DisplayDialog("Landorisco", "Ya paré el juego. Vuelve a darle a Jugar.", "OK"); return; } Proyecto(); Escena(); EditorApplication.isPlaying = true; }
+
         [MenuItem("Landorisco/1. Preparar proyecto", false, 20)]
         static void Proyecto()
         {
@@ -49,7 +53,7 @@ namespace Landorisco.Editor
             // la cabina va dentro del avión, en su lugar; de adentro se esconde el fuselaje y de afuera se esconde ella
             var cab = new GameObject("Cabina 737").transform; cab.SetParent(av.transform, false); cab.localPosition = new Vector3(0, -.39f, 15.7f); Cuerpo(cab);
 Tabla(cab, "tablero", new Vector3(0, .68f, .955f), new Vector3(-75, 0, 0)); Tabla(cab, "mcp", new Vector3(0, 1.04f, .73f), new Vector3(-84, 0, 0)); Tabla(cab, "efis", new Vector3(-.477f, 1.04f, .73f), new Vector3(-84, 0, 0)); Tabla(cab, "efis", new Vector3(.477f, 1.04f, .73f), new Vector3(-84, 0, 0)); Tabla(cab, "cdus", new Vector3(0, .485f, .77f), new Vector3(-15, 0, 0)); Tabla(cab, "pedestal", new Vector3(0, .46f, -.07f), new Vector3(-6, 0, 0)); Tabla(cab, "techo", new Vector3(0, 1.66f, .12f), new Vector3(-152, 0, 0));
-            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; v.tablero = Pantallas(cab.gameObject); var cam = Camera.main.gameObject.AddComponent<CamaraLibre>(); cam.avion = av.transform; cam.cabina = cab; cam.fuselaje = cu; cam.gameObject.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = true; var vo = new GameObject("Tono").AddComponent<Volume>(); vo.isGlobal = true; vo.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(AJ + "/Tono.asset") ?? Tono();
+            var v = new GameObject("Vuelo").AddComponent<VueloVivo>(); v.avion = av.transform; v.tablero = Pantallas(cab.gameObject); var cam = Camera.main.gameObject.AddComponent<CamaraLibre>(); cam.avion = av.transform; cam.cabina = cab; cam.fuselaje = cu; v.camara = cam; v.sonido = v.gameObject.AddComponent<Sonido>(); v.relieve = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Arte/Mundo/alturas.bytes"); var tr = new List<GameObject>(); foreach (Transform h in cu.GetComponentsInChildren<Transform>()) { string n = h.name.Split('.')[0]; if (n == "trm" || n == "trn" || n == "pun" || n == "llp" || n == "lln") tr.Add(h.gameObject); } v.tren = tr.ToArray(); cam.adentro = true; cam.gameObject.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing = true; var vo = new GameObject("Tono").AddComponent<Volume>(); vo.isGlobal = true; vo.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(AJ + "/Tono.asset") ?? Tono();
             v.mundo = Tierra.Arma(); v.mundo.position = v.Lugar(); av.transform.rotation = Quaternion.Euler(0, v.Rumbo(), 0); Camera.main.farClipPlane = 160000;
             var sol = Object.FindAnyObjectByType<Light>(); sol.transform.eulerAngles = new Vector3(36, 310, 0); sol.intensity = 2.1f; sol.color = new Color(1, .95f, .87f); sol.shadows = LightShadows.Soft; EditorSceneManager.SaveScene(es, "Assets/Prueba.unity");
         }

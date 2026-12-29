@@ -27,6 +27,12 @@ namespace Landorisco
         public string Pasos => string.Join(">", hechos); readonly List<string> hechos = new List<string>(); readonly HashSet<string> dicho = new HashSet<string>();
         double t, tEsp, tCharla = 25; readonly Random azar; readonly Avion737 av; string com, quien; int viento, nudosV; string qnhDe, qnhA; double autorizada;
         public Torre(Plan p, Avion737 a, int semilla = 1, int vientoDe = 60, int vientoKt = 8) { P = p; av = a; azar = new Random(semilla); viento = vientoDe; nudosV = vientoKt; Pon(P.De.Autorizacion, "AUTORIZACIONES MÉXICO"); qnhDe = "30.24"; qnhA = "29.92"; }
+        /// <summary>Para empezar ya alineado en la pista: lo de la puerta y el rodaje se da por hecho.</summary>
+        public void EnCabecera() { Autorizado = RemolqueOk = RodajeOk = CruceOk = true; Fase = Fase.EnPista; Pon(P.De.Torre, "TORRE MÉXICO"); }
+        /// <summary>Para empezar volando: ya con Salidas y con altitud autorizada.</summary>
+        public void EnElAire() { EnCabecera(); DespegueOk = true; Fase = Fase.Subida; autorizada = 13000; }
+        /// <summary>Para empezar en final al AICM, ya autorizado a aterrizar.</summary>
+        public void EnFinal() { EnCabecera(); Fase = Fase.Final; AterrizajeOk = true; Dice(quien, $"{Yo}, {Viento}, autorizado a aterrizar, pista {Voz.Pista(P.Sale.Id)}."); Dice("TÚ", $"Autorizado a aterrizar, {Voz.Pista(P.Sale.Id)}, {Yo}."); }
         void Pon(string f, string q) { com = Frecuencia = f; quien = q; }
         string Yo => P.Hablado;
         static string Numero(int n) => n < 10 ? Voz.Cifras(n.ToString()) : Voz.Cifras(n.ToString("00"));
