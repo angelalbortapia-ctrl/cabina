@@ -27,6 +27,8 @@ namespace Landorisco
             };
         }
         static Renglon R(string p, string r, Func<bool> f) => new Renglon { Pide = p, Respuesta = r, Listo = f }; static Lista L(string n, params Renglon[] r) { var l = new Lista { Nombre = n }; l.Renglones.AddRange(r); return l; }
+        /// <summary>El avión se puso otra vez en final: vuelve a cantar todo.</summary>
+        public void Olvida() { ya.Clear(); Activa = null; agl0 = 1e9; toque = -1; tAviso = 0; subio = true; Voces.Clear(); }
         void Canta(string id, string txt) { if (ya.Add(id)) Voces.Enqueue(txt); }
         void Avisa(string id, string txt) { if (tAviso > 0 && ya.Contains("a-" + id)) return; ya.Add("a-" + id); tAviso = 9; Avisos.Add(id); Voces.Enqueue(txt); }
 

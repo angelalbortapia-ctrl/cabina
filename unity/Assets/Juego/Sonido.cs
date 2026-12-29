@@ -6,7 +6,7 @@ namespace Landorisco.Juego
     /// <summary>Motores, viento, rodada y golpes, hechos con cuentas: no usa grabaciones de nadie.</summary>
     public class Sonido : MonoBehaviour
     {
-        AudioSource voz, ronco, silbo, viento, rueda, golpe; AudioClip cToque, cTren, cClic; const int F = 32000;
+        AudioSource voz, ronco, silbo, viento, rueda, golpe, alarma; AudioClip cToque, cTren, cClic, cBien, cFoto; const int F = 32000;
         static AudioClip Haz(string n, double seg, Func<int, int, float> f) { int m = (int)(F * seg); var d = new float[m]; for (int i = 0; i < m; i++) d[i] = f(i, m); var c = AudioClip.Create(n, m, 1, F, false); c.SetData(d, 0); return c; }
         /// <summary>Ruido filtrado que cierra sin brinco: el final se funde con el principio.</summary>
         static AudioClip Ruido(string n, double seg, double bajo, double alto, float fuerza, int semilla)
@@ -19,10 +19,13 @@ namespace Landorisco.Juego
         {
             ronco = Pon(Ruido("ronco", 5, 28, 210, .95f, 3)); viento = Pon(Ruido("viento", 5, 300, 2600, .8f, 5)); rueda = Pon(Ruido("rueda", 3, 20, 95, .95f, 9));
             silbo = Pon(Haz("silbo", 2, (i, m) => { double t = i / (double)F; float v = 0; foreach (var (h, a) in new[] { (420, .5), (840, .26), (1263, .16), (2105, .10), (2940, .05) }) v += (float)(a * Math.Sin(6.283185307 * h * t + .6 * Math.Sin(6.283185307 * 3 * t))); return v * .5f; })); golpe = Pon(null, false); golpe.volume = 1; voz = Pon(null, false); voz.priority = 0; var r = new System.Random(2);
-            cToque = Haz("toque", .7, (i, m) => { double t = i / (double)F; return (float)((Math.Sin(6.2832 * 52 * t) * Math.Exp(-t * 11) + (r.NextDouble() * 2 - 1) * .5 * Math.Exp(-t * 7) * (.6 + .4 * Math.Sin(6.2832 * 700 * t))) * .8); }); cTren = Haz("tren", 1.1, (i, m) => { double t = i / (double)F; return (float)((Math.Sin(6.2832 * 74 * t) * .3 + (r.NextDouble() * 2 - 1) * .16) * Math.Min(1, t * 9) * Math.Exp(-Math.Max(0, t - .7) * 12) + (t > .8 ? Math.Sin(6.2832 * 60 * t) * Math.Exp(-(t - .8) * 30) * .8 : 0)); }); cClic = Haz("clic", .05, (i, m) => (float)((r.NextDouble() * 2 - 1) * Math.Exp(-i / (double)F * 160) * .5));
+            cToque = Haz("toque", .7, (i, m) => { double t = i / (double)F; return (float)((Math.Sin(6.2832 * 52 * t) * Math.Exp(-t * 11) + (r.NextDouble() * 2 - 1) * .5 * Math.Exp(-t * 7) * (.6 + .4 * Math.Sin(6.2832 * 700 * t))) * .8); }); cTren = Haz("tren", 1.1, (i, m) => { double t = i / (double)F; return (float)((Math.Sin(6.2832 * 74 * t) * .3 + (r.NextDouble() * 2 - 1) * .16) * Math.Min(1, t * 9) * Math.Exp(-Math.Max(0, t - .7) * 12) + (t > .8 ? Math.Sin(6.2832 * 60 * t) * Math.Exp(-(t - .8) * 30) * .8 : 0)); }); cBien = Haz("bien", .5, (i, m) => { double t = i / (double)F; float N(double f, double a) => t < a ? 0 : (float)(Math.Sin(6.2832 * f * (t - a)) * Math.Exp(-(t - a) * 9)); return (N(660, 0) + N(990, .11)) * .32f; }); cFoto = Haz("foto", .16, (i, m) => { double t = i / (double)F; return (float)((r.NextDouble() * 2 - 1) * (Math.Exp(-t * 90) + (t > .07 ? .8 * Math.Exp(-(t - .07) * 110) : 0)) * .6); });
+            // la campana de fuego: dos tonos que se turnan
+            alarma = Pon(Haz("alarma", 1, (i, m) => { double t = i / (double)F, u = t % .125; return (float)(Math.Sin(6.2832 * (t % .25 < .125 ? 1480 : 1240) * t) * Math.Exp(-u * 16) * .5); })); cClic = Haz("clic", .05, (i, m) => (float)((r.NextDouble() * 2 - 1) * Math.Exp(-i / (double)F * 160) * .5));
         }
         public void Habla(AudioClip c, bool cerca) { voz.Stop(); voz.clip = c; voz.volume = cerca ? 1 : .9f; voz.Play(); }
         public void Calla() { if (voz != null) voz.Stop(); }
+        public void Bien() => golpe.PlayOneShot(cBien, .7f); public void Foto() => golpe.PlayOneShot(cFoto, .9f); public void Alarma(bool si) { if (alarma != null) alarma.volume = si ? .22f : 0; }
         public void Toque(float f) => golpe.PlayOneShot(cToque, Mathf.Clamp01(f)); public void Tren() => golpe.PlayOneShot(cTren, .6f); public void Clic() => golpe.PlayOneShot(cClic, .5f);
         public void Lleva(Avion737 a, bool adentro, bool pausa)
         {

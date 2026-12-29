@@ -3,7 +3,7 @@
 import sys, os, subprocess, numpy as np; from scipy.signal import butter, sosfilt, resample_poly; import soundfile as sf
 AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ + '/../../traspaso/voz'); import graba as G; OUT = AQ + '/../Assets/Arte/Voces'; os.makedirs(OUT, exist_ok=True); CR = '/tmp/crudo_u'; os.makedirs(CR, exist_ok=True); SR = 22050
 # quién: voz (0 a 4 de mujer, 5 a 9 de hombre), velocidad y qué tan sucio llega su radio (None, sin radio)
-V = dict(tu=(9, 1.18, .35), co=(5, 1.15, None), au=(1, 1.16, .5), te=(6, 1.22, .55), to=(7, 1.2, .5), sa=(3, 1.2, .5), ce=(8, 1.18, .7), me=(6, 1.14, .8), ap=(2, 1.2, .55), tc=(8, 1.22, .5), tr=(1, 1.22, .55), ot=(7, 1.28, .9)); rn = np.random.default_rng(1)
+V = dict(tu=(9, 1.18, .35), co=(5, 1.15, None), au=(1, 1.16, .5), te=(6, 1.22, .55), to=(7, 1.2, .5), sa=(3, 1.2, .5), ce=(8, 1.18, .7), me=(6, 1.14, .8), ap=(2, 1.2, .55), tc=(8, 1.22, .5), tr=(1, 1.22, .55), ot=(7, 1.28, .9), **{'in': (6, 1.1, None)}); rn = np.random.default_rng(1)
 def texto(t):
     for a, b in (('I L S', 'i ele ese'), ('Mérida', 'Mérida'), ('V uno', 'Ve uno')): t = t.replace(a, b)
     t = t[0].upper() + t[1:]; return t if t[-1] in '.?!' else t + '.'
@@ -15,6 +15,7 @@ if __name__ == '__main__':
     L = [l.rstrip('\n').split('\t') for l in open(sys.argv[1], encoding='utf8')]; t = G.sup(); hay = {k + '.ogg' for k, _ in L}; [os.remove(f'{OUT}/{f}') for f in os.listdir(OUT) if f.endswith('.ogg') and f not in hay]; seg = 0
     for i, (k, q) in enumerate(L):
         r = k[:2]; sid, vel, ru = V[r]; f = f'{CR}/{k}.npy'; g = f'{OUT}/{k}.ogg'
+        if os.path.exists(g): continue
         if r == 'ot': sid, vel = ((7, 1.28), (8, 1.24), (6, 1.3), (3, 1.26), (9, 1.3))[sum(map(ord, q[-16:-6])) % 5]
         if not os.path.exists(f): a, sr = G.di(t, texto(q), sid, vel); np.save(f, resample_poly(np.asarray(a, 'f8'), SR, sr).astype('f4'))
         x = np.load(f).astype('f8'); e = np.sqrt(np.convolve(x * x, np.ones(220) / 220, 'same')); w = np.flatnonzero(e > e.max() * .012); x = x[max(0, w[0] - 300):w[-1] + 1500]; x[-1200:] *= np.linspace(1, 0, 1200); x *= .15 / np.sqrt(np.mean(x * x)); y = np.tanh(x * 1.1) if ru is None else radio(x, ru); seg += len(y) / SR; ogg(y, g)

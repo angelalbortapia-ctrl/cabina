@@ -33,6 +33,8 @@ namespace Landorisco
         public void EnElAire() { EnCabecera(); DespegueOk = true; Fase = Fase.Subida; autorizada = 13000; }
         /// <summary>Para empezar en final al AICM, ya autorizado a aterrizar.</summary>
         public void EnFinal(bool cancun = false) { EnCabecera(); if (cancun) Pon(P.A.Torre, "TORRE CANCÚN"); var p = cancun ? P.Llega : P.Sale; Fase = Fase.Final; AterrizajeOk = true; Dice(quien, $"{Yo}, {(cancun ? "viento uno uno cero grados, uno dos nudos" : Viento)}, autorizado a aterrizar, pista {Voz.Pista(p.Id)}."); Dice("TÚ", $"Autorizado a aterrizar, {Voz.Pista(p.Id)}, {Yo}."); }
+        /// <summary>En las lecciones y emergencias la torre no lleva el vuelo; solo sabe en qué va, para que el copiloto cante lo suyo.</summary>
+        public void Mudo(Fase f) { Autorizado = RemolqueOk = RodajeOk = CruceOk = DespegueOk = AterrizajeOk = true; Fase = f; Cola.Clear(); }
         void Pon(string f, string q) { com = Frecuencia = f; quien = q; }
         string Yo => P.Hablado;
         static string Numero(int n) => n < 10 ? Voz.Cifras(n.ToString()) : Voz.Cifras(n.ToString("00"));

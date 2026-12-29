@@ -8,7 +8,8 @@ namespace Landorisco
     /// </summary>
     public class Estable
     {
-        public readonly Avion737 Av; public double Cabeceo, Alabeo; double iE, iA, iT, rp, rq, vt = -1, ve; bool sx, sy;
+        public readonly Avion737 Av; public double Cabeceo, Alabeo; /// <summary>Deja llegar a la pérdida; solo para practicarla.</summary>
+        public bool Libre; double iE, iA, iT, rp, rq, vt = -1, ve; bool sx, sy;
         public Estable(Avion737 av) { Av = av; Reinicia(); }
         public void Reinicia() { var o = Av.O; iE = o.Tierra ? 0 : M.Cl(Av.Ctl.Comp, -.9, .9); iA = iT = rp = rq = ve = 0; vt = -1; Cabeceo = o.Cabeceo; Alabeo = o.Alabeo; }
 
@@ -23,7 +24,7 @@ namespace Landorisco
             bool ax = Math.Abs(px) > .03, ay = Math.Abs(py) > .03; if (sx && !ax) Alabeo = o.Alabeo + w[0] * .16; if (sy && !ay) Cabeceo = o.Cabeceo - ve + w[1] * .22; sx = ax; sy = ay;
             if (ax) { rx = px * .26 * fr; if (Alabeo * px > 0) rx *= M.Cl((1.05 - Math.Abs(Alabeo)) / .3, 0, 1); rp += (rx - rp) * Math.Min(1, dt / .42); rx = rp; Alabeo = M.Cl(Alabeo + rx * dt, -1.05, 1.05); }
             else if (Math.Abs(rp) > .01) { rp *= Math.Exp(-dt / .42 * 1.4); rx = rp; } else if (Math.Abs(Alabeo) < .07) Alabeo *= Math.Exp(-dt * 1.5);
-            if (o.Aviso > .4 || o.Perdida > .1) Cabeceo = Math.Min(Cabeceo, o.Cabeceo - .05); if (!ay) Cabeceo += (M.Cl(Cabeceo, -.055, .17) - Cabeceo) * Math.Min(1, dt * .5);
+            if (!Libre && (o.Aviso > .4 || o.Perdida > .1)) Cabeceo = Math.Min(Cabeceo, o.Cabeceo - .05); if (!ay) Cabeceo += (M.Cl(Cabeceo, -.055, .17) - Cabeceo) * Math.Min(1, dt * .5);
             // suelto, la nariz sigue a la velocidad como en un avión compensado
             double v = 0; if (ay || vt < 0 || o.Agl < 40) vt = o.Ias; else v = M.Cl((o.Ias - vt) * .0050, -.10, .08); ve += (v - ve) * Math.Min(1, dt * 1.1);
             ry += M.G / Math.Max(Avion737.VMin, o.Tas) * Math.Sin(o.Alabeo) * Math.Tan(M.Cl(o.Alabeo, -1.1, 1.1)); Superficies(dt, Cabeceo + ve, rx, ry, pie);
@@ -47,7 +48,7 @@ namespace Landorisco
             var o = Av.O; var c = Av.Ctl; var w = Av.W; double ep = cab - o.Cabeceo; iE = M.Cl(iE + 1.0 * ep * dt, -.9, .9); c.Comp = iE; c.Cabeceo = M.Cl(4.6 * ep - 5.2 * (w[1] - ry), -1, 1);
             double ea = Alabeo - o.Alabeo; iA = M.Cl(iA + .35 * ea * dt, -.3, .3); c.Alabeo = M.Cl(4.2 * ea - 2.2 * (w[0] - rx) + rx * .55 + iA, -1, 1);
             double wz = M.G / Math.Max(Avion737.VMin, o.Tas) * Math.Sin(o.Alabeo) * Math.Cos(o.Cabeceo); iT = M.Cl(iT + .7 * o.Beta * dt, -.9, .9); c.Timon = M.Cl(pie + .42 * c.Alabeo + 1.6 * o.Beta + iT - 3.2 * (w[2] - wz), -1, 1);
-            double pe = M.Suave(.12, .4, o.Perdida); if (pe > 0) { c.Alabeo *= 1 - .95 * pe; c.Timon = M.Cl(c.Timon * (1 - pe) - pe * 2.6 * w[2], -1, 1); iA *= 1 - pe * dt * 4; iT *= 1 - pe * dt * 4; c.Comp = iE * (1 - pe); c.Cabeceo = Math.Min(c.Cabeceo, .1 - .5 * pe); Cabeceo = Math.Min(Cabeceo, o.Cabeceo); }
+            double pe = Libre ? 0 : M.Suave(.12, .4, o.Perdida); if (pe > 0) { c.Alabeo *= 1 - .95 * pe; c.Timon = M.Cl(c.Timon * (1 - pe) - pe * 2.6 * w[2], -1, 1); iA *= 1 - pe * dt * 4; iT *= 1 - pe * dt * 4; c.Comp = iE * (1 - pe); c.Cabeceo = Math.Min(c.Cabeceo, .1 - .5 * pe); Cabeceo = Math.Min(Cabeceo, o.Cabeceo); }
         }
     }
 

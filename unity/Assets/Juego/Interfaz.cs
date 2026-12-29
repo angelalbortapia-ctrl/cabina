@@ -4,12 +4,12 @@ using UnityEngine;
 
 namespace Landorisco.Juego
 {
-    /// <summary>Dedos, ratón y teclas; y los dibujos planos de encima. Todo se mide en una pantalla de 390 de alto.</summary>
+    /// <summary>Dedos, ratón y teclas; y los dibujos planos de encima. Todo se mide en una pantalla cuyo lado corto es de 390, parada o acostada.</summary>
     public class Interfaz
     {
         struct Zona { public string Id; public Rect R; } struct Dedo { public Vector2 P, D; public bool Baja, Sube; }
         readonly List<Zona> zonas = new List<Zona>(), listas = new List<Zona>(); readonly Dictionary<int, string> due = new Dictionary<int, string>(); readonly Dictionary<int, Vector2> ult = new Dictionary<int, Vector2>(); readonly Dictionary<int, Dedo> dedos = new Dictionary<int, Dedo>(); readonly HashSet<string> toques = new HashSet<string>(), fijos = new HashSet<string>();
-        public float E => Screen.height / 390f; public float W => Screen.width / E; public float Izq => Screen.safeArea.xMin / E; public float Der => (Screen.width - Screen.safeArea.xMax) / E; public Vector2 Mira; public float Pellizca;
+        public float E => Mathf.Min(Screen.width, Screen.height) / 390f; public float W => Screen.width / E; public float H => Screen.height / E; public bool Parado => Screen.height > Screen.width; public float Arr => (Screen.height - Screen.safeArea.yMax) / E; public float Aba => Screen.safeArea.yMin / E; public float Izq => Screen.safeArea.xMin / E; public float Der => (Screen.width - Screen.safeArea.xMax) / E; public Vector2 Mira; public float Pellizca;
         readonly Dictionary<string, Vector2> dedoEn = new Dictionary<string, Vector2>(); Vector2? dos;
 
         /// <summary>Una vez por cuadro, antes de leer nada.</summary>
@@ -39,9 +39,14 @@ namespace Landorisco.Juego
         /// <summary>Botón; prendido va en color. Se entera del toque en Toco(id).</summary>
         public void Boton(string id, Rect r, string s, bool on = false, int z = 12, string abajo = null)
         {
-            if (!pinta) return; zonas.Add(new Zona { Id = id, R = new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6) }); bool ap = Aprieta(id); Caja(new Rect(r.x, r.y + 1.5f, r.width, r.height), new Color(0, 0, 0, .15f), 9); Caja(r, on ? Marca : ap ? new Color(.86f, .84f, .79f, .97f) : Hoja, 9);
+            if (!pinta) return; zonas.Add(new Zona { Id = id, R = new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6) }); bool ap = Aprieta(id); Caja(new Rect(r.x, r.y + 1.5f, r.width, r.height), new Color(0, 0, 0, .15f), 9); Caja(r, on ? Marca : ap ? new Color(.86f, .84f, .79f, .97f) : new Color(1, 1, .995f, .96f), 9);
             if (abajo == null) Texto(r, s, z, TextAnchor.MiddleCenter, true, on ? 2 : 0); else { Texto(new Rect(r.x, r.y + 4, r.width, r.height * .42f), s, 10, TextAnchor.MiddleCenter, false, on ? 2 : 1); Texto(new Rect(r.x, r.y + r.height * .44f, r.width, r.height * .46f), abajo, z, TextAnchor.MiddleCenter, true, on ? 2 : 0); }
         }
+        /// <summary>Velo de color sobre toda la pantalla: para fundir, avisar o tomar la foto.</summary>
+        public void Velo(Color c) { if (pinta && c.a > .004f) GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, 0); }
+        public void Raya(Rect r, Color c, float ra = 0) { if (pinta) Caja(r, c, ra); }
+        public void Foto(Rect r, Texture t) { if (pinta && t != null) GUI.DrawTexture(r, t, ScaleMode.ScaleAndCrop, true, 0, Color.white, 0, 6); }
+        public static Color Fuerte => Marca; public static Color Acento => Cobre;
         public void Tapa(string id, Rect r) { if (pinta) zonas.Add(new Zona { Id = id, R = r }); }
         public void Palanca(Rect r, float x, float y) { if (!pinta) return; Tapa("palanca", new Rect(r.x - 14, r.y - 14, r.width + 28, r.height + 28)); float m = r.width / 2; Caja(r, new Color(Hoja.r, Hoja.g, Hoja.b, .42f), m); Caja(new Rect(r.x + m - 1, r.y + 10, 2, r.height - 20), new Color(0, 0, 0, .10f), 1); Caja(new Rect(r.x + 10, r.y + m - 1, r.width - 20, 2), new Color(0, 0, 0, .10f), 1); var c = new Rect(r.x + m - 23 + x * (m - 20), r.y + m - 23 + y * (m - 20), 46, 46); Caja(new Rect(c.x, c.y + 2, 46, 46), new Color(0, 0, 0, .2f), 23); Caja(c, Marca, 23); }
         public void Regla(Rect r, float v, string s) { if (!pinta) return; Tapa("gas", new Rect(r.x - 12, r.y - 10, r.width + 24, r.height + 20)); Tarjeta(r, r.width / 2, .8f); float h = (r.height - r.width) * v; Caja(new Rect(r.x + 5, r.yMax - r.width + 5 - h, r.width - 10, h + r.width - 10), new Color(Cobre.r, Cobre.g, Cobre.b, .35f), r.width / 2 - 5); var c = new Rect(r.x + 3, r.yMax - r.width + 3 - h, r.width - 6, r.width - 6); Caja(c, Marca, c.width / 2); Texto(c, s, 12, TextAnchor.MiddleCenter, true, 2); }

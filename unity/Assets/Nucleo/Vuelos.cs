@@ -19,6 +19,10 @@ namespace Landorisco
         { Id = id; (N0, E0) = m.A(lat0, lon0); var (n, e) = m.A(lat1, lon1); Largo = M.Hip(n - N0, e - E0); Un = (n - N0) / Largo; Ue = (e - E0) / Largo; Elev = elevPies * M.FT; Rumbo = M.Vuelta(Math.Atan2(Ue, Un)); }
         /// <summary>Avance desde el umbral y desvío a la derecha del eje, en metros.</summary>
         public (double s, double t) En(double n, double e) { double a = n - N0, b = e - E0; return (a * Un + b * Ue, b * Un - a * Ue); }
+        Pista() { } /// <summary>El punto que queda a s metros del umbral y t a la derecha.</summary>
+        public (double n, double e) De(double s, double t) => (N0 + Un * s - Ue * t, E0 + Ue * s + Un * t);
+        /// <summary>La misma pista por el otro lado.</summary>
+        public Pista AlReves(string id) => new Pista { Id = id, N0 = N0 + Un * Largo, E0 = E0 + Ue * Largo, Un = -Un, Ue = -Ue, Largo = Largo, Elev = Elev, Rumbo = M.Vuelta(Rumbo + Math.PI) };
         /// <summary>Altura de la senda de tres grados, para tocar a 300 metros del umbral.</summary>
         public double Senda(double s) => Elev + Avion737.Alto + Math.Max(0, 300 - s) * Math.Tan(3 * M.D2R);
     }
