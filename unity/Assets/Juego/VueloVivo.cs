@@ -85,7 +85,7 @@ namespace Landorisco.Juego
         /// <summary>Dónde cae un lugar en la pantalla; falso si queda atrás.</summary>
         bool EnPantalla(double n, double e, double h, out Vector2 p) { p = Vector2.zero; var c = Camera.main; if (c == null) return false; var v = c.WorldToViewportPoint(Aqui(n, e, h)); p = new Vector2(v.x * ui.W, (1 - v.y) * ui.H); return v.z > 0; }
         void Dispara() { var l = j.R.Lugar; if (l == null) return; bool ve = EnPantalla(l.Value.n, l.Value.e, l.Value.h, out var p); var r = Visor(); sonido?.Foto(); if (j.R.Toma((p.x - r.center.x) / (r.width / 2), (p.y - r.center.y) / (r.height / 2), ve)) StartCoroutine(Retrata()); else velo = .35f; }
-        IEnumerator Retrata() { sinHud = true; yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); if (t != null) fotos.Add(t); sinHud = false; velo = .8f; }
+        IEnumerator Retrata() { sinHud = true; yield return new WaitForEndOfFrame(); var t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); t.Apply(); fotos.Add(t); sinHud = false; velo = .8f; }
 
         // ---------- voces
         void Platica(float dt)
