@@ -33,6 +33,7 @@ namespace Landorisco.Juego
         public void Bache(float f) => golpe.PlayOneShot(cBache, Mathf.Clamp01(f)); public void Toque(float f) => golpe.PlayOneShot(cToque, Mathf.Clamp01(f)); public void Tren() => golpe.PlayOneShot(cTren, .6f); public void Clic() => golpe.PlayOneShot(cClic, .5f);
         public void Lleva(Avion737 a, bool adentro, bool pausa)
         {
+            if (voz == null || aire == null) { Cambio(true); return; } // el código se recargó a media partida
             float k = Time.unscaledDeltaTime * 6, n = (float)((a.Motores[0].N1 + a.Motores[1].N1) / 200), v = (float)Math.Min(1.2, a.O.Ias / 150), ad = adentro ? 1 : 0, s = pausa ? 0 : voz.isPlaying ? .34f : 1; if (pausa && voz.isPlaying) voz.Pause(); else if (!pausa) voz.UnPause(); void Va(AudioSource q, float vol, float t) { q.volume = Mathf.Lerp(q.volume, vol * s, k); q.pitch = Mathf.Lerp(q.pitch, t, k); }
             Va(ronco, (.10f + n * n * .85f) * (adentro ? .62f : 1), .65f + n * .75f); Va(silbo, (.03f + n * .10f) * (adentro ? .55f : 1), .45f + n * 1.05f); Va(aire, .10f * ad, 1); Va(viento, v * v * .42f * (.55f + .45f * ad), .7f + v * .5f); Va(rueda, a.O.Tierra ? Mathf.Min(1, (float)a.O.Gs / 45) * .8f : 0, .6f + (float)a.O.Gs / 90);
         }

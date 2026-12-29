@@ -21,7 +21,7 @@ namespace Landorisco.Editor
 
         /// <summary>Arma y arranca de un jalón.</summary>
         [MenuItem("Landorisco/Jugar", false, -10)]
-        static void Jugar() { if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; EditorUtility.DisplayDialog("Landorisco", "Ya paré el juego. Vuelve a darle a Jugar.", "OK"); return; } Proyecto(); Escena(); Nitido(); EditorApplication.isPlaying = true; }
+        static void Jugar() { EditorPrefs.SetInt("ScriptCompilationDuringPlay", 1); EditorPrefs.SetInt("kAutoRefreshMode", 2); /* si llegan archivos nuevos mientras juegas, esperan a que pares */ if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; EditorUtility.DisplayDialog("Landorisco", "Ya paré el juego. Vuelve a darle a Jugar.", "OK"); return; } Proyecto(); Escena(); Nitido(); EditorApplication.isPlaying = true; }
 
         /// <summary>El visor de Unity trae prendido "Low Resolution Aspect Ratios": en una pantalla Retina dibuja a la mitad y estira. Aquí se apaga, y el juego llena la ventana al arrancar.</summary>
         static void Nitido()
