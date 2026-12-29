@@ -2,7 +2,7 @@
 # La lista L dice qué va y dónde (milímetros desde el centro, y hacia adelante). De ahí salen los letreros grabados y las piezas en 3D,
 # así que nunca se descuadran. El acomodo sigue el de un 737 NG/MAX visto en fotos; no es un plano del fabricante.
 import os, sys, math; AQ = os.path.dirname(os.path.abspath(__file__)); SAL = AQ + '/salida'
-TABLA = os.environ.get('TABLA', 'techo'); AN, AL = dict(techo=(720, 640), pedestal=(440, 700), tablero=(1190, 330), mcp=(780, 92))[TABLA]      # qué tablero y de qué tamaño
+TABLA = os.environ.get('TABLA', 'techo'); AN, AL = dict(techo=(720, 640), pedestal=(440, 700), tablero=(1190, 330), mcp=(780, 92), efis=(166, 92), cdus=(500, 290))[TABLA]      # qué tablero y de qué tamaño
 L = []; P = []                                                                 # piezas y placas
 def placa(x, y, w, h, t='', tono=0): P.append((x, y, w, h, t, tono))
 def pon(tipo, x, y, txt='', pos=(), **k): L.append(dict(t=tipo, x=x, y=y, txt=txt, pos=pos, **k))
@@ -63,6 +63,19 @@ if TABLA == 'mcp':
     for x, w, t, v in ((-318, 40, 'COURSE', '059'), (-206, 52, 'IAS / MACH', '142'), (-66, 46, 'HEADING', '059'), (50, 62, 'ALTITUDE', '13000'), (170, 62, 'VERT SPEED', '+0000'), (318, 40, 'COURSE', '122')): pon('num', x, 24, t, w=w, h=17, val=(v,))
     per(-318, -14, '', (), 0, 9); per(318, -14, '', (), 0, 9); per(-206, -14, '', (), 0, 11, doble=1); per(-66, -14, '', ('10', '', '20', '25', '30'), 3, 11, doble=1); per(50, -14, '', (), 0, 11, doble=1); pon('rueda', 170, -12, ''); [pon('tec', x, y, '', cols=1, fil=1, k=(t,), pa=26, pb=15, luces=on) for x, y, t, on in ((-258, -22, 'N1', 0), (-160, -22, 'SPEED', 0), (-128, 2, 'LVL CHG', 0), (-128, -22, 'VNAV', 1), (-22, 2, 'LNAV', 1), (-22, -22, 'VOR LOC', 0), (6, -26, 'APP', 0), (-66, -36, 'HDG SEL', 0), (96, -22, 'ALT HLD', 0), (126, -22, 'V/S', 0), (218, 6, 'CMD A', 1), (248, 6, 'CMD B', 0), (218, -14, 'CWS A', 0), (248, -14, 'CWS B', 0))]; pal(-258, 10, 'A/T ARM', ('OFF', 'ARM'), 1); pal(-352, -14, 'F/D', ('OFF', 'ON'), 1); pal(352, -14, 'F/D', ('OFF', 'ON'), 1); pon('barra', 233, -33, 'DISENGAGE')
 
+if TABLA == 'efis':
+    # a cada lado del automático: mínimos, barómetro y lo que enseña el mapa
+    placa(0, 0, 162, 84, ''); per(-56, 18, 'MINS', ('RADIO', 'BARO'), 0, 12, doble=1); per(56, 18, 'BARO', ('IN', 'HPA'), 0, 12, doble=1); per(-19, 14, '', ('APP', 'VOR', 'MAP', 'PLN'), 2, 10, doble=1); per(19, 14, '', ('5', '10', '20', '40', '80'), 2, 10, doble=1)
+    pal(-60, -16, '', ('', '', ''), 0); pal(60, -16, '', ('', '', ''), 2); pon('tec', 0, -33, '', cols=7, fil=1, k=('WXR', 'STA', 'WPT', 'ARPT', 'DATA', 'POS', 'TERR'), pa=17, pb=12); [pon('tec', x, 33, '', cols=1, fil=1, k=(t,), pa=16, pb=11) for x, t in ((-19, 'FPV'), (19, 'MTRS'))]
+if TABLA == 'cdus':
+    # la repisa entre las pantallas y las palancas: las dos computadoras de vuelo, la aguja de flaps y los frenos
+    for x in (-168, 168):
+        placa(x, 0, 156, 282, ''); pon('pant', x, 78, '', w=104, h=88, que='cdu'); [pon('tec', x + s_ * 67, 80, '', cols=1, fil=6, k=('-',) * 6, pa=13, pb=13.6) for s_ in (-1, 1)]
+        pon('tec', x - 14, 10, '', cols=5, fil=2, k=('INIT\nREF', 'RTE', 'CLB', 'CRZ', 'DES', 'MENU', 'LEGS', 'DEP\nARR', 'HOLD', 'PROG'), pa=23.5, pb=16); pon('tec', x + 60, 10, '', cols=1, fil=2, k=('EXEC', 'FIX'), pa=22, pb=16, luces=0)
+        pon('tec', x - 48, -26, '', cols=2, fil=2, k=('N1\nLIMIT', 'PREV', ' ', 'NEXT'), pa=23.5, pb=16); pon('tec', x - 46, -88, '', cols=3, fil=4, k=('1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '+/-'), pa=17.5, pb=17.5); pon('tec', x + 32, -70, '', cols=5, fil=6, k=tuple('ABCDEFGHIJKLMNOPQRSTUVWXYZ') + ('SP', 'DEL', '/', 'CLR'), pa=17.5, pb=17.5)
+    placa(0, 92, 172, 98, ''); rel(-44, 92, 'FLAPS', 30, lo=0, hi=40, un=''); rel(40, 100, 'BRAKE PSI', 22, lo=0, hi=4, un='x1000'); luz(-10, 60, 'LE FLAPS\nEXT', 'v', 1, 26); luz(40, 60, 'LE FLAPS\nTRANSIT', w=26)
+    placa(0, -4, 172, 86, ''); per(-48, 0, 'EEC 1', ('ON', 'ALTN'), 0, 12); per(48, 0, 'EEC 2', ('ON', 'ALTN'), 0, 12); pal(0, 0, 'NOSE STEER', ('ALT', 'NORM'), 1, 'n'); placa(0, -96, 172, 90, 'LOWER DU')
+
 def pantalla(que, n=1024):
     """la imagen fija de cada pantalla, para revisar; en el juego las dibuja el avión"""
     import cairocffi as C; w, h = (n, int(n * 214 / 236)) if que != 'respaldo' else (512, 512); s = C.ImageSurface(C.FORMAT_RGB24, w, h); c = C.Context(s); c.set_source_rgb(.004, .006, .010); c.paint(); BL, VE, MA, CI, AM = (.95, .96, .95), (.10, .95, .25), (1, .25, .85), (.15, .85, .95), (1, .65, .05); c.set_line_cap(C.LINE_CAP_ROUND)
@@ -73,6 +86,8 @@ def pantalla(que, n=1024):
         for g in range(-25, 30, 5):
             if g: q = y - g * e; m = a * (.30 if g % 10 == 0 else .15); l(cx - m, q, cx + m, q, g=2.5); g % 10 == 0 and (t(str(abs(g)), cx - m - e * 2.2, q, e * 2.6), t(str(abs(g)), cx + m + e * 2.2, q, e * 2.6))
         c.restore(); l(cx - a * .62, cy, cx - a * .25, cy, cx - a * .25, cy + 14, g=7, k=(.02, .02, .02)); l(cx + a * .62, cy, cx + a * .25, cy, cx + a * .25, cy + 14, g=7, k=(.02, .02, .02)); c.rectangle(cx - 6, cy - 6, 12, 12); c.set_source_rgb(.02, .02, .02); c.fill_preserve(); c.set_source_rgb(*BL); c.set_line_width(2); c.stroke()
+    if que == 'cdu':
+        w, h = 520, 440; s = C.ImageSurface(C.FORMAT_RGB24, w, h); c = C.Context(s); c.set_source_rgb(.004, .006, .008); c.paint(); c.set_line_cap(C.LINE_CAP_ROUND); [t(q, x, y, z, k, a) for q, x, y, z, k, a in (('RTE LEGS', 200, 24, 36, BL, 0), ('1/3', 500, 24, 26, BL, -1), ('059°', 20, 58, 24, BL, 1), ('8.6NM', 260, 58, 24, BL, 0), ('SAL05', 20, 88, 38, MA, 1), ('220/13000', 500, 88, 36, BL, -1), ('062°', 20, 122, 24, BL, 1), ('37NM', 260, 122, 24, BL, 0), ('APAN', 20, 152, 38, BL, 1), ('280/FL190', 500, 152, 36, BL, -1), ('098°', 20, 186, 24, BL, 1), ('134NM', 260, 186, 24, BL, 0), ('VER', 20, 216, 38, BL, 1), ('.78/FL350', 500, 216, 36, BL, -1), ('081°', 20, 250, 24, BL, 1), ('243NM', 260, 250, 24, BL, 0), ('CME', 20, 280, 38, BL, 1), ('.78/FL350', 500, 280, 36, BL, -1), ('066°', 20, 314, 24, BL, 1), ('129NM', 260, 314, 24, BL, 0), ('MID', 20, 344, 38, BL, 1), ('.78/FL350', 500, 344, 36, BL, -1), ('----------------', 260, 376, 30, BL, 0), ('RTE DATA>', 500, 408, 34, BL, -1))]; return s
     if que == 'respaldo': horizonte(256, 250, 170, 200, 11); t('142', 48, 250, 44); t('7300', 462, 250, 40); t('29.92', 380, 484, 32, VE); return s
     if que == 'vuelo':
         cx = w * .60; horizonte(cx, h * .37, 205, 230, 11); X0 = w * .335
@@ -99,7 +114,7 @@ def dibuja(K=10):
     su = C.ImageSurface(C.FORMAT_ARGB32, W, H); c = C.Context(su); X = lambda x: (x + W / K / 2) * K; Y = lambda y: (H / K / 2 - y) * K; T = ((.33, .365, .405), (.62, .65, .66)); BL = (.95, .955, .93); c.set_source_rgb(.10, .11, .12); c.paint()
     def red(x, y, w, h, r): x0, y0 = X(x - w / 2), Y(y + h / 2); w, h, r = w * K, h * K, r * K; c.new_path(); [c.arc(x0 + a, y0 + b, r, g * math.pi / 2, (g + 1) * math.pi / 2) for a, b, g in ((w - r, h - r, 0), (r, h - r, 1), (r, r, 2), (w - r, r, 3))]; c.close_path()
     def txt(t, x, y, s, col=BL, al=0, negr=1):
-        c.select_font_face('Liberation Sans Narrow', C.FONT_SLANT_NORMAL, C.FONT_WEIGHT_BOLD if negr else C.FONT_WEIGHT_NORMAL); c.set_font_size(s * K); c.set_source_rgb(*col); R = t.split('\n')
+        c.select_font_face('Liberation Sans Narrow', C.FONT_SLANT_NORMAL, C.FONT_WEIGHT_BOLD if negr else C.FONT_WEIGHT_NORMAL); s = s * (1.24 if s < 4.5 else 1.12); c.set_font_size(s * K); c.set_source_rgb(*col); R = t.split('\n')
         for i, q in enumerate(R): e = c.text_extents(q); c.move_to(X(x) - (e[2] / 2 + e[0] if al == 0 else 0 if al > 0 else e[4]), Y(y) + (i - (len(R) - 1) / 2) * s * 1.02 * K + s * .36 * K); c.show_text(q)
     def linea(x0, y0, x1, y1, g=.35, col=BL): c.set_source_rgb(*col); c.set_line_width(g * K); c.move_to(X(x0), Y(y0)); c.line_to(X(x1), Y(y1)); c.stroke()
     for x, y, w, h, t, to in P:
@@ -126,9 +141,11 @@ def dibuja(K=10):
                 if m and i % 10 == 0: v = q['lo'] + (q['hi'] - q['lo']) * i / (n * 5); txt(f'{v:g}', x + ca * r * .58, y + sa * r * .58, r * .15)
             txt(q['un'], x, y - r * .42, r * .13); c.set_source_rgb(.12, .62, .22); c.set_line_width(r * .06 * K); c.new_path(); c.arc(X(x), Y(y), r * .94 * K, math.radians(-150), math.radians(-60)); c.stroke()
     b = np.frombuffer(su.get_data(), np.uint8).reshape(H, su.get_stride() // 4, 4)[:, :W, 2::-1].astype(np.float32)
-    g = b.mean(2); fo = np.asarray(Image.fromarray(g.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1 * K / 3))).astype(np.float32); al = 200 - np.clip(np.abs(g - fo) * 1.6, 0, 120); Image.fromarray(np.asarray(Image.fromarray(al.astype(np.uint8)).filter(ImageFilter.GaussianBlur(.9)))).save(SAL + f'/{TABLA}_alto.png'); Image.fromarray(b.astype(np.uint8)).save(SAL + f'/{TABLA}_color.png'); print(TABLA, W, H, len(L), 'piezas')
+    rn = np.random.default_rng(4); nub = lambda n: np.asarray(Image.fromarray((rn.random((max(2, H // n), max(2, W // n))) * 255).astype(np.uint8)).resize((W, H), 3)).astype(np.float32) / 255 - .5
+    g0 = b.mean(2, keepdims=True); de = (1 + .07 * nub(1400) + .05 * nub(120) + .05 * nub(16) + .06 * nub(5))[..., None]; ray = np.asarray(Image.fromarray((np.clip(rn.random((H, W // 14 + 1)) - .9985, 0, 1) * 1.6e5).clip(0, 255).astype(np.uint8)).resize((W, H), 2)).astype(np.float32)[..., None]; mate = (g0 < 150); g = b.mean(2); b = np.clip(np.where(mate, b * de + ray * .10, b * (1 + .06 * nub(300))[..., None]), 0, 255); fo = np.asarray(Image.fromarray(g.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1 * K / 3))).astype(np.float32); al = 200 - np.clip(np.abs(g - fo) * 1.6, 0, 120); Image.fromarray(np.asarray(Image.fromarray(al.astype(np.uint8)).filter(ImageFilter.GaussianBlur(.9)))).save(SAL + f'/{TABLA}_alto.png'); Image.fromarray(b.astype(np.uint8)).save(SAL + f'/{TABLA}_color.png'); print(TABLA, W, H, len(L), 'piezas')
 if __name__ == '__main__' and sys.argv[1] == 'dibuja':
     dibuja()
+    if TABLA == 'cdus': pantalla('cdu').write_to_png(f'{SAL}/pant_cdu.png')
     if TABLA == 'tablero': [pantalla(q).write_to_png(f'{SAL}/pant_{q}.png') for q in ('vuelo', 'mapa', 'motor', 'respaldo')]
     sys.exit()
 

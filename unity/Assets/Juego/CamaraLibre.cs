@@ -8,7 +8,7 @@ namespace Landorisco.Juego
     [RequireComponent(typeof(Camera))]
     public class CamaraLibre : MonoBehaviour
     {
-        public Transform avion, cabina; public GameObject fuselaje; public bool adentro; public static readonly Vector3 OJO = new Vector3(-.53f, 1.2f, .04f); float ax = -38, ay = 9, d = 34, cx = 14, cy = 14, fov = 62; Camera cam;
+        public Transform avion, cabina; public GameObject fuselaje; public bool adentro; public static readonly Vector3 OJO = new Vector3(-.53f, 1.2f, 0); float ax = -38, ay = 9, d = 34, cx = 3, cy = 5, fov = 58; Camera cam;
         void Awake() { cam = GetComponent<Camera>(); Cambia(adentro); }
         void Cambia(bool a) { adentro = a; Ambiente(a); if (cabina != null) cabina.gameObject.SetActive(a); if (fuselaje != null) fuselaje.SetActive(!a); }
         /// <summary>Adentro llega menos cielo: la luz de relleno es más baja y pareja que afuera.</summary>
@@ -26,7 +26,7 @@ namespace Landorisco.Juego
         {
             GUI.depth = 10; float e = Screen.height / 390f; GUI.matrix = Matrix4x4.Scale(new Vector3(e, e, 1)); if (GUI.Button(new Rect(10, 10, 110, 34), adentro ? "Ver afuera" : "Ver cabina")) Cambia(!adentro);
             var v = Event.current; if (v.type == EventType.MouseDrag) { if (adentro) { cx += v.delta.x * .22f; cy = Mathf.Clamp(cy + v.delta.y * .22f, -80, 75); } else { ax += v.delta.x * .4f; ay = Mathf.Clamp(ay + v.delta.y * .3f, -6, 85); } v.Use(); }
-            else if (v.type == EventType.ScrollWheel) { if (adentro) fov = Mathf.Clamp(fov + v.delta.y * 1.2f, 18, 80); else d = Mathf.Clamp(d * (1 + v.delta.y * .03f), 7, 160); v.Use(); }
+            else if (v.type == EventType.ScrollWheel) { if (adentro) fov = Mathf.Clamp(fov + v.delta.y * 1.2f, 18, 80); else d = Mathf.Clamp(d * (1 + v.delta.y * .03f), 7, 400); v.Use(); }
         }
     }
 }
